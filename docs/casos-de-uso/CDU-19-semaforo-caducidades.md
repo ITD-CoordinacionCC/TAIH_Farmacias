@@ -1,10 +1,10 @@
-# CDU-24 · Generación de Requisición por Punto de Reorden
+# CDU-19 · Semaforización y Gestión de Caducidades
 
 | Campo | Valor |
 |-------|-------|
-| **ID** | CDU-24 |
+| **ID** | CDU-19 |
 | **Actor principal** | Sistema Automatizado |
-| **Tipo de operación** | Lectura / Generación |
+| **Tipo de operación** | Lectura Analítica |
 | **Módulos involucrados** | Almacén General |
 | **Grupo funcional** | Inventario, red fría y abasto |
 | **Microservicio** | `Farmacia.CatalogoInventario.Api` |
@@ -13,13 +13,13 @@
 
 ## Descripción y efecto
 
-Calcula automáticamente necesidades de reposición según Consumo Promedio Diario (CPD).
+Clasifica el stock en Verde (>6 meses), Amarillo (3-6 meses) y Rojo (<3 meses) para forzar rotación prioritaria PEPS/FEFO o gestión de canje.
 
 ## Criterios de aceptación
 
-- [ ] Calcula el Consumo Promedio Diario (CPD) por clave.
-- [ ] Genera la requisición cuando la existencia llega al punto de reorden.
-- [ ] Envía la requisición a Almacén General.
+- [ ] Clasifica el stock: Verde > 6 meses, Amarillo 3–6 meses, Rojo < 3 meses.
+- [ ] La clasificación se ejecuta de forma automática y periódica.
+- [ ] Produce un reporte de lotes en rojo para forzar rotación prioritaria PEPS/FEFO o gestión de canje con Almacén General.
 
 ## Flujo principal
 

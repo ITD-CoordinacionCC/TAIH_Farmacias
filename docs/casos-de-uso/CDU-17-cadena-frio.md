@@ -1,9 +1,9 @@
-# CDU-21 · Monitoreo y Registro de Cadena de Frío
+# CDU-17 · Monitoreo y Registro de Cadena de Frío
 
 | Campo | Valor |
 |-------|-------|
-| **ID** | CDU-21 |
-| **Actor principal** | Sensores / Personal Farmacia |
+| **ID** | CDU-17 |
+| **Actor principal** | Sensores IoT / Personal Farmacia |
 | **Tipo de operación** | Escritura Periódica |
 | **Módulos involucrados** | Almacenamiento Físico |
 | **Grupo funcional** | Inventario, red fría y abasto |
@@ -13,13 +13,13 @@
 
 ## Descripción y efecto
 
-Registra lecturas bihorarias de temperatura (2°C-8°C) y genera alarmas automáticas ante desviaciones.
+Registra lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de biológicos e insulinas y dispara alarmas automáticas ante excursiones térmicas.
 
 ## Criterios de aceptación
 
-- [ ] Registra las lecturas de temperatura y humedad cada dos horas.
-- [ ] Genera una alarma automática cuando la temperatura sale de 2–8 °C.
-- [ ] Conserva un historial auditable de lecturas.
+- [ ] Registra las lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de biológicos e insulinas.
+- [ ] Dispara una alarma automática cuando ocurre una excursión térmica fuera del rango de 2°C a 8°C.
+- [ ] Conserva un historial auditable de lecturas y alertas térmicas.
 
 ## Flujo principal
 

@@ -1,8 +1,8 @@
-# CDU-25 · Recepción Técnica de Lotes desde Almacén
+# CDU-26 · Recepción Técnica de Lotes desde Almacén
 
 | Campo | Valor |
 |-------|-------|
-| **ID** | CDU-25 |
+| **ID** | CDU-26 |
 | **Actor principal** | Encargado de Farmacia |
 | **Tipo de operación** | Escritura (Ingreso) |
 | **Módulos involucrados** | Almacén General |
@@ -13,13 +13,13 @@
 
 ## Descripción y efecto
 
-Verifica físicamente contra remisión: lote, caducidad, empaque, registro sanitario y temperatura.
+Verifica físicamente contra la remisión de Almacén: número de lote, caducidad, empaque íntegro, registro sanitario y temperatura de arribo antes de sumar al inventario activo.
 
 ## Criterios de aceptación
 
 - [ ] Verifica lote, caducidad, empaque, registro sanitario y temperatura contra la remisión.
 - [ ] Un rechazo genera un acta de rechazo técnico.
-- [ ] Los lotes aceptados entran al inventario.
+- [ ] Los lotes aceptados entran al inventario activo.
 
 ## Flujo principal
 
@@ -34,3 +34,5 @@ Verifica físicamente contra remisión: lote, caducidad, empaque, registro sanit
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
+
+Documento: `docs/casos-de-uso/CDU-26-recepcion-tecnica-lotes.md`

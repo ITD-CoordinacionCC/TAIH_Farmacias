@@ -1,11 +1,11 @@
-# CDU-03 · Procesar Receta Resurtible (Crónicos)
+# CDU-03 · Procesar y Monitorear Receta Resurtible (Crónicos)
 
 | Campo | Valor |
 |-------|-------|
 | **ID** | CDU-03 |
-| **Actor principal** | Paciente / Farmacéutico |
-| **Tipo de operación** | Lectura / Escritura |
-| **Módulos involucrados** | Consulta Externa, Expediente |
+| **Actor principal** | Auxiliar de Farmacia / Farmacéutico / Sistema |
+| **Tipo de operación** | Lectura / Escritura / Monitoreo |
+| **Módulos involucrados** | Consulta Externa, Expediente Clínico |
 | **Grupo funcional** | Derechohabiencia y receta |
 | **Microservicio** | `Farmacia.Dispensacion.Api` |
 | **Rama de trabajo** | `feature/bolstalex` |
@@ -13,13 +13,13 @@
 
 ## Descripción y efecto
 
-Controla entregas mensuales programadas (entrega 1, 2 o 3) para pacientes con enfermedades crónicas.
+El Auxiliar registra y entrega en ventanilla las dotaciones periódicas programadas al paciente crónico mientras el sistema monitorea continuamente el consumo y saldo pendiente hasta que se acabe por completo la medicina prescrita.
 
 ## Criterios de aceptación
 
-- [ ] Identifica qué entrega corresponde (1, 2 o 3) del periodo trimestral.
-- [ ] Impide surtir antes de la fecha programada o después de terminado el trimestre.
-- [ ] Actualiza el contador de entregas en la receta.
+- [ ] Identifica qué dotación periódica programada corresponde dentro del tratamiento del paciente crónico.
+- [ ] Impide surtir antes de la fecha programada o una vez agotado el saldo total prescrito.
+- [ ] Monitorea continuamente el consumo y actualiza el saldo pendiente de piezas hasta concluir la medicina prescrita.
 
 ## Flujo principal
 
