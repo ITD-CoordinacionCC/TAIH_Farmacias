@@ -201,6 +201,72 @@ public static class TipoOperacionBitacora
     public const string AlertaCadenaFrio = "ALERTA_CADENA_FRIO";
     public const string RecepcionLotes = "RECEPCION_LOTES";
     public const string ActaRechazoTecnico = "ACTA_RECHAZO_TECNICO";
+    public const string BloqueoLote = "BLOQUEO_LOTE";
+    public const string RetiroLote = "RETIRO_LOTE";
+    public const string LiberacionLote = "LIBERACION_LOTE";
+    public const string ReporteCaducidades = "REPORTE_CADUCIDADES";
+    public const string BajaTecnica = "BAJA_TECNICA";
+    public const string RequerimientoReposicion = "REQUERIMIENTO_REPOSICION";
+    public const string AuditoriaLibroControl = "AUDITORIA_LIBRO_CONTROL";
+}
+
+/// <summary>
+/// Acciones sobre un lote por alerta sanitaria.
+/// </summary>
+public static class AccionLote
+{
+    public const string Bloquear = "BLOQUEAR";
+    public const string Retirar = "RETIRAR";
+    public const string Liberar = "LIBERAR";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Bloquear, Retirar, Liberar };
+}
+
+/// <summary>
+/// Semáforo de caducidades: VERDE (más de 6 meses), AMARILLO (3 a 6 meses), ROJO (menos de 3 meses) y CADUCADO.
+/// </summary>
+public static class ColorSemaforo
+{
+    public const string Verde = "VERDE";
+    public const string Amarillo = "AMARILLO";
+    public const string Rojo = "ROJO";
+    public const string Caducado = "CADUCADO";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Verde, Amarillo, Rojo, Caducado };
+
+    public static string Clasificar(DateOnly fechaCaducidad, DateOnly hoy) =>
+        fechaCaducidad < hoy ? Caducado
+        : fechaCaducidad < hoy.AddMonths(3) ? Rojo
+        : fechaCaducidad < hoy.AddMonths(6) ? Amarillo
+        : Verde;
+}
+
+public static class MotivoBajaTecnica
+{
+    public const string Caducidad = "CADUCIDAD";
+    public const string PerdidaCadenaFrio = "PERDIDA_CADENA_FRIO";
+    public const string DanoFisico = "DANO_FISICO";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Caducidad, PerdidaCadenaFrio, DanoFisico };
+}
+
+/// <summary>
+/// Tipos de asiento de controlados.libro_control (CHECK chk_tipo_registro_control).
+/// </summary>
+public static class TipoRegistroControl
+{
+    public const string Entrada = "ENTRADA";
+    public const string Salida = "SALIDA";
+    public const string Ajuste = "AJUSTE";
+    public const string Devolucion = "DEVOLUCION";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Entrada, Salida, Ajuste, Devolucion };
+}
+
+public static class SentidoAjuste
+{
+    public const string Positivo = "POSITIVO";
+    public const string Negativo = "NEGATIVO";
 }
 
 /// <summary>

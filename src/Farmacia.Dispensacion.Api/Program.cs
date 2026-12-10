@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Farmacia.Dispensacion.Api.BackgroundJobs;
 using Farmacia.Dispensacion.Api.Middleware;
 using Farmacia.Dispensacion.Application;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
@@ -22,6 +23,12 @@ if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URL
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// CDU-19: clasificación automática y periódica del semáforo de caducidades.
+if (builder.Configuration.GetValue("Caducidades:EvaluacionAutomatica", true))
+{
+    builder.Services.AddHostedService<SemaforoCaducidadesWorker>();
+}
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();

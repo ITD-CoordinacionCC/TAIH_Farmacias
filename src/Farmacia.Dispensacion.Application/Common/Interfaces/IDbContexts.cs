@@ -1,3 +1,4 @@
+using Farmacia.Dispensacion.Domain.Entities.Controlados;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Entities.ValidacionClinica;
@@ -33,6 +34,8 @@ public interface IWriteDbContext
 
     DbSet<ReaccionAdversa> ReaccionesAdversas { get; }
 
+    DbSet<LibroControlRegistro> LibroControl { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);
 }
@@ -65,4 +68,6 @@ public interface IReadDbContext
     IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
 
     IQueryable<ReaccionAdversa> ReaccionesAdversas { get; }
+
+    IQueryable<LibroControlRegistro> LibroControl { get; }
 }

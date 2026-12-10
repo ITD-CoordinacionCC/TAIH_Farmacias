@@ -1,7 +1,9 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
+using Farmacia.Dispensacion.Domain.Entities.Controlados;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Entities.ValidacionClinica;
+using Farmacia.Dispensacion.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Farmacia.Dispensacion.Infrastructure.Persistence;
@@ -38,9 +40,36 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
 
     public DbSet<ReaccionAdversa> ReaccionesAdversas => Set<ReaccionAdversa>();
 
+    public DbSet<LibroControlRegistro> LibroControl => Set<LibroControlRegistro>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FarmaciaWriteDbContext).Assembly);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ValidarLibroControlInmutable();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        ValidarLibroControlInmutable();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Los asientos del Libro Oficial de Narcóticos son de solo inserción.
+    /// </summary>
+    private void ValidarLibroControlInmutable()
+    {
+        if (ChangeTracker.Entries<LibroControlRegistro>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new BusinessRuleException(
+                "LIBRO_CONTROL_INMUTABLE",
+                "Los asientos del Libro Oficial de Narcóticos no se pueden modificar ni eliminar.");
+        }
     }
 
     public async Task ExecuteInTransactionAsync(
@@ -98,6 +127,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<BitacoraIntermodular> BitacoraIntermodularSet => Set<BitacoraIntermodular>();
     public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamientoSet => Set<CondicionAlmacenamiento>();
     public DbSet<ReaccionAdversa> ReaccionesAdversasSet => Set<ReaccionAdversa>();
+    public DbSet<LibroControlRegistro> LibroControlSet => Set<LibroControlRegistro>();
 
     public IQueryable<ValidacionDerecho> ValidacionesDerecho => ValidacionesDerechoSet.AsNoTracking();
     public IQueryable<Receta> Recetas => RecetasSet.AsNoTracking();
@@ -121,6 +151,8 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento => CondicionesAlmacenamientoSet.AsNoTracking();
 
     public IQueryable<ReaccionAdversa> ReaccionesAdversas => ReaccionesAdversasSet.AsNoTracking();
+
+    public IQueryable<LibroControlRegistro> LibroControl => LibroControlSet.AsNoTracking();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -23,11 +23,17 @@ Descuenta del inventario disponible los lotes vencidos o dañados por excursione
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. El supervisor (`FAR_SUPERVISOR`) envía a `POST /api/bajas-tecnicas` la clave, el lote, el motivo (`CADUCIDAD`, `PERDIDA_CADENA_FRIO` o `DANO_FISICO`), la cantidad (opcional: todo lo libre) y su `personalUuid`.
+2. Farmacia valida que el lote esté vencido (caducidad) o que el medicamento sea de red fría (pérdida de frío).
+3. En una sola transacción descuenta las existencias libres, registra un `MovimientoInventario AJUSTE` y deja el lote `RETIRADO` cuando llega a 0.
+4. Genera el acta `FAR-BAJ-*` (clave, lote, cantidad, motivo y responsable) y publica en la bitácora intermodular el requerimiento de reposición `FAR-REQ-*` hacia Almacén.
+5. `GET /api/bajas-tecnicas/{folioBaja}` consulta el acta.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Con el mismo `folioReferencia` responde `200` con el acta previa, sin descontar otra vez.
+- Lote vigente con motivo de caducidad: `409 LOTE_NO_CADUCADO`. Pérdida de frío en un medicamento sin red fría: `409 MEDICAMENTO_SIN_RED_FRIA`.
+- Piezas reservadas o cantidad mayor a la libre: `409 EXISTENCIA_RESERVADA` / `409 CANTIDAD_EXCEDE_DISPONIBLE`.
 
 ## Definición de terminado
 
