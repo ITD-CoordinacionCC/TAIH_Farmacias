@@ -161,7 +161,8 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsResurtible = esResurtible,
                 NumeroResurtidos = esResurtible ? 1 : 0,
                 MaximoResurtidos = maxResurtidos,
-                Observaciones = $"{marcaReferencia} MedicoRef:{medicoRef}",
+                Observaciones = $"{marcaReferencia} MedicoRef:{medicoRef}"
+                                + (request.AlergiasValidadasExpediente == true ? string.Empty : " [ALERGIAS:NO_VALIDADAS]"),
                 FechaRegistro = ahora
             };
 

@@ -208,6 +208,66 @@ public static class TipoOperacionBitacora
     public const string BajaTecnica = "BAJA_TECNICA";
     public const string RequerimientoReposicion = "REQUERIMIENTO_REPOSICION";
     public const string AuditoriaLibroControl = "AUDITORIA_LIBRO_CONTROL";
+    public const string RequerimientoDatosClinicos = "REQUERIMIENTO_DATOS_CLINICOS";
+}
+
+/// <summary>
+/// Origen de un requerimiento intermodular (qué debe pedir Farmacia).
+/// </summary>
+public static class OrigenRequerimiento
+{
+    public const string BajaTecnica = "BAJA_TECNICA";
+    public const string StockMinimo = "STOCK_MINIMO";
+    public const string ValePendiente = "VALE_PENDIENTE";
+    public const string DatosClinicos = "DATOS_CLINICOS";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { BajaTecnica, StockMinimo, ValePendiente, DatosClinicos };
+}
+
+/// <summary>
+/// Estado de atención de un requerimiento intermodular.
+/// </summary>
+public static class EstadoRequerimiento
+{
+    public const string Pendiente = "PENDIENTE";
+    public const string Enviado = "ENVIADO";
+    public const string EnProceso = "EN_PROCESO";
+    public const string Atendido = "ATENDIDO";
+    public const string Cancelado = "CANCELADO";
+    public const string Rechazado = "RECHAZADO";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Pendiente, Enviado, EnProceso, Atendido, Cancelado, Rechazado };
+
+    public static readonly IReadOnlySet<string> Finales = new HashSet<string> { Atendido, Cancelado, Rechazado };
+
+    /// <summary>Estados que el personal puede asignar a mano (RECHAZADO solo lo asigna Almacén al enviar).</summary>
+    public static readonly IReadOnlySet<string> Asignables = new HashSet<string> { Enviado, EnProceso, Atendido, Cancelado };
+
+    public static bool PuedeCambiar(string actual, string nuevo) => actual switch
+    {
+        Pendiente => nuevo is Enviado or EnProceso or Atendido or Cancelado,
+        Enviado => nuevo is EnProceso or Atendido or Cancelado,
+        EnProceso => nuevo is Atendido or Cancelado,
+        _ => false
+    };
+}
+
+public static class PrioridadRequerimiento
+{
+    public const string Baja = "BAJA";
+    public const string Normal = "NORMAL";
+    public const string Alta = "ALTA";
+    public const string Urgente = "URGENTE";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Baja, Normal, Alta, Urgente };
+}
+
+/// <summary>
+/// Módulos a los que Farmacia puede dirigir un requerimiento (criterio de CDU-21).
+/// </summary>
+public static class DestinoRequerimiento
+{
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { "ALM", "CE", "HOS", "QX", "URG" };
 }
 
 /// <summary>
