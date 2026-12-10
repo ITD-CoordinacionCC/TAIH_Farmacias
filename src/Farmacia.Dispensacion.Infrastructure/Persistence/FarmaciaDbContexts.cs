@@ -1,6 +1,7 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
+using Farmacia.Dispensacion.Domain.Entities.ValidacionClinica;
 using Microsoft.EntityFrameworkCore;
 
 namespace Farmacia.Dispensacion.Infrastructure.Persistence;
@@ -32,6 +33,9 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
     public DbSet<Lote> Lotes => Set<Lote>();
     public DbSet<Existencia> Existencias => Set<Existencia>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
+    public DbSet<BitacoraIntermodular> BitacoraIntermodular => Set<BitacoraIntermodular>();
+
+    public DbSet<ReaccionAdversa> ReaccionesAdversas => Set<ReaccionAdversa>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +94,8 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<Lote> LotesSet => Set<Lote>();
     public DbSet<Existencia> ExistenciasSet => Set<Existencia>();
     public DbSet<MovimientoInventario> MovimientosInventarioSet => Set<MovimientoInventario>();
+    public DbSet<BitacoraIntermodular> BitacoraIntermodularSet => Set<BitacoraIntermodular>();
+    public DbSet<ReaccionAdversa> ReaccionesAdversasSet => Set<ReaccionAdversa>();
 
     public IQueryable<ValidacionDerecho> ValidacionesDerecho => ValidacionesDerechoSet.AsNoTracking();
     public IQueryable<Receta> Recetas => RecetasSet.AsNoTracking();
@@ -109,6 +115,9 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<Lote> Lotes => LotesSet.AsNoTracking();
     public IQueryable<Existencia> Existencias => ExistenciasSet.AsNoTracking();
     public IQueryable<MovimientoInventario> MovimientosInventario => MovimientosInventarioSet.AsNoTracking();
+    public IQueryable<BitacoraIntermodular> BitacoraIntermodular => BitacoraIntermodularSet.AsNoTracking();
+
+    public IQueryable<ReaccionAdversa> ReaccionesAdversas => ReaccionesAdversasSet.AsNoTracking();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
