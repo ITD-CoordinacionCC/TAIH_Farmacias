@@ -154,7 +154,22 @@ public static class DatabaseSeeder
             Activo = true
         };
 
-        db.Medicamentos.AddRange(metformina, paracetamol, epinefrina, insulina, propofol, iohexol, albumina, morfina);
+        // Opioide de nombre parecido a Morfina para la alerta LASA (CDU-11); solo catálogo, sin lotes
+        var hidromorfona = new Medicamento
+        {
+            ClaveInstitucional = "010000213200",
+            DenominacionGenerica = "Hidromorfona",
+            Concentracion = "2 mg / 1 mL",
+            Presentacion = "Solución Inyectable",
+            ViasAdministracion = ["INTRAVENOSA", "SUBCUTANEA"],
+            GrupoTerapeutico = "Analgesia / Estupefacientes",
+            FraccionControlada = "II",
+            RequiereRedFria = false,
+            AltoRiesgo = true,
+            Activo = true
+        };
+
+        db.Medicamentos.AddRange(metformina, paracetamol, epinefrina, insulina, propofol, iohexol, albumina, morfina, hidromorfona);
         await db.SaveChangesAsync(cancellationToken);
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
@@ -319,6 +334,62 @@ public static class DatabaseSeeder
 
         await db.SaveChangesAsync(cancellationToken);
         await SeedReglasInteraccionesAsync(db, cancellationToken);
+        await SeedReglasPrescripcionAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reglas de ejemplo de dosis máxima y LASA para la validación de prescripción (CDU-11).
+    /// </summary>
+    private static async Task SeedReglasPrescripcionAsync(IWriteDbContext db, CancellationToken cancellationToken)
+    {
+        if (await db.ReglasDosisMaximas.AnyAsync(cancellationToken) || await db.AlertasLasa.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var medsPorClave = await db.Medicamentos
+            .Where(m => m.Activo)
+            .ToDictionaryAsync(m => m.ClaveInstitucional, m => m.MedicamentoId, cancellationToken);
+
+        void Dosis(string clave, string grupo, decimal maxima, string unidad, string periodo, string observacion)
+        {
+            if (medsPorClave.TryGetValue(clave, out var id))
+            {
+                db.ReglasDosisMaximas.Add(new ReglaDosisMaxima
+                {
+                    MedicamentoId = id,
+                    GrupoEtario = grupo,
+                    DosisMaxima = maxima,
+                    UnidadMedida = unidad,
+                    PeriodoReferencia = periodo,
+                    Observaciones = observacion,
+                    Activa = true
+                });
+            }
+        }
+
+        Dosis("010000010400", GrupoEtario.Adulto, 1000m, "mg", PeriodoDosis.Dosis, "Paracetamol: máximo 1 g por toma.");
+        Dosis("010000010400", GrupoEtario.Adulto, 4000m, "mg", PeriodoDosis.Dia, "Paracetamol: máximo 4 g en 24 horas.");
+        Dosis("010000010400", GrupoEtario.Pediatrico, 500m, "mg", PeriodoDosis.Dosis, "Paracetamol pediátrico: tope por toma (ajustar a 15 mg/kg).");
+        Dosis("010000104200", GrupoEtario.Adulto, 1000m, "mg", PeriodoDosis.Dosis, "Metformina: máximo 1 g por toma.");
+        Dosis("010000104200", GrupoEtario.Adulto, 2550m, "mg", PeriodoDosis.Dia, "Metformina: máximo 2.55 g en 24 horas.");
+        Dosis("010000061100", GrupoEtario.Adulto, 1m, "mg", PeriodoDosis.Dosis, "Epinefrina: máximo 1 mg por dosis.");
+        Dosis("010000210200", GrupoEtario.Adulto, 15m, "mg", PeriodoDosis.Dosis, "Morfina parenteral: máximo 15 mg por dosis.");
+
+        if (medsPorClave.TryGetValue("010000210200", out var morfinaId) && medsPorClave.TryGetValue("010000213200", out var hidromorfonaId))
+        {
+            db.AlertasLasa.Add(new AlertaLasa
+            {
+                MedicamentoId = morfinaId,
+                MedicamentoSimilarId = hidromorfonaId,
+                TipoSimilitud = "FONETICA",
+                Descripcion = "Morfina e Hidromorfona tienen nombres parecidos; la Hidromorfona es varias veces más potente.",
+                MedidaPrevencion = "Separar ubicaciones en bóveda, usar letras mayúsculas resaltadas (MORfina / HIDROmorfona) y doble verificación.",
+                Activa = true
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task SeedReglasInteraccionesAsync(IWriteDbContext db, CancellationToken cancellationToken)

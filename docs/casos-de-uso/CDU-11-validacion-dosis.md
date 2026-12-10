@@ -23,11 +23,20 @@ Verifica que la dosis máxima, forma farmacéutica y vía de administración sea
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. Al recibir una receta (`FAR-3`) o una solicitud de dosis unitaria o kit (`FAR-6`), y en `POST /api/validacion-clinica/prescripcion`, Farmacia valida cada partida:
+   - **Dosis máxima** según `validacion_clinica.reglas_dosis_maximas` y el grupo etario (`ADULTO`, `PEDIATRICO`, `GERIATRICO`). Compara por toma (`DOSIS`) o por día (`DIA`, usando `frecuenciaHoras`) y convierte g, mg y mcg a la unidad de la regla.
+   - **Vía de administración** contra las vías de la presentación en el catálogo. Acepta abreviaturas IV, IM, SC y VO.
+   - **Alto riesgo** (`medicamentos.alto_riesgo`): alerta visual crítica de doble verificación.
+   - **LASA** según `validacion_clinica.alertas_lasa`: alerta crítica con el medicamento parecido y la medida de prevención.
+2. Una dosis excedida o una vía incorrecta dejan la evaluación en `REQUIERE_REVISION`. La validación no bloquea el surtido, igual que la de interacciones.
+3. En `FAR-3` y `FAR-6` los avisos de dosis, vía y LASA se agregan a `observacionesClinicas`. En `FAR-3` se guardan además `dosis_validada`, `via_validada` y `alertas_lasa_detectadas` en `validacion_clinica.evaluaciones_clinicas`.
+4. `POST /api/validacion-clinica/prescripcion` (`SERVICIO`, `FAR_FARMACEUTICO`, `FAR_SUPERVISOR`) devuelve todas las alertas con su severidad (`CRITICA` o `INFORMATIVA`) para mostrarlas en pantalla. Si recibe `folioReceta`, también guarda la evaluación.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Sin regla de dosis para el medicamento o con una unidad no comparable (por ejemplo UI contra mg): alerta `DOSIS_NO_VERIFICABLE` (informativa) y `dosis_validada = false`.
+- `FAR-3` y `FAR-6` no traen la edad del paciente, así que se evalúan como `ADULTO` hasta contar con los datos de Expediente (`EXP-1`).
+- Grupo etario inválido: `400 DATOS_INVALIDOS`. Clave o receta inexistente: `404 MEDICAMENTO_NO_ENCONTRADO` / `404 RECETA_NO_ENCONTRADA`.
 
 ## Definición de terminado
 

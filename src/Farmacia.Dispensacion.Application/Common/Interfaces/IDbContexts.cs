@@ -35,6 +35,8 @@ public interface IWriteDbContext
     DbSet<ReaccionAdversa> ReaccionesAdversas { get; }
     DbSet<ReglaInteraccion> ReglasInteracciones { get; }
     DbSet<EvaluacionClinica> EvaluacionesClinicas { get; }
+    DbSet<ReglaDosisMaxima> ReglasDosisMaximas { get; }
+    DbSet<AlertaLasa> AlertasLasa { get; }
 
     DbSet<LibroControlRegistro> LibroControl { get; }
     DbSet<Custodia> Custodias { get; }
@@ -73,6 +75,8 @@ public interface IReadDbContext
     IQueryable<ReaccionAdversa> ReaccionesAdversas { get; }
     IQueryable<ReglaInteraccion> ReglasInteracciones { get; }
     IQueryable<EvaluacionClinica> EvaluacionesClinicas { get; }
+    IQueryable<ReglaDosisMaxima> ReglasDosisMaximas { get; }
+    IQueryable<AlertaLasa> AlertasLasa { get; }
 
     IQueryable<LibroControlRegistro> LibroControl { get; }
     IQueryable<Custodia> Custodias { get; }

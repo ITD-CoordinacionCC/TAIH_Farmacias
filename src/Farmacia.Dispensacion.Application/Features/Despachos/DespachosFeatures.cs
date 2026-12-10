@@ -142,6 +142,16 @@ public sealed class CrearDespachoHospitalarioHandler
             observaciones.Add("Validación de alergias omitida en petición; marcada para revisión clínica farmacéutica.");
         }
 
+        // CDU-11: dosis máxima, vía según la presentación y LASA (FAR-6 no trae edad; se evalúa como ADULTO).
+        var validacionPrescripcion = await ValidacionPrescripcionHelper.ValidarAsync(
+            _writeDb,
+            partidasNorm
+                .Select(p => new PartidaPrescripcion(meds[p.ClaveMedicamento].MedicamentoId, p.Dosis, p.ViaAdministracion, p.FrecuenciaHoras))
+                .ToList(),
+            GrupoEtario.Adulto,
+            cancellationToken);
+        observaciones.AddRange(validacionPrescripcion.MensajesFlujo);
+
         await _writeDb.ExecuteInTransactionAsync(async ct =>
         {
             var despacho = new Despacho

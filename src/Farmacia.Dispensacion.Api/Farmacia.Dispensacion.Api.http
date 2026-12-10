@@ -350,3 +350,22 @@ Content-Type: application/json
     }
   }
 }
+
+### CDU-11: Validar dosis máxima, vía según la presentación, alto riesgo y LASA (grupoEtario: ADULTO, PEDIATRICO, GERIATRICO)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/prescripcion
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "validacionPrescripcion",
+    "attributes": {
+      "grupoEtario": "ADULTO",
+      "folioReceta": null,
+      "partidas": [
+        { "claveMedicamento": "010.000.0104.00", "dosis": "1500 mg", "viaAdministracion": "ORAL", "frecuenciaHoras": 6 },
+        { "claveMedicamento": "010.000.2102.00", "dosis": "10 mg", "viaAdministracion": "INTRAVENOSA", "frecuenciaHoras": null }
+      ]
+    }
+  }
+}
