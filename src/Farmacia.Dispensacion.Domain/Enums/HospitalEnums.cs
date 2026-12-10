@@ -137,3 +137,65 @@ public static class RolesFarmacia
     public const string Supervisor = "FAR_SUPERVISOR";
     public const string Servicio = "SERVICIO";
 }
+
+/// <summary>
+/// Estados de validacion_clinica.reacciones_adversas (CHECK chk_estado_reaccion) y su equivalente en el contrato (FAR-11/FAR-12).
+/// </summary>
+public static class EstadoReaccionAdversa
+{
+    public const string Sospecha = "SOSPECHA";
+    public const string EnRevision = "EN_REVISION";
+    public const string Confirmada = "CONFIRMADA";
+    public const string Descartada = "DESCARTADA";
+
+    /// <summary>Valor del contrato para SOSPECHA y EN_REVISION.</summary>
+    public const string EnEvaluacion = "EN_EVALUACION";
+
+    public static string AApiDesdeBd(string estadoBd) => estadoBd is Sospecha or EnRevision ? EnEvaluacion : estadoBd;
+}
+
+/// <summary>
+/// Gravedad de SRAM. El contrato usa MORTAL y la BD (CHECK chk_gravedad_reaccion) usa SERIA.
+/// </summary>
+public static class GravedadReaccionAdversa
+{
+    public const string Leve = "LEVE";
+    public const string Moderada = "MODERADA";
+    public const string Grave = "GRAVE";
+    public const string Mortal = "MORTAL";
+    public const string SeriaBd = "SERIA";
+
+    public static readonly IReadOnlySet<string> ValoresApi = new HashSet<string> { Leve, Moderada, Grave, Mortal };
+
+    public static string ABdDesdeApi(string gravedadApi) => gravedadApi == Mortal ? SeriaBd : gravedadApi;
+
+    public static string AApiDesdeBd(string gravedadBd) => gravedadBd == SeriaBd ? Mortal : gravedadBd;
+}
+
+/// <summary>
+/// Causalidad de la evaluación de farmacovigilancia (escala OMS-UMC).
+/// </summary>
+public static class CausalidadReaccionAdversa
+{
+    public const string Cierta = "CIERTA";
+    public const string Probable = "PROBABLE";
+    public const string Posible = "POSIBLE";
+    public const string Improbable = "IMPROBABLE";
+    public const string Condicional = "CONDICIONAL";
+    public const string NoClasificable = "NO_CLASIFICABLE";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string>
+    {
+        Cierta, Probable, Posible, Improbable, Condicional, NoClasificable
+    };
+}
+
+/// <summary>
+/// Tipos de operación registrados en inventario.bitacora_intermodular.
+/// </summary>
+public static class TipoOperacionBitacora
+{
+    public const string SramRegistrada = "SRAM_REGISTRADA";
+    public const string SramVinculoExpediente = "SRAM_VINCULO_EXPEDIENTE";
+    public const string SramEvaluada = "SRAM_EVALUADA";
+}

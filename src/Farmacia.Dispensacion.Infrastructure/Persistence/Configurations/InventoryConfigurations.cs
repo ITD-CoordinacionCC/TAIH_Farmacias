@@ -117,3 +117,25 @@ public sealed class MovimientoInventarioConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.FechaMovimiento).HasColumnName("fecha_movimiento").IsRequired();
     }
 }
+
+public sealed class BitacoraIntermodularConfiguration : IEntityTypeConfiguration<BitacoraIntermodular>
+{
+    public void Configure(EntityTypeBuilder<BitacoraIntermodular> builder)
+    {
+        builder.ToTable("bitacora_intermodular", "inventario");
+        builder.HasKey(x => x.BitacoraId);
+
+        builder.Property(x => x.BitacoraId).HasColumnName("bitacora_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.ModuloOrigen).HasColumnName("modulo_origen").HasMaxLength(100).IsRequired();
+        builder.Property(x => x.ModuloDestino).HasColumnName("modulo_destino").HasMaxLength(100).IsRequired();
+        builder.Property(x => x.TipoOperacion).HasColumnName("tipo_operacion").HasMaxLength(100).IsRequired();
+        builder.Property(x => x.ReferenciaId).HasColumnName("referencia_id").HasMaxLength(100);
+        builder.Property(x => x.Detalle).HasColumnName("detalle");
+        builder.Property(x => x.Fecha).HasColumnName("fecha").IsRequired();
+        builder.Property(x => x.Acuse).HasColumnName("acuse").IsRequired();
+        builder.Property(x => x.FechaAcuse).HasColumnName("fecha_acuse");
+        builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+
+        builder.HasIndex(x => x.Fecha);
+    }
+}

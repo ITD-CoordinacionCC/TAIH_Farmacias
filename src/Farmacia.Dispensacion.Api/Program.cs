@@ -108,8 +108,9 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Sembrado automático en modo InMemory para pruebas locales sin Postgres
-if (app.Configuration.GetValue<bool>("UseInMemoryDatabase"))
+// Sembrado automático en modo InMemory para pruebas locales sin Postgres.
+// SembrarDatosDemo=true permite sembrar el mismo catálogo de demostración en una base PostgreSQL vacía.
+if (app.Configuration.GetValue<bool>("UseInMemoryDatabase") || app.Configuration.GetValue<bool>("SembrarDatosDemo"))
 {
     using var scope = app.Services.CreateScope();
     var writeDb = scope.ServiceProvider.GetRequiredService<IWriteDbContext>();

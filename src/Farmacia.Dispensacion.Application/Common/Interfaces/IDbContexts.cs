@@ -1,5 +1,6 @@
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
+using Farmacia.Dispensacion.Domain.Entities.ValidacionClinica;
 using Microsoft.EntityFrameworkCore;
 
 namespace Farmacia.Dispensacion.Application.Common.Interfaces;
@@ -27,6 +28,9 @@ public interface IWriteDbContext
     DbSet<Lote> Lotes { get; }
     DbSet<Existencia> Existencias { get; }
     DbSet<MovimientoInventario> MovimientosInventario { get; }
+    DbSet<BitacoraIntermodular> BitacoraIntermodular { get; }
+
+    DbSet<ReaccionAdversa> ReaccionesAdversas { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);
@@ -56,4 +60,7 @@ public interface IReadDbContext
     IQueryable<Lote> Lotes { get; }
     IQueryable<Existencia> Existencias { get; }
     IQueryable<MovimientoInventario> MovimientosInventario { get; }
+    IQueryable<BitacoraIntermodular> BitacoraIntermodular { get; }
+
+    IQueryable<ReaccionAdversa> ReaccionesAdversas { get; }
 }
