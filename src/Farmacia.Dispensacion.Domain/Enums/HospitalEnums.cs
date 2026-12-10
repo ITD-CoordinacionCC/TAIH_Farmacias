@@ -198,4 +198,46 @@ public static class TipoOperacionBitacora
     public const string SramRegistrada = "SRAM_REGISTRADA";
     public const string SramVinculoExpediente = "SRAM_VINCULO_EXPEDIENTE";
     public const string SramEvaluada = "SRAM_EVALUADA";
+    public const string AlertaCadenaFrio = "ALERTA_CADENA_FRIO";
+    public const string RecepcionLotes = "RECEPCION_LOTES";
+    public const string ActaRechazoTecnico = "ACTA_RECHAZO_TECNICO";
+}
+
+/// <summary>
+/// Rango oficial de la red fría para biológicos e insulinas (2 °C a 8 °C).
+/// </summary>
+public static class RedFria
+{
+    public const decimal TemperaturaMinima = 2.0m;
+    public const decimal TemperaturaMaxima = 8.0m;
+
+    public static bool EnRango(decimal temperatura) => temperatura is >= TemperaturaMinima and <= TemperaturaMaxima;
+}
+
+public static class EstadoLecturaFrio
+{
+    public const string EnRango = "EN_RANGO";
+    public const string ExcursionTermica = "EXCURSION_TERMICA";
+    public const string SinTemperatura = "SIN_TEMPERATURA";
+}
+
+/// <summary>
+/// Estados de la recepción técnica de lotes y de cada partida recibida.
+/// </summary>
+public static class EstadoRecepcion
+{
+    public const string Aceptada = "ACEPTADA";
+    public const string AceptadaParcial = "ACEPTADA_PARCIAL";
+    public const string Rechazada = "RECHAZADA";
+}
+
+/// <summary>
+/// Estado del acuse de recepción hacia Almacén.
+/// </summary>
+public static class EstadoAcuseAlmacen
+{
+    public const string Enviado = "ENVIADO";
+    public const string Pendiente = "PENDIENTE";
+    public const string Rechazado = "RECHAZADO";
+    public const string NoAplica = "NO_APLICA";
 }

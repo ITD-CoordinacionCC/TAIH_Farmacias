@@ -24,7 +24,8 @@ public sealed class JwtTokenService : ITokenService
         string clientId,
         string modulo,
         string rol,
-        string? personalUuid = null)
+        string? personalUuid = null,
+        IEnumerable<KeyValuePair<string, string>>? claimsAdicionales = null)
     {
         var keyBytes = Encoding.UTF8.GetBytes(_options.ObtenerLlaveEfectiva());
         var credentials = new SigningCredentials(
@@ -42,6 +43,12 @@ public sealed class JwtTokenService : ITokenService
         if (!string.IsNullOrWhiteSpace(personalUuid))
         {
             claims.Add(new Claim("personalUuid", personalUuid));
+        }
+
+        // Claims que exige un módulo destino en particular (por ejemplo area_id y permiso en Almacén).
+        if (claimsAdicionales is not null)
+        {
+            claims.AddRange(claimsAdicionales.Select(c => new Claim(c.Key, c.Value)));
         }
 
         var expires = DateTime.UtcNow.AddMinutes(_options.MinutosVigencia);

@@ -29,6 +29,7 @@ public interface IWriteDbContext
     DbSet<Existencia> Existencias { get; }
     DbSet<MovimientoInventario> MovimientosInventario { get; }
     DbSet<BitacoraIntermodular> BitacoraIntermodular { get; }
+    DbSet<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
 
     DbSet<ReaccionAdversa> ReaccionesAdversas { get; }
 
@@ -61,6 +62,7 @@ public interface IReadDbContext
     IQueryable<Existencia> Existencias { get; }
     IQueryable<MovimientoInventario> MovimientosInventario { get; }
     IQueryable<BitacoraIntermodular> BitacoraIntermodular { get; }
+    IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
 
     IQueryable<ReaccionAdversa> ReaccionesAdversas { get; }
 }
