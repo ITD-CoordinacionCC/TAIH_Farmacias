@@ -34,6 +34,7 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
     public DbSet<Existencia> Existencias => Set<Existencia>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
     public DbSet<BitacoraIntermodular> BitacoraIntermodular => Set<BitacoraIntermodular>();
+    public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamiento => Set<CondicionAlmacenamiento>();
 
     public DbSet<ReaccionAdversa> ReaccionesAdversas => Set<ReaccionAdversa>();
 
@@ -95,6 +96,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<Existencia> ExistenciasSet => Set<Existencia>();
     public DbSet<MovimientoInventario> MovimientosInventarioSet => Set<MovimientoInventario>();
     public DbSet<BitacoraIntermodular> BitacoraIntermodularSet => Set<BitacoraIntermodular>();
+    public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamientoSet => Set<CondicionAlmacenamiento>();
     public DbSet<ReaccionAdversa> ReaccionesAdversasSet => Set<ReaccionAdversa>();
 
     public IQueryable<ValidacionDerecho> ValidacionesDerecho => ValidacionesDerechoSet.AsNoTracking();
@@ -116,6 +118,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<Existencia> Existencias => ExistenciasSet.AsNoTracking();
     public IQueryable<MovimientoInventario> MovimientosInventario => MovimientosInventarioSet.AsNoTracking();
     public IQueryable<BitacoraIntermodular> BitacoraIntermodular => BitacoraIntermodularSet.AsNoTracking();
+    public IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento => CondicionesAlmacenamientoSet.AsNoTracking();
 
     public IQueryable<ReaccionAdversa> ReaccionesAdversas => ReaccionesAdversasSet.AsNoTracking();
 

@@ -20,6 +20,15 @@ public sealed class ModuloEndpointOptions
     public string UrlBase { get; set; } = string.Empty;
     public string Modo { get; set; } = "Simulado";
     public string? RutaConsulta { get; set; }
+
+    /// <summary>UUID del área solicitante de Farmacia ante el módulo destino (claim area_id y areaSolicitanteId).</summary>
+    public string? AreaId { get; set; }
+
+    /// <summary>UUID que identifica a la cuenta de servicio de Farmacia en el claim sub, cuando el destino lo exige.</summary>
+    public string? SolicitanteUuid { get; set; }
+
+    /// <summary>Permisos que el módulo destino valida con el claim permiso.</summary>
+    public string[] Permisos { get; set; } = [];
 }
 
 public sealed class ModulosOptions
@@ -28,6 +37,13 @@ public sealed class ModulosOptions
 
     public ModuloEndpointOptions Seguridad { get; set; } = new() { UrlBase = "http://localhost:5108", Modo = "Simulado" };
     public ModuloEndpointOptions TrabajoSocial { get; set; } = new() { UrlBase = "http://localhost:5080", Modo = "Simulado" };
-    public ModuloEndpointOptions Almacen { get; set; } = new() { UrlBase = "http://localhost:5101", Modo = "Simulado" };
+    public ModuloEndpointOptions Almacen { get; set; } = new()
+    {
+        UrlBase = "http://localhost:5101",
+        Modo = "Simulado",
+        AreaId = "00000000-0000-4000-8000-000000005109",
+        SolicitanteUuid = "00000000-0000-4000-8000-000000005109",
+        Permisos = ["almacen.solicitudes.crear", "almacen.solicitudes.seguimiento", "almacen.solicitudes.recibir"]
+    };
     public ModuloEndpointOptions Expediente { get; set; } = new() { UrlBase = "http://localhost:5104", Modo = "Simulado" };
 }

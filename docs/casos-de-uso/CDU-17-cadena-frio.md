@@ -23,11 +23,17 @@ Registra lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de b
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. El sensor IoT (token `SERVICIO`) o el personal de Farmacia envía la lectura a `POST /api/cadena-frio/lecturas` con el almacén, el sensor (`origenSensor`), la temperatura y, opcionalmente, la humedad y la hora de la lectura.
+2. Farmacia guarda la lectura en `inventario.condiciones_almacenamiento`.
+3. Si la temperatura está entre 2 °C y 8 °C responde `EN_RANGO`.
+4. Si está fuera del rango responde `EXCURSION_TERMICA`, marca la lectura con `[ALERTA:EXCURSION_TERMICA]`, registra la alarma `ALERTA_CADENA_FRIO` en `inventario.bitacora_intermodular` (sin acuse hasta que se atienda) y devuelve los lotes de red fría en riesgo de ese refrigerador.
+5. `GET /api/cadena-frio/lecturas?almacen=&desde=&hasta=&soloAlertas=` muestra el historial auditable de lecturas y alertas.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Almacén inexistente: `404 ALMACEN_NO_ENCONTRADO`.
+- Temperatura fuera de -80 a 80 °C, humedad fuera de 0 a 100 o lectura con fecha futura: `400 DATOS_INVALIDOS`.
+- Si el sensor no coincide con la ubicación física de ningún lote, se reportan todos los lotes de red fría del almacén.
 
 ## Definición de terminado
 

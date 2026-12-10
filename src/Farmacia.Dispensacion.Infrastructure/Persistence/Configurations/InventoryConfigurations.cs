@@ -139,3 +139,27 @@ public sealed class BitacoraIntermodularConfiguration : IEntityTypeConfiguration
         builder.HasIndex(x => x.Fecha);
     }
 }
+
+public sealed class CondicionAlmacenamientoConfiguration : IEntityTypeConfiguration<CondicionAlmacenamiento>
+{
+    public void Configure(EntityTypeBuilder<CondicionAlmacenamiento> builder)
+    {
+        builder.ToTable("condiciones_almacenamiento", "inventario");
+        builder.HasKey(x => x.LecturaId);
+
+        builder.Property(x => x.LecturaId).HasColumnName("lectura_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.AlmacenId).HasColumnName("almacen_id").IsRequired();
+        builder.Property(x => x.Temperatura).HasColumnName("temperatura").HasPrecision(5, 2);
+        builder.Property(x => x.Humedad).HasColumnName("humedad").HasPrecision(5, 2);
+        builder.Property(x => x.Iluminacion).HasColumnName("iluminacion").HasPrecision(8, 2);
+        builder.Property(x => x.FechaHora).HasColumnName("fecha_hora").IsRequired();
+        builder.Property(x => x.OrigenSensor).HasColumnName("origen_sensor").HasMaxLength(100);
+        builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+
+        builder.HasIndex(x => new { x.AlmacenId, x.FechaHora });
+
+        builder.HasOne(x => x.Almacen)
+            .WithMany()
+            .HasForeignKey(x => x.AlmacenId);
+    }
+}

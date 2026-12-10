@@ -13,6 +13,55 @@ public sealed record ResurtidoAlmacenResult(
     string Estado,
     bool ModuloDisponible);
 
+/// <summary>
+/// Seguimiento de una requisición en Almacén (GET /api/solicitudes-insumos/{folio}/seguimiento).
+/// </summary>
+public sealed record SeguimientoSolicitudAlmacenResult(
+    string Folio,
+    string? Estado,
+    IReadOnlyList<string> FoliosSalida,
+    bool ModuloDisponible,
+    bool Encontrada);
+
+public sealed record PartidaComprobanteAlmacen(
+    string PartidaSalidaId,
+    string Clave,
+    string? Lote,
+    decimal Cantidad);
+
+/// <summary>
+/// Disponibilidad de la remisión de Almacén: DISPONIBLE (se cruza contra la recepción), NO_ENCONTRADO (Almacén la rechazó)
+/// o NO_DISPONIBLE (Almacén caído o modo simulado: solo verificación física).
+/// </summary>
+public static class DisponibilidadRemision
+{
+    public const string Disponible = "DISPONIBLE";
+    public const string NoEncontrado = "NO_ENCONTRADO";
+    public const string NoDisponible = "NO_DISPONIBLE";
+}
+
+/// <summary>
+/// Comprobante (remisión) de una salida de Almacén (GET /api/solicitudes-insumos/{folio}/comprobantes/{folioSalida}).
+/// </summary>
+public sealed record ComprobanteSalidaAlmacenResult(
+    string FolioSolicitud,
+    string FolioSalida,
+    IReadOnlyList<PartidaComprobanteAlmacen> Partidas,
+    string Disponibilidad);
+
+public sealed record PartidaAcuseAlmacen(
+    string PartidaSalidaId,
+    decimal Aceptada,
+    decimal Rechazada,
+    string? Motivo);
+
+/// <summary>
+/// Resultado del acuse de recepción (POST /api/salidas/{folioSalida}/acuse). Estado: ENVIADO, PENDIENTE o RECHAZADO.
+/// </summary>
+public sealed record AcuseAlmacenResult(
+    string Estado,
+    bool ModuloDisponible);
+
 public sealed record PersonalSaludResult(
     string PersonalUuid,
     string? CedulaProfesional,
@@ -46,6 +95,20 @@ public interface IAlmacenClient
         string folioReferencia,
         string prioridad,
         CancellationToken cancellationToken = default);
+
+    Task<SeguimientoSolicitudAlmacenResult> ConsultarSeguimientoAsync(
+        string folioSolicitud,
+        CancellationToken cancellationToken = default);
+
+    Task<ComprobanteSalidaAlmacenResult> ObtenerComprobanteAsync(
+        string folioSolicitud,
+        string folioSalida,
+        CancellationToken cancellationToken = default);
+
+    Task<AcuseAlmacenResult> ConfirmarAcuseAsync(
+        string folioSalida,
+        IReadOnlyList<PartidaAcuseAlmacen> partidas,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -57,5 +120,6 @@ public interface ITokenService
         string clientId,
         string modulo,
         string rol,
-        string? personalUuid = null);
+        string? personalUuid = null,
+        IEnumerable<KeyValuePair<string, string>>? claimsAdicionales = null);
 }

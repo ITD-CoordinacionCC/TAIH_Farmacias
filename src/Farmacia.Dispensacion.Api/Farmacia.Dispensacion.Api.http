@@ -66,3 +66,71 @@ Content-Type: application/json
     }
   }
 }
+
+### Token de auxiliar (cadena de frío y recepción técnica)
+# @name tokenAux
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_AUXILIAR
+
+###
+@tokenAuxiliar = {{tokenAux.response.body.data.attributes.accessToken}}
+
+### CDU-17: Registrar lectura de cadena de frío (fuera de 2-8 °C dispara alarma)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/cadena-frio/lecturas
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "lecturaCadenaFrio",
+    "attributes": {
+      "almacen": "Farmacia Central",
+      "origenSensor": "RF-02",
+      "temperatura": 9.4,
+      "humedad": 45
+    }
+  }
+}
+
+### CDU-17: Historial de lecturas y alertas térmicas
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/cadena-frio/lecturas?almacen=Farmacia%20Central&soloAlertas=true
+Authorization: Bearer {{tokenAuxiliar}}
+
+### CDU-26: Recepción técnica de una salida de Almacén (201 / 200 si se repite)
+# @name recepcion
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/recepciones-lotes
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "recepcionLotes",
+    "attributes": {
+      "folioSolicitud": "SOL6F9B1C3E2D4A4E5F9",
+      "folioSalida": "SAL-2026-000010",
+      "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "partidas": [
+        {
+          "partidaSalidaId": "6f9b1c3e-2d4a-4e5f-9a1b-0c2d3e4f5a6b",
+          "claveMedicamento": "010.000.4150.00",
+          "numeroLote": "LOT-INS-2027A",
+          "fechaCaducidad": "2027-12-31",
+          "fechaFabricacion": "2026-11-01",
+          "cantidad": 24,
+          "empaqueIntegro": true,
+          "registroSanitarioVigente": true,
+          "temperaturaArriboC": 4.3
+        }
+      ]
+    }
+  }
+}
+
+###
+@folioRecepcion = {{recepcion.response.body.data.attributes.folioRecepcion}}
+
+### CDU-26: Consultar recepción y acta de rechazo técnico
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/recepciones-lotes/{{folioRecepcion}}
+Authorization: Bearer {{tokenAuxiliar}}
