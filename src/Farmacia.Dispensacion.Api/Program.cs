@@ -14,7 +14,11 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 
 // Puerto oficial asignado a Servicio de Farmacias en CONTRATO-HOSPITAL.md (Sección 5)
-builder.WebHost.UseUrls("http://localhost:5109");
+// 0.0.0.0 permite conexiones entrantes desde otras laptops en la red LAN durante integración.
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls("http://0.0.0.0:5109");
+}
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

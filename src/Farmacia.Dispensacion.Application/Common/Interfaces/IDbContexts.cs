@@ -55,4 +55,5 @@ public interface IReadDbContext
     IQueryable<Almacen> Almacenes { get; }
     IQueryable<Lote> Lotes { get; }
     IQueryable<Existencia> Existencias { get; }
+    IQueryable<MovimientoInventario> MovimientosInventario { get; }
 }

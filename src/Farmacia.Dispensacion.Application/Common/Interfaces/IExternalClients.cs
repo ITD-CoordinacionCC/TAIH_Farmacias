@@ -5,7 +5,8 @@ public sealed record ValidacionDerechoExternaResult(
     string TipoCobertura,
     string? PacienteUuid,
     bool ModuloDisponible,
-    string? Observaciones);
+    string? Observaciones,
+    DateTime? FechaVencimiento = null);
 
 public sealed record ResurtidoAlmacenResult(
     string? FolioRequisicion,

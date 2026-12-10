@@ -1,6 +1,8 @@
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Features.Derechos.Commands.ValidarDerecho;
 using Farmacia.Dispensacion.Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +26,11 @@ public sealed class DerechosController : ControllerBase
         [FromBody] ContratoEnvelope<ValidarDerechoCommand> body,
         CancellationToken cancellationToken)
     {
+        if (body?.Data?.Attributes is null)
+        {
+            throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        }
+
         var result = await _sender.Send(body.Data.Attributes, cancellationToken);
         return Ok(ContratoHelper.Envolver("derechoPaciente", result));
     }

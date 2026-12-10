@@ -35,7 +35,16 @@ public static class DatabaseSeeder
             Activo = true
         };
 
-        db.Almacenes.AddRange(almacenCentral, subalmacenUrgencias);
+        var subalmacenQuirofano = new Almacen
+        {
+            Nombre = "Subalmacén Quirófano",
+            Tipo = "SUBALMACEN",
+            Ubicacion = "Bloque Quirúrgico - Salas 01 a 04",
+            Descripcion = "Kits quirúrgicos y anestésicos para cirugías programadas y urgentes",
+            Activo = true
+        };
+
+        db.Almacenes.AddRange(almacenCentral, subalmacenUrgencias, subalmacenQuirofano);
 
         var metformina = new Medicamento
         {
@@ -89,7 +98,46 @@ public static class DatabaseSeeder
             Activo = true
         };
 
-        db.Medicamentos.AddRange(metformina, paracetamol, epinefrina, insulina);
+        var propofol = new Medicamento
+        {
+            ClaveInstitucional = "010000024200",
+            DenominacionGenerica = "Propofol",
+            Concentracion = "200 mg / 20 mL",
+            Presentacion = "Emulsión Inyectable",
+            ViasAdministracion = ["INTRAVENOSA"],
+            GrupoTerapeutico = "Anestesiología",
+            RequiereRedFria = false,
+            AltoRiesgo = true,
+            Activo = true
+        };
+
+        var iohexol = new Medicamento
+        {
+            ClaveInstitucional = "010000412200",
+            DenominacionGenerica = "Iohexol (Medio de Contraste)",
+            Concentracion = "300 mg I / mL",
+            Presentacion = "Frasco Ámpula 50 mL",
+            ViasAdministracion = ["INTRAVENOSA"],
+            GrupoTerapeutico = "Imagenología / Medios de Contraste",
+            RequiereRedFria = false,
+            AltoRiesgo = false,
+            Activo = true
+        };
+
+        var albumina = new Medicamento
+        {
+            ClaveInstitucional = "010000382000",
+            DenominacionGenerica = "Albúmina Humana",
+            Concentracion = "20%",
+            Presentacion = "Frasco 50 mL",
+            ViasAdministracion = ["INTRAVENOSA"],
+            GrupoTerapeutico = "Hematología / Banco de Sangre",
+            RequiereRedFria = true,
+            AltoRiesgo = false,
+            Activo = true
+        };
+
+        db.Medicamentos.AddRange(metformina, paracetamol, epinefrina, insulina, propofol, iohexol, albumina);
         await db.SaveChangesAsync(cancellationToken);
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
@@ -130,8 +178,42 @@ public static class DatabaseSeeder
             Estado = EstadoLote.Activo
         };
 
+        var lotePropofol = new Lote
+        {
+            MedicamentoId = propofol.MedicamentoId,
+            NumeroLote = "LOT-PRO-2026A",
+            FechaFabricacion = hoy.AddMonths(-1),
+            FechaCaducidad = hoy.AddMonths(10),
+            Estado = EstadoLote.Activo
+        };
+
+        var loteIohexol = new Lote
+        {
+            MedicamentoId = iohexol.MedicamentoId,
+            NumeroLote = "LOT-IOH-2026A",
+            FechaFabricacion = hoy.AddMonths(-2),
+            FechaCaducidad = hoy.AddMonths(14),
+            Estado = EstadoLote.Activo
+        };
+
+        var loteAlbumina = new Lote
+        {
+            MedicamentoId = albumina.MedicamentoId,
+            NumeroLote = "LOT-ALB-2026A",
+            FechaFabricacion = hoy.AddMonths(-1),
+            FechaCaducidad = hoy.AddMonths(9),
+            Estado = EstadoLote.Activo
+        };
+
         // Insulina intencionalmente con stock 0 para probar emisión de vales por desabasto (CDU-05)
-        db.Lotes.AddRange(loteMetforminaViejo, loteMetforminaNuevo, loteParacetamol, loteEpinefrina);
+        db.Lotes.AddRange(
+            loteMetforminaViejo,
+            loteMetforminaNuevo,
+            loteParacetamol,
+            loteEpinefrina,
+            lotePropofol,
+            loteIohexol,
+            loteAlbumina);
         await db.SaveChangesAsync(cancellationToken);
 
         db.Existencias.AddRange(
@@ -170,6 +252,33 @@ public static class DatabaseSeeder
                 CantidadReservada = 0,
                 CantidadMinima = 10,
                 UbicacionFisica = "Carro Rojo 1"
+            },
+            new Existencia
+            {
+                LoteId = lotePropofol.LoteId,
+                AlmacenId = subalmacenQuirofano.AlmacenId,
+                CantidadExistente = 50,
+                CantidadReservada = 0,
+                CantidadMinima = 10,
+                UbicacionFisica = "Anestésicos QX-01"
+            },
+            new Existencia
+            {
+                LoteId = loteIohexol.LoteId,
+                AlmacenId = almacenCentral.AlmacenId,
+                CantidadExistente = 30,
+                CantidadReservada = 0,
+                CantidadMinima = 8,
+                UbicacionFisica = "Medios Contraste C-01"
+            },
+            new Existencia
+            {
+                LoteId = loteAlbumina.LoteId,
+                AlmacenId = almacenCentral.AlmacenId,
+                CantidadExistente = 20,
+                CantidadReservada = 0,
+                CantidadMinima = 5,
+                UbicacionFisica = "Red Fría RF-02"
             });
 
         await db.SaveChangesAsync(cancellationToken);

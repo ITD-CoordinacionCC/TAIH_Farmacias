@@ -17,4 +17,5 @@ public sealed record ValidarDerechoResponse(
     bool Vigente,
     string Resultado,
     string TipoCobertura,
+    string? FechaVencimiento,
     string FechaValidacion);

@@ -1,12 +1,18 @@
+using Farmacia.Dispensacion.Api.Extensions;
 using Farmacia.Dispensacion.Application.Common.Models;
+using Farmacia.Dispensacion.Application.Features.Recetas.Commands.ConfirmarEntrega;
 using Farmacia.Dispensacion.Application.Features.Recetas.Commands.RecibirReceta;
 using Farmacia.Dispensacion.Application.Features.Recetas.Queries.ObtenerRecetaPorFolio;
 using Farmacia.Dispensacion.Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Farmacia.Dispensacion.Api.Controllers;
+
+public sealed record EntregarRecetaRequest(string? AuxiliarPersonalUuid = null, string? Observaciones = null);
 
 [ApiController]
 [Route("api/recetas")]
@@ -28,6 +34,11 @@ public sealed class RecetasController : ControllerBase
         [FromBody] ContratoEnvelope<RecibirRecetaCommand> body,
         CancellationToken cancellationToken)
     {
+        if (body?.Data?.Attributes is null)
+        {
+            throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        }
+
         var result = await _sender.Send(body.Data.Attributes, cancellationToken);
         var payload = ContratoHelper.Envolver("receta", new
         {
@@ -53,5 +64,29 @@ public sealed class RecetasController : ControllerBase
     {
         var result = await _sender.Send(new ObtenerRecetaPorFolioQuery(folioReceta), cancellationToken);
         return Ok(ContratoHelper.Envolver("receta", result));
+    }
+
+    /// <summary>
+    /// CDU-04: Confirma entrega física en ventanilla, descuenta inventario y registra salida PEPS.
+    /// </summary>
+    [HttpPost("{folioReceta}/entregar")]
+    [HttpPost("/api/dispensaciones/{folioReceta}/entregar")]
+    public async Task<IActionResult> ConfirmarEntrega(
+        [FromRoute] string folioReceta,
+        CancellationToken cancellationToken)
+    {
+        var body = await ContratoRequestReader.LeerAtributosAsync<EntregarRecetaRequest>(Request, cancellationToken);
+        var result = await _sender.Send(
+            new ConfirmarEntregaCommand(folioReceta, body?.AuxiliarPersonalUuid, body?.Observaciones),
+            cancellationToken);
+
+        return Ok(ContratoHelper.Envolver("entregaReceta", new
+        {
+            result.FolioReceta,
+            result.EstadoReceta,
+            result.EstadoDispensacion,
+            result.PiezasEntregadas,
+            result.FechaEntrega
+        }));
     }
 }

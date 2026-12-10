@@ -55,6 +55,7 @@ public sealed class ValidarDerechoHandler : IRequestHandler<ValidarDerechoComman
             Vigente: externa.Vigente,
             Resultado: resultado,
             TipoCobertura: externa.TipoCobertura,
+            FechaVencimiento: externa.FechaVencimiento?.ToString("yyyy-MM-ddTHH:mm:ss"),
             FechaValidacion: ahora.ToLocalTime().ToString("yyyy-MM-ddTHH:mm:ss"));
     }
 }

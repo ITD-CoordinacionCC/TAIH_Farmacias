@@ -89,6 +89,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<Almacen> AlmacenesSet => Set<Almacen>();
     public DbSet<Lote> LotesSet => Set<Lote>();
     public DbSet<Existencia> ExistenciasSet => Set<Existencia>();
+    public DbSet<MovimientoInventario> MovimientosInventarioSet => Set<MovimientoInventario>();
 
     public IQueryable<ValidacionDerecho> ValidacionesDerecho => ValidacionesDerechoSet.AsNoTracking();
     public IQueryable<Receta> Recetas => RecetasSet.AsNoTracking();
@@ -107,6 +108,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<Almacen> Almacenes => AlmacenesSet.AsNoTracking();
     public IQueryable<Lote> Lotes => LotesSet.AsNoTracking();
     public IQueryable<Existencia> Existencias => ExistenciasSet.AsNoTracking();
+    public IQueryable<MovimientoInventario> MovimientosInventario => MovimientosInventarioSet.AsNoTracking();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

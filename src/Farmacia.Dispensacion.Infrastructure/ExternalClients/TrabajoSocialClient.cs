@@ -37,12 +37,31 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
         if (string.Equals(_modulos.TrabajoSocial.Modo, "Simulado", StringComparison.OrdinalIgnoreCase))
         {
             var esInvalida = string.Equals(numeroCedula, "INVALIDA", StringComparison.OrdinalIgnoreCase);
+            var esVencida = numeroCedula?.Contains("VENCID", StringComparison.OrdinalIgnoreCase) == true;
+            var esProvisional = numeroCedula?.Contains("PROV", StringComparison.OrdinalIgnoreCase) == true;
+
+            DateTime? fechaVencimientoSimulada = esVencida
+                ? DateTime.Now.AddHours(-1)
+                : esProvisional
+                    ? DateTime.Now.AddHours(72)
+                    : null;
+
+            var vigenteSimulada = !esInvalida && !esVencida;
+            var tipoCobertura = esInvalida
+                ? "SIN_COBERTURA"
+                : fechaVencimientoSimulada.HasValue
+                    ? "ESTUDIO_SOCIOECONOMICO_PROVISIONAL_72H"
+                    : "DERECHOHABIENTE_IMSS";
+
             return new ValidacionDerechoExternaResult(
-                Vigente: !esInvalida,
-                TipoCobertura: esInvalida ? "SIN_COBERTURA" : "DERECHOHABIENTE_IMSS",
+                Vigente: vigenteSimulada,
+                TipoCobertura: tipoCobertura,
                 PacienteUuid: null,
                 ModuloDisponible: true,
-                Observaciones: "Validación ejecutada en modo Simulado (CONTRATO-HOSPITAL sección 7).");
+                Observaciones: esVencida
+                    ? "Estudio socioeconómico provisional (72h) vencido."
+                    : "Validación ejecutada en modo Simulado (CONTRATO-HOSPITAL sección 7).",
+                FechaVencimiento: fechaVencimientoSimulada);
         }
 
         try
@@ -73,7 +92,25 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
                 : "DERECHOHABIENTE_IMSS";
             var pacUuid = attrs.TryGetProperty("pacienteUuid", out var pacProp) ? pacProp.GetString() : null;
 
-            return new ValidacionDerechoExternaResult(vigente, cobertura, pacUuid, true, null);
+            DateTime? fechaVencimiento = null;
+            string? obsVencimiento = null;
+            if (attrs.TryGetProperty("fechaVencimiento", out var vencProp) && vencProp.ValueKind == JsonValueKind.String)
+            {
+                var raw = vencProp.GetString();
+                if (!string.IsNullOrWhiteSpace(raw) && DateTime.TryParse(raw, out var parsed))
+                {
+                    fechaVencimiento = parsed;
+                    var esSoloFecha = raw.Trim().Length == 10;
+                    var limite = esSoloFecha ? parsed.Date.AddDays(1).AddTicks(-1) : parsed;
+                    if (limite < DateTime.Now)
+                    {
+                        vigente = false;
+                        obsVencimiento = $"Estudio socioeconómico provisional vencido ({raw}).";
+                    }
+                }
+            }
+
+            return new ValidacionDerechoExternaResult(vigente, cobertura, pacUuid, true, obsVencimiento, fechaVencimiento);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {

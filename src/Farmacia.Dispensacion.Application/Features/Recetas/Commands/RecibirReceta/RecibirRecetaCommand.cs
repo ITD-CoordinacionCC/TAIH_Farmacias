@@ -17,13 +17,13 @@ public sealed record RecibirRecetaCommand(
     string ModuloOrigen,
     string FolioReferencia,
     string PacienteUuid,
-    string MedicoPersonalUuid,
+    string? MedicoPersonalUuid,
     string CedulaMedico,
     string? CedulaTrabajoSocial,
     string? NssCurp,
     string TipoReceta,
     int? EntregasAutorizadas,
-    bool AlergiasValidadasExpediente,
+    bool? AlergiasValidadasExpediente,
     DateTime FechaEmision,
     IReadOnlyList<PartidaRecetaItem> Partidas) : ICommand<RecibirRecetaResponse>;
 

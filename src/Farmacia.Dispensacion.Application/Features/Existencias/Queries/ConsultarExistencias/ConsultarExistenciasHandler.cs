@@ -1,4 +1,5 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
+using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Domain.Enums;
 using Farmacia.Dispensacion.Domain.Exceptions;
 using MediatR;
@@ -22,20 +23,21 @@ public sealed class ConsultarExistenciasHandler : IRequestHandler<ConsultarExist
         ConsultarExistenciasQuery request,
         CancellationToken cancellationToken)
     {
-        var cacheKey = $"existencias:{request.ClaveMedicamento}";
+        var claveNormalizada = ContratoNormalizer.NormalizarClave(request.ClaveMedicamento);
+        var cacheKey = $"existencias:{claveNormalizada}";
         if (_cache.TryGetValue<ConsultarExistenciasResponse>(cacheKey, out var cached) && cached is not null)
         {
             return cached;
         }
 
         var medicamento = await _readDb.Medicamentos
-            .FirstOrDefaultAsync(m => m.ClaveInstitucional == request.ClaveMedicamento && m.Activo, cancellationToken);
+            .FirstOrDefaultAsync(m => m.ClaveInstitucional == claveNormalizada && m.Activo, cancellationToken);
 
         if (medicamento is null)
         {
             throw new NotFoundException(
                 "MEDICAMENTO_NO_ENCONTRADO",
-                $"No existe un medicamento activo con clave '{request.ClaveMedicamento}'.");
+                $"No existe un medicamento activo con clave '{claveNormalizada}'.");
         }
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);

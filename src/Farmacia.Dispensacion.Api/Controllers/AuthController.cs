@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Domain.Enums;
@@ -8,6 +9,7 @@ namespace Farmacia.Dispensacion.Api.Controllers;
 
 /// <summary>
 /// Emisión local de tokens JWT compatible con Sección 4 de CONTRATO-HOSPITAL.md.
+/// Acepta x-www-form-urlencoded (oficial) o application/json (adaptable a clientes externos).
 /// </summary>
 [ApiController]
 [Route("api/auth")]
@@ -22,20 +24,53 @@ public sealed class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("token")]
-    [Consumes("application/x-www-form-urlencoded")]
-    public IActionResult GenerarToken(
-        [FromForm(Name = "client_id")] string? clientId,
-        [FromForm(Name = "client_secret")] string? clientSecret,
-        [FromForm(Name = "rol")] string? rol,
-        [FromForm(Name = "personal_uuid")] string? personalUuid)
+    public async Task<IActionResult> GenerarToken(CancellationToken cancellationToken)
     {
+        string? clientId = null;
+        string? clientSecret = null;
+        string? rol = null;
+        string? personalUuid = null;
+
+        if (Request.HasFormContentType)
+        {
+            var form = await Request.ReadFormAsync(cancellationToken);
+            clientId = form["client_id"].FirstOrDefault() ?? form["clientId"].FirstOrDefault();
+            clientSecret = form["client_secret"].FirstOrDefault() ?? form["clientSecret"].FirstOrDefault();
+            rol = form["rol"].FirstOrDefault();
+            personalUuid = form["personal_uuid"].FirstOrDefault() ?? form["personalUuid"].FirstOrDefault();
+        }
+        else if (Request.ContentLength is > 0 || Request.Body.CanRead)
+        {
+            try
+            {
+                using var doc = await JsonDocument.ParseAsync(Request.Body, cancellationToken: cancellationToken);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("data", out var dataProp) &&
+                    dataProp.TryGetProperty("attributes", out var attrsProp))
+                {
+                    root = attrsProp;
+                }
+
+                clientId = LeerProp(root, "client_id", "clientId");
+                clientSecret = LeerProp(root, "client_secret", "clientSecret");
+                rol = LeerProp(root, "rol");
+                personalUuid = LeerProp(root, "personal_uuid", "personalUuid");
+            }
+            catch (JsonException)
+            {
+                return Unauthorized(new ContratoErrorResponse([
+                    new ContratoErrorItem("CREDENCIALES_INVALIDAS", "Unauthorized",
+                        "Formato de credenciales inválido.", StatusCodes.Status401Unauthorized)
+                ]));
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
         {
-            var err = new ContratoErrorResponse([
+            return Unauthorized(new ContratoErrorResponse([
                 new ContratoErrorItem("CREDENCIALES_INVALIDAS", "Unauthorized",
                     "Debe proporcionar client_id y client_secret.", StatusCodes.Status401Unauthorized)
-            ]);
-            return Unauthorized(err);
+            ]));
         }
 
         var rolEfectivo = string.IsNullOrWhiteSpace(rol) ? RolesFarmacia.Servicio : rol.Trim();
@@ -48,5 +83,18 @@ public sealed class AuthController : ControllerBase
             tokenType = "Bearer",
             expiresIn
         }));
+    }
+
+    private static string? LeerProp(JsonElement root, params string[] nombres)
+    {
+        foreach (var nombre in nombres)
+        {
+            if (root.TryGetProperty(nombre, out var prop) && prop.ValueKind == JsonValueKind.String)
+            {
+                return prop.GetString();
+            }
+        }
+
+        return null;
     }
 }

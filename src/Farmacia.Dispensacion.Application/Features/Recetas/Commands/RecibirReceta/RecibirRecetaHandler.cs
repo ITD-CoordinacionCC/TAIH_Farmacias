@@ -1,7 +1,7 @@
-using System.Globalization;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
+using Farmacia.Dispensacion.Application.Common.Models;
+using Farmacia.Dispensacion.Application.Common.Services;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
-using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Enums;
 using Farmacia.Dispensacion.Domain.Exceptions;
 using MediatR;
@@ -30,8 +30,8 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
         RecibirRecetaCommand request,
         CancellationToken cancellationToken)
     {
-        var moduloCodigo = request.ModuloOrigen.Trim().ToUpperInvariant();
-        var marcaReferencia = $"[REF:{moduloCodigo}:{request.FolioReferencia.Trim()}]";
+        var moduloCodigo = ContratoNormalizer.NormalizarModulo(request.ModuloOrigen);
+        var marcaReferencia = ContratoNormalizer.ConstruirMarcaReferencia(moduloCodigo, request.FolioReferencia);
 
         // Idempotencia (Sección 7 CONTRATO-HOSPITAL.md): mismo moduloOrigen + folioReferencia no se duplica.
         var recetaExistente = await _writeDb.Recetas
@@ -57,8 +57,12 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsRepetida: true);
         }
 
-        // Validar claves de medicamentos en catálogo activo usando BD Primaria
-        var claves = request.Partidas.Select(p => p.ClaveMedicamento).Distinct().ToList();
+        // Normalizar claves institucionales para soportar formato con puntos (ej. 010.000.1042.00) o sin puntos
+        var partidasNormalizadas = request.Partidas
+            .Select(p => p with { ClaveMedicamento = ContratoNormalizer.NormalizarClave(p.ClaveMedicamento) })
+            .ToList();
+
+        var claves = partidasNormalizadas.Select(p => p.ClaveMedicamento).Distinct().ToList();
         var medicamentos = await _writeDb.Medicamentos
             .Where(m => claves.Contains(m.ClaveInstitucional) && m.Activo)
             .ToDictionaryAsync(m => m.ClaveInstitucional, cancellationToken);
@@ -73,16 +77,16 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
             }
         }
 
-        // Validar vigencia de receta (máximo 72h para recetas ordinarias)
+        var tipoReceta = request.TipoReceta.Trim().ToUpperInvariant();
         var ahora = DateTimeOffset.UtcNow;
         var fechaPrescripcion = new DateTimeOffset(DateTime.SpecifyKind(request.FechaEmision, DateTimeKind.Local));
-        var vigenciaDias = request.TipoReceta == "RESURTIBLE" ? 90 : 3;
+        var vigenciaDias = tipoReceta == "RESURTIBLE" ? 90 : 3;
         var fechaVigencia = DateOnly.FromDateTime(request.FechaEmision.AddDays(vigenciaDias));
 
-        if (request.TipoReceta == "ORDINARIA" && fechaPrescripcion.AddHours(72) < ahora)
+        if (tipoReceta == "ORDINARIA" && fechaPrescripcion.AddHours(72) < ahora)
         {
-            var folioRechazada = GenerarFolio("REC");
-            var recetaVencida = new Receta
+            var folioRechazada = ContratoNormalizer.GenerarFolio("REC");
+            _writeDb.Recetas.Add(new Receta
             {
                 Folio = folioRechazada,
                 PacienteReferencia = request.PacienteUuid,
@@ -96,9 +100,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 MaximoResurtidos = 0,
                 Observaciones = $"{marcaReferencia} Receta ordinaria vencida (>72h).",
                 FechaRegistro = ahora
-            };
-
-            _writeDb.Recetas.Add(recetaVencida);
+            });
             await _writeDb.SaveChangesAsync(cancellationToken);
 
             return new RecibirRecetaResponse(
@@ -110,18 +112,26 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsRepetida: false);
         }
 
-        var folioReceta = GenerarFolio("REC");
-        var esResurtible = request.TipoReceta == "RESURTIBLE";
+        var folioReceta = ContratoNormalizer.GenerarFolio("REC");
+        var esResurtible = tipoReceta == "RESURTIBLE";
         var maxResurtidos = esResurtible ? (request.EntregasAutorizadas ?? 3) : 0;
-        var hoy = DateOnly.FromDateTime(DateTime.Today);
 
         var foliosVales = new List<string>();
         var solicitudesDesabasto = new List<(string Clave, int Faltante)>();
         var estadoFinalReceta = EstadoReceta.ListaParaRecoger;
         var observacionesClinicas = new List<string>();
 
+        if (!request.AlergiasValidadasExpediente.HasValue)
+        {
+            observacionesClinicas.Add("Confirmación explícita de alergias omitida por el módulo origen; recibida por compatibilidad.");
+        }
+
         await _writeDb.ExecuteInTransactionAsync(async ct =>
         {
+            var medicoRef = string.IsNullOrWhiteSpace(request.MedicoPersonalUuid)
+                ? "NO_PROPORCIONADO"
+                : request.MedicoPersonalUuid.Trim();
+
             var receta = new Receta
             {
                 Folio = folioReceta,
@@ -134,7 +144,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsResurtible = esResurtible,
                 NumeroResurtidos = esResurtible ? 1 : 0,
                 MaximoResurtidos = maxResurtidos,
-                Observaciones = $"{marcaReferencia} MedicoRef:{request.MedicoPersonalUuid}",
+                Observaciones = $"{marcaReferencia} MedicoRef:{medicoRef}",
                 FechaRegistro = ahora
             };
 
@@ -153,7 +163,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
             _writeDb.Dispensaciones.Add(dispensacion);
             await _writeDb.SaveChangesAsync(ct);
 
-            foreach (var partida in request.Partidas)
+            foreach (var partida in partidasNormalizadas)
             {
                 var med = medicamentos[partida.ClaveMedicamento];
                 var detalleReceta = new DetalleReceta
@@ -171,64 +181,50 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 _writeDb.DetallesReceta.Add(detalleReceta);
                 await _writeDb.SaveChangesAsync(ct);
 
-                // Asignación PEPS/FEFO leyendo directamente desde IWriteDbContext (BD Primaria)
-                var existenciasCandidatas = await _writeDb.Existencias
-                    .Include(e => e.Lote)
-                    .Where(e => e.Lote != null
-                                && e.Lote.MedicamentoId == med.MedicamentoId
-                                && e.Lote.Estado == EstadoLote.Activo
-                                && e.Lote.FechaCaducidad >= hoy
-                                && (e.CantidadExistente - e.CantidadReservada) > 0)
-                    .OrderBy(e => e.Lote!.FechaCaducidad)
-                    .ThenBy(e => e.ExistenciaId)
-                    .ToListAsync(ct);
+                var resultadoPeps = await InventarioPepsHelper.AsignarAsync(
+                    _writeDb,
+                    med.MedicamentoId,
+                    partida.CantidadSolicitada,
+                    soloReservar: true,
+                    tipoMovimiento: null,
+                    referenciaFolio: folioReceta,
+                    motivoMovimiento: "Reserva PEPS en receta",
+                    usuarioReferencia: medicoRef,
+                    ahora: ahora,
+                    cancellationToken: ct);
 
-                var restantePorAsignar = partida.CantidadSolicitada;
-                foreach (var existencia in existenciasCandidatas)
+                foreach (var item in resultadoPeps.Asignaciones)
                 {
-                    if (restantePorAsignar <= 0) break;
-
-                    var libre = existencia.CantidadDisponible;
-                    if (libre <= 0) continue;
-
-                    var asignar = Math.Min(libre, restantePorAsignar);
-                    existencia.CantidadReservada += asignar;
-                    existencia.FechaActualizacion = ahora;
-
-                    detalleReceta.CantidadDispensada += asignar;
-                    restantePorAsignar -= asignar;
-
+                    detalleReceta.CantidadDispensada += item.CantidadAsignada;
                     _writeDb.DetallesDispensacion.Add(new DetalleDispensacion
                     {
                         DispensacionId = dispensacion.DispensacionId,
                         DetalleRecetaId = detalleReceta.DetalleRecetaId,
-                        LoteId = existencia.LoteId,
-                        AlmacenId = existencia.AlmacenId,
-                        Cantidad = asignar,
+                        LoteId = item.Existencia.LoteId,
+                        AlmacenId = item.Existencia.AlmacenId,
+                        Cantidad = item.CantidadAsignada,
                         FechaRegistro = ahora
                     });
                 }
 
-                // Si hubo faltante de stock, emitir vale por desabasto (CDU-05)
-                if (restantePorAsignar > 0)
+                if (resultadoPeps.CantidadFaltante > 0)
                 {
                     estadoFinalReceta = EstadoReceta.ParcialConVale;
-                    var folioVale = GenerarFolio("VAL");
-                    var vale = new Vale
+                    var folioVale = ContratoNormalizer.GenerarFolio("VAL");
+                    _writeDb.Vales.Add(new Vale
                     {
                         Folio = folioVale,
                         CodigoBarras = folioVale.Replace("-", string.Empty, StringComparison.Ordinal),
                         DetalleRecetaId = detalleReceta.DetalleRecetaId,
-                        CantidadPendiente = restantePorAsignar,
+                        CantidadPendiente = resultadoPeps.CantidadFaltante,
                         FechaEmision = ahora,
                         FechaVigencia = DateOnly.FromDateTime(DateTime.Today.AddDays(15)),
                         Estado = EstadoVale.Pendiente,
                         Observaciones = $"Desabasto de clave {med.ClaveInstitucional} en alistamiento de {folioReceta}."
-                    };
+                    });
 
-                    _writeDb.Vales.Add(vale);
                     foliosVales.Add(folioVale);
-                    solicitudesDesabasto.Add((med.ClaveInstitucional, restantePorAsignar));
+                    solicitudesDesabasto.Add((med.ClaveInstitucional, resultadoPeps.CantidadFaltante));
                 }
             }
 
@@ -240,13 +236,11 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);
 
-        // Invalidar caché L1 de existencias modificadas
         foreach (var clave in claves)
         {
             _cache.Remove($"existencias:{clave}");
         }
 
-        // Si hubo desabasto, notificar solicitud de resurtido a Almacén sin bloquear el CDU si Almacén no responde
         foreach (var (clave, faltante) in solicitudesDesabasto)
         {
             var resurtido = await _almacenClient.SolicitarResurtidoAsync(
@@ -269,12 +263,5 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
             ObservacionesClinicas: observacionesClinicas,
             MotivoRechazo: null,
             EsRepetida: false);
-    }
-
-    private static string GenerarFolio(string subprefijo)
-    {
-        var fecha = DateTime.Now.ToString("yyMMdd", CultureInfo.InvariantCulture);
-        var sufijo = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
-        return $"FAR-{subprefijo}-{fecha}-{sufijo}";
     }
 }
