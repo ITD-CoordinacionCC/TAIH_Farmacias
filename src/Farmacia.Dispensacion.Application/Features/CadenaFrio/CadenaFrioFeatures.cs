@@ -229,8 +229,10 @@ public sealed class ConsultarLecturasFrioHandler
         ConsultarLecturasFrioQuery request,
         CancellationToken cancellationToken)
     {
+        // Las lecturas de temperatura ambiente (CDU-18) comparten tabla; aquí solo van las de red fría.
         var query = _readDb.CondicionesAlmacenamiento
-            .Where(c => c.Temperatura != null);
+            .Where(c => c.Temperatura != null
+                        && (c.Observaciones == null || !c.Observaciones.Contains(NormaAmbiental.MarcaLectura)));
 
         if (!string.IsNullOrWhiteSpace(request.Almacen))
         {

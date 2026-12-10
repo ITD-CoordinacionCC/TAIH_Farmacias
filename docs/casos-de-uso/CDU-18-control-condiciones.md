@@ -23,11 +23,25 @@ Monitorea humedad relativa, temperatura ambiente controlada, protección lumíni
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. **Lecturas ambientales.** El sensor (token `SERVICIO`) o el personal registra en `POST /api/condiciones-ambientales/lecturas` la temperatura ambiente, la humedad relativa y, opcionalmente, la iluminación de un almacén.
+   - Se guardan en `inventario.condiciones_almacenamiento` con la marca `[TIPO:AMBIENTE]`, para no mezclarlas con la cadena de frío.
+   - Fuera de la norma (15 a 25 °C y 35 a 65 % HR) responde `DESVIACION` con sus alertas (`TEMPERATURA_FUERA_NORMA`, `HUMEDAD_FUERA_NORMA`) y deja la alerta en la bitácora intermodular.
+   - `GET /api/condiciones-ambientales/lecturas?almacen=&desde=&hasta=&soloAlertas=` muestra el historial.
+2. **Protección lumínica.** `POST /api/condiciones-ambientales/fotoproteccion` documenta, para un lote fotosensible, si está protegido de la luz.
+   - Responde `CONFORME` o `NO_CONFORME`, con folio `FAR-FOT-*`, responsable y la iluminación medida (en lux), que también se guarda como lectura.
+3. **Custodia de bóveda.** El responsable sanitario asigna al custodio de un almacén en `POST /api/custodias` (`controlados.custodias`); la custodia anterior se cierra con su fecha de fin.
+   - `GET /api/custodias?almacen=` muestra el historial.
+4. **Resguardo.** `POST /api/resguardos` asigna la ubicación física de un lote en `ANAQUEL`, `BOVEDA` o `REFRIGERADOR`.
+   - Los controlados solo van a bóveda y requieren custodio activo; los de red fría solo van a refrigerador.
+5. Cada cambio de custodio y cada resguardo deja un evento de auditoría hacia Seguridad Informática en la bitácora intermodular, pendiente hasta que exista `SEG-1`.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Almacén inexistente: `404 ALMACEN_NO_ENCONTRADO`. Lote sin existencias en ese almacén: `404 EXISTENCIA_NO_ENCONTRADA`.
+- Controlado fuera de bóveda: `409 CONTROLADO_REQUIERE_BOVEDA`. Bóveda sin custodio activo: `409 SIN_CUSTODIA_ACTIVA`.
+- Red fría fuera de refrigerador: `409 RED_FRIA_REQUIERE_REFRIGERADOR`.
+- Asignar de nuevo al custodio vigente responde `200` sin cambios.
+- El catálogo no tiene un campo de "fotosensible": la verificación de protección lumínica es la que lo documenta por lote.
 
 ## Definición de terminado
 

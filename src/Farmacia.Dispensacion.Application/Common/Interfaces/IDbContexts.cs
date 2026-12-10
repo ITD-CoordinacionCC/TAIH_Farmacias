@@ -37,6 +37,7 @@ public interface IWriteDbContext
     DbSet<EvaluacionClinica> EvaluacionesClinicas { get; }
 
     DbSet<LibroControlRegistro> LibroControl { get; }
+    DbSet<Custodia> Custodias { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);
@@ -74,4 +75,5 @@ public interface IReadDbContext
     IQueryable<EvaluacionClinica> EvaluacionesClinicas { get; }
 
     IQueryable<LibroControlRegistro> LibroControl { get; }
+    IQueryable<Custodia> Custodias { get; }
 }
