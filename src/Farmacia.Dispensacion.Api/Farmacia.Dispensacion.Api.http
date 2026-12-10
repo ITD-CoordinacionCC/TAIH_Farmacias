@@ -369,3 +369,38 @@ Content-Type: application/json
     }
   }
 }
+
+### CDU-12: Evaluar ajuste posológico de una receta (laboratorios opcionales; si no vienen, se piden a Expediente)
+# @name ajuste
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/ajuste-posologico
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "ajustePosologico",
+    "attributes": {
+      "folioReceta": "FAR-REC-2026-000001",
+      "laboratorios": { "tfg": 35, "creatininaSerica": 1.8, "alt": 30, "ast": 28, "bilirrubinaTotal": 0.9, "childPugh": null }
+    }
+  }
+}
+
+###
+@folioAjuste = {{ajuste.response.body.data.attributes.folioAjuste}}
+
+### CDU-12: Registrar la decisión del farmacéutico (ACEPTADA o RECHAZADA con motivo)
+PUT {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/ajuste-posologico/{{folioAjuste}}/decision
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "ajustePosologico",
+    "attributes": { "decision": "ACEPTADA", "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f" }
+  }
+}
+
+### CDU-12: Consultar la sugerencia y su decisión
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/ajuste-posologico/{{folioAjuste}}
+Authorization: Bearer {{tokenFarmaceutico}}
