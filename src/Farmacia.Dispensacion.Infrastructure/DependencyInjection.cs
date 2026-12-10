@@ -62,6 +62,11 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
         });
 
+        services.AddHttpClient<IExpedienteClient, ExpedienteClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+        });
+
         return services;
     }
 }
