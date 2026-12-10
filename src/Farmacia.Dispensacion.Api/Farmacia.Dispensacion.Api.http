@@ -1,0 +1,406 @@
+@Farmacia.Dispensacion.Api_HostAddress = http://localhost:5109
+
+### Token de servicio (sección 4 del contrato)
+# @name token
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=piso&client_secret=secreto-demo&rol=SERVICIO
+
+###
+@tokenServicio = {{token.response.body.data.attributes.accessToken}}
+
+### Token de farmacéutico (evaluación de SRAM)
+# @name tokenFar
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_FARMACEUTICO
+
+###
+@tokenFarmaceutico = {{tokenFar.response.body.data.attributes.accessToken}}
+
+### FAR-11 (CDU-14): Registrar sospecha de reacción adversa (201 / 200 si se repite)
+# @name sram
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/reacciones-adversas
+Authorization: Bearer {{tokenServicio}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "reaccionAdversa",
+    "attributes": {
+      "moduloOrigen": "HOS",
+      "folioReferencia": "HOS-2026-000599",
+      "pacienteUuid": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "claveMedicamento": "010.000.0104.00",
+      "numeroLote": "LOT-PAR-2026A",
+      "gravedad": "MODERADA",
+      "descripcionClinica": "Exantema pruriginoso tras administración",
+      "fechaIncidente": "2026-12-09T11:40:00"
+    }
+  }
+}
+
+###
+@folioSram = {{sram.response.body.data.attributes.folioSram}}
+
+### FAR-12 (CDU-14): Consultar resultado de evaluación de SRAM
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/reacciones-adversas/{{folioSram}}
+Authorization: Bearer {{tokenServicio}}
+
+### Uso interno (CDU-14): Evaluar SRAM (solo FAR_FARMACEUTICO)
+PUT {{Farmacia.Dispensacion.Api_HostAddress}}/api/reacciones-adversas/{{folioSram}}/evaluacion
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "reaccionAdversa",
+    "attributes": {
+      "estado": "CONFIRMADA",
+      "causalidad": "PROBABLE",
+      "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f",
+      "observaciones": "Relación temporal compatible"
+    }
+  }
+}
+
+### Token de auxiliar (cadena de frío y recepción técnica)
+# @name tokenAux
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_AUXILIAR
+
+###
+@tokenAuxiliar = {{tokenAux.response.body.data.attributes.accessToken}}
+
+### CDU-17: Registrar lectura de cadena de frío (fuera de 2-8 °C dispara alarma)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/cadena-frio/lecturas
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "lecturaCadenaFrio",
+    "attributes": {
+      "almacen": "Farmacia Central",
+      "origenSensor": "RF-02",
+      "temperatura": 9.4,
+      "humedad": 45
+    }
+  }
+}
+
+### CDU-17: Historial de lecturas y alertas térmicas
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/cadena-frio/lecturas?almacen=Farmacia%20Central&soloAlertas=true
+Authorization: Bearer {{tokenAuxiliar}}
+
+### CDU-26: Recepción técnica de una salida de Almacén (201 / 200 si se repite)
+# @name recepcion
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/recepciones-lotes
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "recepcionLotes",
+    "attributes": {
+      "folioSolicitud": "SOL6F9B1C3E2D4A4E5F9",
+      "folioSalida": "SAL-2026-000010",
+      "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "partidas": [
+        {
+          "partidaSalidaId": "6f9b1c3e-2d4a-4e5f-9a1b-0c2d3e4f5a6b",
+          "claveMedicamento": "010.000.4150.00",
+          "numeroLote": "LOT-INS-2027A",
+          "fechaCaducidad": "2027-12-31",
+          "fechaFabricacion": "2026-11-01",
+          "cantidad": 24,
+          "empaqueIntegro": true,
+          "registroSanitarioVigente": true,
+          "temperaturaArriboC": 4.3
+        }
+      ]
+    }
+  }
+}
+
+###
+@folioRecepcion = {{recepcion.response.body.data.attributes.folioRecepcion}}
+
+### CDU-26: Consultar recepción y acta de rechazo técnico
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/recepciones-lotes/{{folioRecepcion}}
+Authorization: Bearer {{tokenAuxiliar}}
+
+### Token de supervisor (bloqueo de lotes y bajas técnicas)
+# @name tokenSup
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_SUPERVISOR
+
+###
+@tokenSupervisor = {{tokenSup.response.body.data.attributes.accessToken}}
+
+### CDU-15: Bloquear, retirar o liberar un lote por alerta sanitaria (accion: BLOQUEAR, RETIRAR, LIBERAR)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/lotes/bloqueos
+Authorization: Bearer {{tokenSupervisor}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "bloqueoLote",
+    "attributes": {
+      "claveMedicamento": "010.000.0611.00",
+      "numeroLote": "LOT-EPI-2026A",
+      "accion": "BLOQUEAR",
+      "motivo": "Alerta sanitaria por contaminación",
+      "folioAlertaSanitaria": "COFEPRIS-2026-118",
+      "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"
+    }
+  }
+}
+
+### CDU-19: Semáforo de caducidades (color: VERDE, AMARILLO, ROJO, CADUCADO)
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/caducidades/semaforo?color=ROJO
+Authorization: Bearer {{tokenSupervisor}}
+
+### CDU-20: Baja técnica (motivo: CADUCIDAD, PERDIDA_CADENA_FRIO, DANO_FISICO)
+# @name baja
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/bajas-tecnicas
+Authorization: Bearer {{tokenSupervisor}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "bajaTecnica",
+    "attributes": {
+      "claveMedicamento": "010.000.3820.00",
+      "numeroLote": "LOT-ALB-2026A",
+      "motivo": "PERDIDA_CADENA_FRIO",
+      "cantidad": 3,
+      "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f",
+      "folioReferencia": "ALERTA-RF-02-001",
+      "observaciones": "Excursión térmica en RF-02"
+    }
+  }
+}
+
+###
+@folioBaja = {{baja.response.body.data.attributes.folioBaja}}
+
+### CDU-20: Consultar acta de baja técnica
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/bajas-tecnicas/{{folioBaja}}
+Authorization: Bearer {{tokenSupervisor}}
+
+### Token de responsable sanitario (Libro Oficial de Narcóticos)
+# @name tokenRes
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_RESPONSABLE_SANITARIO
+
+###
+@tokenResponsable = {{tokenRes.response.body.data.attributes.accessToken}}
+
+### CDU-13: Asiento en el Libro Oficial de Narcóticos (tipoRegistro: ENTRADA, SALIDA, AJUSTE, DEVOLUCION)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/libro-control/asientos
+Authorization: Bearer {{tokenResponsable}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "asientoLibroControl",
+    "attributes": {
+      "claveMedicamento": "010.000.2102.00",
+      "numeroLote": "LOT-MOR-2026A",
+      "tipoRegistro": "SALIDA",
+      "cantidad": 2,
+      "folioReceta": "FAR-REC-2026-000001",
+      "cedulaMedico": "7654321",
+      "personalUuid": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+    }
+  }
+}
+
+### CDU-13: Consultar asientos y saldo continuo
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/libro-control?claveMedicamento=010000210200&numeroLote=LOT-MOR-2026A
+Authorization: Bearer {{tokenResponsable}}
+
+### CDU-21: Bitácora de requerimientos (filtros: moduloDestino, estado, prioridad, origen)
+# @name requerimientos
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos?estado=PENDIENTE
+Authorization: Bearer {{tokenAuxiliar}}
+
+###
+@folioRequerimiento = {{requerimientos.response.body.data.attributes[0].folioRequerimiento}}
+
+### CDU-21: Detalle de un requerimiento con su historial
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos/{{folioRequerimiento}}
+Authorization: Bearer {{tokenAuxiliar}}
+
+### CDU-21: Enviar a Almacén un requerimiento de medicamento PENDIENTE
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos/{{folioRequerimiento}}/envio
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "requerimiento",
+    "attributes": { "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e" }
+  }
+}
+
+### CDU-21: Actualizar estado (ENVIADO, EN_PROCESO, ATENDIDO, CANCELADO)
+PUT {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos/{{folioRequerimiento}}/estado
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "requerimiento",
+    "attributes": {
+      "estado": "ATENDIDO",
+      "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "observaciones": "Recibido en recepción técnica"
+    }
+  }
+}
+
+### CDU-18: Lectura ambiental (norma: 15-25 °C y 35-65 % HR)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/condiciones-ambientales/lecturas
+Authorization: Bearer {{tokenServicio}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "lecturaAmbiental",
+    "attributes": {
+      "almacen": "Farmacia Central",
+      "origenSensor": "AMB-01",
+      "temperatura": 26.4,
+      "humedad": 68,
+      "iluminacion": 300
+    }
+  }
+}
+
+### CDU-18: Historial de lecturas ambientales y desviaciones
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/condiciones-ambientales/lecturas?almacen=Farmacia%20Central&soloAlertas=true
+Authorization: Bearer {{tokenAuxiliar}}
+
+### CDU-18: Verificación de protección lumínica de un lote fotosensible
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/condiciones-ambientales/fotoproteccion
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "verificacionFotoproteccion",
+    "attributes": {
+      "claveMedicamento": "010.000.0611.00",
+      "numeroLote": "LOT-EPI-2026A",
+      "almacen": "Subalmacén Urgencias",
+      "proteccionLuminica": true,
+      "iluminacionLux": 150,
+      "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "observaciones": "Ampolletas en caja ámbar cerrada"
+    }
+  }
+}
+
+### CDU-18: Asignar custodio de la bóveda (solo FAR_RESPONSABLE_SANITARIO)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/custodias
+Authorization: Bearer {{tokenResponsable}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "custodia",
+    "attributes": {
+      "almacen": "Farmacia Central",
+      "personalUuid": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+      "cargo": "Responsable Sanitario"
+    }
+  }
+}
+
+### CDU-18: Historial de custodios de un almacén
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/custodias?almacen=Farmacia%20Central
+Authorization: Bearer {{tokenSupervisor}}
+
+### CDU-18: Resguardo de un lote (ANAQUEL, BOVEDA para controlados, REFRIGERADOR para red fría)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/resguardos
+Authorization: Bearer {{tokenSupervisor}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "resguardo",
+    "attributes": {
+      "claveMedicamento": "010.000.2102.00",
+      "numeroLote": "LOT-MOR-2026A",
+      "almacen": "Farmacia Central",
+      "ubicacionFisica": "Bóveda B-02",
+      "tipoResguardo": "BOVEDA",
+      "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"
+    }
+  }
+}
+
+### CDU-11: Validar dosis máxima, vía según la presentación, alto riesgo y LASA (grupoEtario: ADULTO, PEDIATRICO, GERIATRICO)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/prescripcion
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "validacionPrescripcion",
+    "attributes": {
+      "grupoEtario": "ADULTO",
+      "folioReceta": null,
+      "partidas": [
+        { "claveMedicamento": "010.000.0104.00", "dosis": "1500 mg", "viaAdministracion": "ORAL", "frecuenciaHoras": 6 },
+        { "claveMedicamento": "010.000.2102.00", "dosis": "10 mg", "viaAdministracion": "INTRAVENOSA", "frecuenciaHoras": null }
+      ]
+    }
+  }
+}
+
+### CDU-12: Evaluar ajuste posológico de una receta (laboratorios opcionales; si no vienen, se piden a Expediente)
+# @name ajuste
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/ajuste-posologico
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "ajustePosologico",
+    "attributes": {
+      "folioReceta": "FAR-REC-2026-000001",
+      "laboratorios": { "tfg": 35, "creatininaSerica": 1.8, "alt": 30, "ast": 28, "bilirrubinaTotal": 0.9, "childPugh": null }
+    }
+  }
+}
+
+###
+@folioAjuste = {{ajuste.response.body.data.attributes.folioAjuste}}
+
+### CDU-12: Registrar la decisión del farmacéutico (ACEPTADA o RECHAZADA con motivo)
+PUT {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/ajuste-posologico/{{folioAjuste}}/decision
+Authorization: Bearer {{tokenFarmaceutico}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "ajustePosologico",
+    "attributes": { "decision": "ACEPTADA", "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f" }
+  }
+}
+
+### CDU-12: Consultar la sugerencia y su decisión
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/validacion-clinica/ajuste-posologico/{{folioAjuste}}
+Authorization: Bearer {{tokenFarmaceutico}}
