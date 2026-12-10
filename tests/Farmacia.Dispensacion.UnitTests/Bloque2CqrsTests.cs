@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using Farmacia.Dispensacion.Application;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Features.Derechos.Commands.ValidarDerecho;
@@ -14,11 +16,15 @@ using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Enums;
 using Farmacia.Dispensacion.Domain.Exceptions;
 using Farmacia.Dispensacion.Infrastructure;
+using Farmacia.Dispensacion.Infrastructure.ExternalClients;
 using Farmacia.Dispensacion.Infrastructure.Persistence;
+using Farmacia.Dispensacion.Infrastructure.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace Farmacia.Dispensacion.UnitTests;
 
@@ -331,5 +337,85 @@ public sealed class Bloque2CqrsTests
             Partidas: [new PartidaDevolucionItem("010.000.0242.00", "LOT-PRO-2026A", 1, false, CondicionDevolucion.Danado)]));
 
         Assert.Equal("CONCILIADA_MERMA", devMerma.Estado);
+    }
+
+    [Fact]
+    public async Task TrabajoSocialClient_ModoHttp_ParseaContratoRealDerechohabienciaYFechaVencimiento()
+    {
+        var jsonVigenteDefinitivo = """
+            {
+              "data": {
+                "type": "derechohabiencia",
+                "attributes": {
+                  "pacienteId": "pac-ts-001",
+                  "institucion": "IMSS",
+                  "numeroAfiliacion": "12345678901",
+                  "estado": "Vigente",
+                  "estudioSocioeconomicoId": "EST-2026-01",
+                  "fechaVencimiento": null
+                }
+              }
+            }
+            """;
+
+        var jsonProvisionalVencido = $$"""
+            {
+              "data": {
+                "type": "derechohabiencia",
+                "attributes": {
+                  "pacienteId": "pac-ts-002",
+                  "institucion": "IMSS-BIENESTAR",
+                  "numeroAfiliacion": null,
+                  "estado": "Vigente",
+                  "estudioSocioeconomicoId": "EST-2026-02",
+                  "fechaVencimiento": "{{DateTime.Now.AddHours(-2):yyyy-MM-ddTHH:mm:ss}}"
+                }
+              }
+            }
+            """;
+
+        var modulos = Options.Create(new ModulosOptions
+        {
+            TrabajoSocial = new ModuloEndpointOptions
+            {
+                UrlBase = "http://localhost:5110",
+                Modo = "Http",
+                RutaConsulta = "/api/derechohabiencia/{id}"
+            }
+        });
+        var jwt = Options.Create(new JwtOptions { Llave = "test-unit-hospitalin-tai-clave-compartida-no-usar-en-produccion-64chars" });
+        var tokenSvc = new JwtTokenService(jwt);
+
+        var clienteOk = new TrabajoSocialClient(
+            new HttpClient(new StubHandler(jsonVigenteDefinitivo)),
+            modulos,
+            tokenSvc,
+            NullLogger<TrabajoSocialClient>.Instance);
+
+        var resOk = await clienteOk.ValidarDerechosAsync("EST-2026-01", null);
+        Assert.True(resOk.ModuloDisponible);
+        Assert.True(resOk.Vigente);
+        Assert.Equal("IMSS", resOk.TipoCobertura);
+        Assert.Equal("pac-ts-001", resOk.PacienteUuid);
+        Assert.Null(resOk.FechaVencimiento);
+
+        var clienteVencido = new TrabajoSocialClient(
+            new HttpClient(new StubHandler(jsonProvisionalVencido)),
+            modulos,
+            tokenSvc,
+            NullLogger<TrabajoSocialClient>.Instance);
+
+        var resVencido = await clienteVencido.ValidarDerechosAsync("EST-2026-02", null);
+        Assert.False(resVencido.Vigente);
+        Assert.NotNull(resVencido.FechaVencimiento);
+    }
+
+    private sealed class StubHandler(string jsonResponse) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(jsonResponse, Encoding.UTF8, "application/json")
+            });
     }
 }

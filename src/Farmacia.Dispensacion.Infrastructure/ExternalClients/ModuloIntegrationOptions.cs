@@ -19,6 +19,7 @@ public sealed class ModuloEndpointOptions
 {
     public string UrlBase { get; set; } = string.Empty;
     public string Modo { get; set; } = "Simulado";
+    public string? RutaConsulta { get; set; }
 }
 
 public sealed class ModulosOptions

@@ -67,9 +67,7 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
         try
         {
             var (token, _) = _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio);
-            var url = $"{_modulos.TrabajoSocial.UrlBase.TrimEnd('/')}/api/derechos-paciente" +
-                      $"?numeroCedula={Uri.EscapeDataString(numeroCedula ?? string.Empty)}" +
-                      $"&nssCurp={Uri.EscapeDataString(nssCurp ?? string.Empty)}";
+            var url = ConstruirUrlConsulta(numeroCedula, nssCurp);
 
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -85,12 +83,16 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
             await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
 
-            var attrs = doc.RootElement.GetProperty("data").GetProperty("attributes");
-            var vigente = attrs.TryGetProperty("vigente", out var vigProp) && vigProp.GetBoolean();
-            var cobertura = attrs.TryGetProperty("tipoCobertura", out var cobProp)
-                ? cobProp.GetString() ?? "DERECHOHABIENTE_IMSS"
-                : "DERECHOHABIENTE_IMSS";
-            var pacUuid = attrs.TryGetProperty("pacienteUuid", out var pacProp) ? pacProp.GetString() : null;
+            var attrs = doc.RootElement.TryGetProperty("data", out var dataProp) &&
+                        dataProp.TryGetProperty("attributes", out var attrsProp)
+                ? attrsProp
+                : doc.RootElement;
+
+            var vigente = EvaluarVigencia(attrs);
+            var cobertura = LeerString(attrs, "institucion", "tipoCobertura") ?? "DERECHOHABIENTE_IMSS";
+            var pacUuid = LeerString(attrs, "pacienteId", "pacienteUuid");
+            var estudioId = LeerString(attrs, "estudioSocioeconomicoId");
+            var numAfiliacion = LeerString(attrs, "numeroAfiliacion");
 
             DateTime? fechaVencimiento = null;
             string? obsVencimiento = null;
@@ -110,7 +112,12 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
                 }
             }
 
-            return new ValidacionDerechoExternaResult(vigente, cobertura, pacUuid, true, obsVencimiento, fechaVencimiento);
+            var obsFinal = obsVencimiento
+                ?? (estudioId is not null || numAfiliacion is not null
+                    ? $"TS Estudio:{estudioId ?? "N/A"} Afiliación:{numAfiliacion ?? "N/A"}"
+                    : null);
+
+            return new ValidacionDerechoExternaResult(vigente, cobertura, pacUuid, true, obsFinal, fechaVencimiento);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -118,5 +125,57 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
             return new ValidacionDerechoExternaResult(false, "NO_DISPONIBLE", null, false,
                 "Módulo Trabajo Social no disponible (timeout o error de red).");
         }
+    }
+
+    private string ConstruirUrlConsulta(string? numeroCedula, string? nssCurp)
+    {
+        var baseUrl = _modulos.TrabajoSocial.UrlBase.TrimEnd('/');
+        var cedulaEsc = Uri.EscapeDataString(numeroCedula ?? string.Empty);
+        var nssEsc = Uri.EscapeDataString(nssCurp ?? string.Empty);
+
+        if (!string.IsNullOrWhiteSpace(_modulos.TrabajoSocial.RutaConsulta))
+        {
+            var ruta = _modulos.TrabajoSocial.RutaConsulta.TrimStart('/')
+                .Replace("{numeroCedula}", cedulaEsc, StringComparison.OrdinalIgnoreCase)
+                .Replace("{nssCurp}", nssEsc, StringComparison.OrdinalIgnoreCase)
+                .Replace("{id}", string.IsNullOrWhiteSpace(numeroCedula) ? nssEsc : cedulaEsc, StringComparison.OrdinalIgnoreCase);
+            return $"{baseUrl}/{ruta}";
+        }
+
+        return $"{baseUrl}/api/derechos-paciente?numeroCedula={cedulaEsc}&nssCurp={nssEsc}";
+    }
+
+    private static bool EvaluarVigencia(JsonElement attrs)
+    {
+        if (attrs.TryGetProperty("vigente", out var vigProp) &&
+            vigProp.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            return vigProp.GetBoolean();
+        }
+
+        var estado = LeerString(attrs, "estado");
+        if (string.IsNullOrWhiteSpace(estado))
+        {
+            return false;
+        }
+
+        return estado.Trim().ToUpperInvariant() is "VIGENTE" or "ACTIVO" or "ACTIVA" or "AUTORIZADO";
+    }
+
+    private static string? LeerString(JsonElement obj, params string[] nombres)
+    {
+        foreach (var nombre in nombres)
+        {
+            if (obj.TryGetProperty(nombre, out var prop) && prop.ValueKind == JsonValueKind.String)
+            {
+                var val = prop.GetString();
+                if (!string.IsNullOrWhiteSpace(val))
+                {
+                    return val;
+                }
+            }
+        }
+
+        return null;
     }
 }
