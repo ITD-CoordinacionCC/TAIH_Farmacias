@@ -209,6 +209,61 @@ public static class TipoOperacionBitacora
     public const string RequerimientoReposicion = "REQUERIMIENTO_REPOSICION";
     public const string AuditoriaLibroControl = "AUDITORIA_LIBRO_CONTROL";
     public const string RequerimientoDatosClinicos = "REQUERIMIENTO_DATOS_CLINICOS";
+    public const string AlertaCondicionesAmbientales = "ALERTA_CONDICIONES_AMBIENTALES";
+    public const string VerificacionFotoproteccion = "VERIFICACION_FOTOPROTECCION";
+    public const string AuditoriaResguardo = "AUDITORIA_RESGUARDO";
+}
+
+/// <summary>
+/// Norma de almacenamiento a temperatura ambiente controlada (15 a 25 °C) y humedad relativa (35 a 65 %).
+/// </summary>
+public static class NormaAmbiental
+{
+    public const decimal TemperaturaMinima = 15.0m;
+    public const decimal TemperaturaMaxima = 25.0m;
+    public const decimal HumedadMinima = 35.0m;
+    public const decimal HumedadMaxima = 65.0m;
+
+    /// <summary>Marca que distingue las lecturas ambientales de las de cadena de frío en condiciones_almacenamiento.</summary>
+    public const string MarcaLectura = "[TIPO:AMBIENTE]";
+
+    public const string TemperaturaFueraNorma = "TEMPERATURA_FUERA_NORMA";
+    public const string HumedadFueraNorma = "HUMEDAD_FUERA_NORMA";
+
+    public static IReadOnlyList<string> Evaluar(decimal? temperatura, decimal? humedad)
+    {
+        var alertas = new List<string>();
+        if (temperatura is { } t && (t < TemperaturaMinima || t > TemperaturaMaxima))
+        {
+            alertas.Add(TemperaturaFueraNorma);
+        }
+
+        if (humedad is { } h && (h < HumedadMinima || h > HumedadMaxima))
+        {
+            alertas.Add(HumedadFueraNorma);
+        }
+
+        return alertas;
+    }
+}
+
+public static class EstadoCondicionAmbiental
+{
+    public const string Conforme = "CONFORME";
+    public const string Desviacion = "DESVIACION";
+    public const string NoConforme = "NO_CONFORME";
+}
+
+/// <summary>
+/// Tipo de resguardo físico de una existencia.
+/// </summary>
+public static class TipoResguardo
+{
+    public const string Anaquel = "ANAQUEL";
+    public const string Boveda = "BOVEDA";
+    public const string Refrigerador = "REFRIGERADOR";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Anaquel, Boveda, Refrigerador };
 }
 
 /// <summary>

@@ -32,3 +32,24 @@ public sealed class LibroControlRegistroConfiguration : IEntityTypeConfiguration
         builder.HasOne<Almacen>().WithMany().HasForeignKey(x => x.AlmacenId);
     }
 }
+
+public sealed class CustodiaConfiguration : IEntityTypeConfiguration<Custodia>
+{
+    public void Configure(EntityTypeBuilder<Custodia> builder)
+    {
+        builder.ToTable("custodias", "controlados");
+        builder.HasKey(x => x.CustodiaId);
+
+        builder.Property(x => x.CustodiaId).HasColumnName("custodia_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.ResponsableReferencia).HasColumnName("responsable_referencia").HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Cargo).HasColumnName("cargo").HasMaxLength(100).IsRequired();
+        builder.Property(x => x.AlmacenId).HasColumnName("almacen_id").IsRequired();
+        builder.Property(x => x.FechaInicio).HasColumnName("fecha_inicio").IsRequired();
+        builder.Property(x => x.FechaFin).HasColumnName("fecha_fin");
+        builder.Property(x => x.Activa).HasColumnName("activa").IsRequired();
+        builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+
+        builder.HasIndex(x => x.AlmacenId);
+        builder.HasOne<Almacen>().WithMany().HasForeignKey(x => x.AlmacenId);
+    }
+}

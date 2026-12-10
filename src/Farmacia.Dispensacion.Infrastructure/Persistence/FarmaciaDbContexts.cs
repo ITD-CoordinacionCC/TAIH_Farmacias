@@ -43,6 +43,7 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
     public DbSet<EvaluacionClinica> EvaluacionesClinicas => Set<EvaluacionClinica>();
 
     public DbSet<LibroControlRegistro> LibroControl => Set<LibroControlRegistro>();
+    public DbSet<Custodia> Custodias => Set<Custodia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -132,6 +133,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<ReglaInteraccion> ReglasInteraccionesSet => Set<ReglaInteraccion>();
     public DbSet<EvaluacionClinica> EvaluacionesClinicasSet => Set<EvaluacionClinica>();
     public DbSet<LibroControlRegistro> LibroControlSet => Set<LibroControlRegistro>();
+    public DbSet<Custodia> CustodiasSet => Set<Custodia>();
 
     public IQueryable<ValidacionDerecho> ValidacionesDerecho => ValidacionesDerechoSet.AsNoTracking();
     public IQueryable<Receta> Recetas => RecetasSet.AsNoTracking();
@@ -159,6 +161,7 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<EvaluacionClinica> EvaluacionesClinicas => EvaluacionesClinicasSet.AsNoTracking();
 
     public IQueryable<LibroControlRegistro> LibroControl => LibroControlSet.AsNoTracking();
+    public IQueryable<Custodia> Custodias => CustodiasSet.AsNoTracking();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
