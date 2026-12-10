@@ -23,12 +23,17 @@ public static class DependencyInjection
 
         if (useInMemory)
         {
-            var dbName = inMemoryDbNameOverride
-                         ?? configuration["InMemoryDatabaseName"]
-                         ?? "HospitalFarmaciaInMemory";
+            // El nombre se resuelve al crear el contexto con la configuración final del host, para que cada
+            // WebApplicationFactory de las pruebas use su propia base en memoria aunque sobrescriba la configuración
+            // después de que Program.cs registró los servicios.
+            string ResolverNombreBase(IServiceProvider sp) =>
+                inMemoryDbNameOverride
+                ?? sp.GetService<IConfiguration>()?["InMemoryDatabaseName"]
+                ?? configuration["InMemoryDatabaseName"]
+                ?? "HospitalFarmaciaInMemory";
 
-            services.AddDbContext<FarmaciaWriteDbContext>(opt => opt.UseInMemoryDatabase(dbName));
-            services.AddDbContext<FarmaciaReadDbContext>(opt => opt.UseInMemoryDatabase(dbName));
+            services.AddDbContext<FarmaciaWriteDbContext>((sp, opt) => opt.UseInMemoryDatabase(ResolverNombreBase(sp)));
+            services.AddDbContext<FarmaciaReadDbContext>((sp, opt) => opt.UseInMemoryDatabase(ResolverNombreBase(sp)));
         }
         else
         {
