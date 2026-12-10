@@ -137,7 +137,22 @@ public static class DatabaseSeeder
             Activo = true
         };
 
-        db.Medicamentos.AddRange(metformina, paracetamol, epinefrina, insulina, propofol, iohexol, albumina);
+        // Estupefaciente de Fracción II para el Libro Oficial de Narcóticos (CDU-13)
+        var morfina = new Medicamento
+        {
+            ClaveInstitucional = "010000210200",
+            DenominacionGenerica = "Morfina (Sulfato)",
+            Concentracion = "10 mg / 1 mL",
+            Presentacion = "Solución Inyectable",
+            ViasAdministracion = ["INTRAVENOSA", "INTRAMUSCULAR", "SUBCUTANEA"],
+            GrupoTerapeutico = "Analgesia / Estupefacientes",
+            FraccionControlada = "II",
+            RequiereRedFria = false,
+            AltoRiesgo = true,
+            Activo = true
+        };
+
+        db.Medicamentos.AddRange(metformina, paracetamol, epinefrina, insulina, propofol, iohexol, albumina, morfina);
         await db.SaveChangesAsync(cancellationToken);
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
@@ -205,6 +220,15 @@ public static class DatabaseSeeder
             Estado = EstadoLote.Activo
         };
 
+        var loteMorfina = new Lote
+        {
+            MedicamentoId = morfina.MedicamentoId,
+            NumeroLote = "LOT-MOR-2026A",
+            FechaFabricacion = hoy.AddMonths(-2),
+            FechaCaducidad = hoy.AddMonths(14),
+            Estado = EstadoLote.Activo
+        };
+
         // Insulina intencionalmente con stock 0 para probar emisión de vales por desabasto (CDU-05)
         db.Lotes.AddRange(
             loteMetforminaViejo,
@@ -213,7 +237,8 @@ public static class DatabaseSeeder
             loteEpinefrina,
             lotePropofol,
             loteIohexol,
-            loteAlbumina);
+            loteAlbumina,
+            loteMorfina);
         await db.SaveChangesAsync(cancellationToken);
 
         db.Existencias.AddRange(
@@ -279,6 +304,15 @@ public static class DatabaseSeeder
                 CantidadReservada = 0,
                 CantidadMinima = 5,
                 UbicacionFisica = "Red Fría RF-02"
+            },
+            new Existencia
+            {
+                LoteId = loteMorfina.LoteId,
+                AlmacenId = almacenCentral.AlmacenId,
+                CantidadExistente = 25,
+                CantidadReservada = 0,
+                CantidadMinima = 5,
+                UbicacionFisica = "Bóveda Controlados B-01"
             });
 
         await db.SaveChangesAsync(cancellationToken);

@@ -1,6 +1,7 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Enums;
+using Farmacia.Dispensacion.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Farmacia.Dispensacion.Application.Common.Services;
@@ -117,6 +118,19 @@ public static class InventarioPepsHelper
         if (existencia is null)
         {
             return;
+        }
+
+        // Un lote bloqueado o retirado después de reservarse ya no puede salir del inventario.
+        var lote = await writeDb.Lotes
+            .Where(l => l.LoteId == loteId)
+            .Select(l => new { l.NumeroLote, l.Estado })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (lote is not null && lote.Estado is EstadoLote.Bloqueado or EstadoLote.Retirado)
+        {
+            throw new BusinessRuleException(
+                "LOTE_BLOQUEADO",
+                $"El lote '{lote.NumeroLote}' está {lote.Estado} por alerta sanitaria y no se puede dispensar.");
         }
 
         var descontar = Math.Min(cantidad, existencia.CantidadExistente);

@@ -23,11 +23,14 @@ Clasifica el stock en Verde (>6 meses), Amarillo (3-6 meses) y Rojo (<3 meses) p
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. `GET /api/caducidades/semaforo?color=&claveMedicamento=` clasifica cada existencia de lotes `ACTIVO`: `VERDE` (más de 6 meses), `AMARILLO` (3 a 6 meses), `ROJO` (menos de 3 meses) o `CADUCADO`, ordenado por caducidad (PEPS/FEFO).
+2. El proceso automático `SemaforoCaducidadesWorker` corre cada `Caducidades:IntervaloHoras` (24 h por defecto) y deja un reporte diario en `inventario.bitacora_intermodular` dirigido a Almacén, con los lotes en rojo y caducados para gestionar su canje.
+3. Los lotes caducados se dan de baja con la baja técnica (`POST /api/bajas-tecnicas`).
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Solo se genera un reporte por día; las corridas siguientes del mismo día no lo duplican.
+- Color inválido: `400 DATOS_INVALIDOS`. El proceso se apaga con `Caducidades:EvaluacionAutomatica=false`.
 
 ## Definición de terminado
 

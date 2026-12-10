@@ -134,3 +134,98 @@ Content-Type: application/json
 ### CDU-26: Consultar recepción y acta de rechazo técnico
 GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/recepciones-lotes/{{folioRecepcion}}
 Authorization: Bearer {{tokenAuxiliar}}
+
+### Token de supervisor (bloqueo de lotes y bajas técnicas)
+# @name tokenSup
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_SUPERVISOR
+
+###
+@tokenSupervisor = {{tokenSup.response.body.data.attributes.accessToken}}
+
+### CDU-15: Bloquear, retirar o liberar un lote por alerta sanitaria (accion: BLOQUEAR, RETIRAR, LIBERAR)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/lotes/bloqueos
+Authorization: Bearer {{tokenSupervisor}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "bloqueoLote",
+    "attributes": {
+      "claveMedicamento": "010.000.0611.00",
+      "numeroLote": "LOT-EPI-2026A",
+      "accion": "BLOQUEAR",
+      "motivo": "Alerta sanitaria por contaminación",
+      "folioAlertaSanitaria": "COFEPRIS-2026-118",
+      "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"
+    }
+  }
+}
+
+### CDU-19: Semáforo de caducidades (color: VERDE, AMARILLO, ROJO, CADUCADO)
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/caducidades/semaforo?color=ROJO
+Authorization: Bearer {{tokenSupervisor}}
+
+### CDU-20: Baja técnica (motivo: CADUCIDAD, PERDIDA_CADENA_FRIO, DANO_FISICO)
+# @name baja
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/bajas-tecnicas
+Authorization: Bearer {{tokenSupervisor}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "bajaTecnica",
+    "attributes": {
+      "claveMedicamento": "010.000.3820.00",
+      "numeroLote": "LOT-ALB-2026A",
+      "motivo": "PERDIDA_CADENA_FRIO",
+      "cantidad": 3,
+      "personalUuid": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f",
+      "folioReferencia": "ALERTA-RF-02-001",
+      "observaciones": "Excursión térmica en RF-02"
+    }
+  }
+}
+
+###
+@folioBaja = {{baja.response.body.data.attributes.folioBaja}}
+
+### CDU-20: Consultar acta de baja técnica
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/bajas-tecnicas/{{folioBaja}}
+Authorization: Bearer {{tokenSupervisor}}
+
+### Token de responsable sanitario (Libro Oficial de Narcóticos)
+# @name tokenRes
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id=farmacia&client_secret=secreto-demo&rol=FAR_RESPONSABLE_SANITARIO
+
+###
+@tokenResponsable = {{tokenRes.response.body.data.attributes.accessToken}}
+
+### CDU-13: Asiento en el Libro Oficial de Narcóticos (tipoRegistro: ENTRADA, SALIDA, AJUSTE, DEVOLUCION)
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/libro-control/asientos
+Authorization: Bearer {{tokenResponsable}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "asientoLibroControl",
+    "attributes": {
+      "claveMedicamento": "010.000.2102.00",
+      "numeroLote": "LOT-MOR-2026A",
+      "tipoRegistro": "SALIDA",
+      "cantidad": 2,
+      "folioReceta": "FAR-REC-2026-000001",
+      "cedulaMedico": "7654321",
+      "personalUuid": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+    }
+  }
+}
+
+### CDU-13: Consultar asientos y saldo continuo
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/libro-control?claveMedicamento=010000210200&numeroLote=LOT-MOR-2026A
+Authorization: Bearer {{tokenResponsable}}
