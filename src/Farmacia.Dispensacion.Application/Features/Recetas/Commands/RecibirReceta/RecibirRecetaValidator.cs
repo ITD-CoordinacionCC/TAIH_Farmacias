@@ -35,10 +35,6 @@ public sealed class RecibirRecetaValidator : AbstractValidator<RecibirRecetaComm
             .Must((cmd, e) => cmd.TipoReceta?.Trim().ToUpperInvariant() != "RESURTIBLE" || (e is >= 2 and <= 6))
             .WithMessage("Para una receta RESURTIBLE, entregasAutorizadas debe estar entre 2 y 6.");
 
-        RuleFor(x => x.AlergiasValidadasExpediente)
-            .Must(v => v != false)
-            .WithMessage("El módulo clínico emisor no puede enviar alergiasValidadasExpediente = false hacia Farmacia.");
-
         RuleFor(x => x.Partidas)
             .NotEmpty().WithMessage("La receta debe incluir al menos un medicamento en partidas.");
 

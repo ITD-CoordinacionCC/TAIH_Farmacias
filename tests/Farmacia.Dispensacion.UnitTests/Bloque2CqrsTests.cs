@@ -100,12 +100,12 @@ public sealed class Bloque2CqrsTests
             NssCurp: null,
             TipoReceta: "ORDINARIA",
             EntregasAutorizadas: null,
-            AlergiasValidadasExpediente: null, // Omitido tolerado con nota clínica
+            AlergiasValidadasExpediente: false, // Aceptado por adaptabilidad (CE) generando observación clínica
             FechaEmision: DateTime.Now,
             Partidas: [new PartidaRecetaItem("010.000.0104.00", "500 mg", "ORAL", 8, 5, 25)]));
 
         Assert.Equal(EstadoReceta.ListaParaRecoger, receta.Estado);
-        Assert.NotEmpty(receta.ObservacionesClinicas);
+        Assert.Contains(receta.ObservacionesClinicas, o => o.Contains("alergiasValidadasExpediente=false"));
 
         var entrega = await sender.Send(new ConfirmarEntregaCommand(receta.FolioReceta, "aux-uuid-1"));
         Assert.False(entrega.EsRepetida);

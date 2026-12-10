@@ -134,7 +134,11 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
         var estadoFinalReceta = EstadoReceta.ListaParaRecoger;
         var observacionesClinicas = new List<string>();
 
-        if (!request.AlergiasValidadasExpediente.HasValue)
+        if (request.AlergiasValidadasExpediente == false)
+        {
+            observacionesClinicas.Add("El módulo origen indicó alergiasValidadasExpediente=false; sujeta a verificación clínica en ventanilla.");
+        }
+        else if (!request.AlergiasValidadasExpediente.HasValue)
         {
             observacionesClinicas.Add("Confirmación explícita de alergias omitida por el módulo origen; recibida por compatibilidad.");
         }
