@@ -250,6 +250,42 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 ? EstadoDispensacion.ParcialConVale
                 : EstadoDispensacion.ListaParaRecoger;
 
+            // Evaluación no bloqueante de interacciones y duplicidades (Issue #11)
+            var medIdsOrdenados = partidasNormalizadas
+                .Select(p => medicamentos[p.ClaveMedicamento].MedicamentoId)
+                .ToList();
+
+            var analisisClinico = await InteraccionesClinicasHelper.AnalizarAsync(
+                _writeDb,
+                request.PacienteUuid,
+                medIdsOrdenados,
+                receta.RecetaId,
+                ct);
+
+            if (analisisClinico.TieneAlertas)
+            {
+                observacionesClinicas.AddRange(analisisClinico.MensajesResumen);
+            }
+
+            _writeDb.EvaluacionesClinicas.Add(new Domain.Entities.ValidacionClinica.EvaluacionClinica
+            {
+                RecetaId = receta.RecetaId,
+                PacienteReferencia = request.PacienteUuid,
+                Resultado = analisisClinico.TieneAlertas
+                    ? ResultadoEvaluacionClinica.RequiereRevision
+                    : ResultadoEvaluacionClinica.Aprobada,
+                InteraccionesDetectadas = analisisClinico.Interacciones.Count > 0,
+                DuplicidadesDetectadas = analisisClinico.Duplicidades.Count > 0,
+                AlertasLasaDetectadas = false,
+                DosisValidada = false,
+                ViaValidada = true,
+                Observaciones = analisisClinico.MensajesResumen.Count > 0
+                    ? string.Join(" | ", analisisClinico.MensajesResumen)
+                    : "Sin interacciones ni duplicidades detectadas.",
+                EvaluadoPor = "MOTOR_CLINICO_AUTOMATICO",
+                FechaEvaluacion = ahora
+            });
+
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);
 

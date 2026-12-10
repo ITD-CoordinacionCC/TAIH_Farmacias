@@ -1,5 +1,6 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
+using Farmacia.Dispensacion.Domain.Entities.ValidacionClinica;
 using Farmacia.Dispensacion.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,7 @@ public static class DatabaseSeeder
     {
         if (await db.Medicamentos.AnyAsync(cancellationToken))
         {
+            await SeedReglasInteraccionesAsync(db, cancellationToken);
             return;
         }
 
@@ -316,5 +318,63 @@ public static class DatabaseSeeder
             });
 
         await db.SaveChangesAsync(cancellationToken);
+        await SeedReglasInteraccionesAsync(db, cancellationToken);
+    }
+
+    private static async Task SeedReglasInteraccionesAsync(IWriteDbContext db, CancellationToken cancellationToken)
+    {
+        if (await db.ReglasInteracciones.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var medsPorClave = await db.Medicamentos
+            .Where(m => m.Activo)
+            .ToDictionaryAsync(m => m.ClaveInstitucional, m => m.MedicamentoId, cancellationToken);
+
+        var reglas = new List<ReglaInteraccion>();
+
+        void Agregar(string claveA, string claveB, string severidad, string descripcion, string recomendacion)
+        {
+            if (medsPorClave.TryGetValue(claveA, out var idA) && medsPorClave.TryGetValue(claveB, out var idB) && idA != idB)
+            {
+                reglas.Add(new ReglaInteraccion
+                {
+                    MedicamentoId = idA,
+                    MedicamentoInteractuanteId = idB,
+                    NivelSeveridad = severidad,
+                    Descripcion = descripcion,
+                    Recomendacion = recomendacion,
+                    Activa = true
+                });
+            }
+        }
+
+        Agregar(
+            "010000104200",
+            "010000412200",
+            SeveridadInteraccion.Grave,
+            "Riesgo de acidosis láctica por coadministración de Metformina con medio de contraste yodado (Iohexol).",
+            "Suspender Metformina antes y durante 48 horas posteriores al estudio contrastado previa evaluación renal.");
+
+        Agregar(
+            "010000024200",
+            "010000061100",
+            SeveridadInteraccion.Moderada,
+            "Posible inestabilidad hemodinámica y arritmias al asociar Propofol con Epinefrina.",
+            "Mantener monitoreo electrocardiográfico y titulación continua en sala.");
+
+        Agregar(
+            "010000210200",
+            "010000024200",
+            SeveridadInteraccion.Grave,
+            "Depresión respiratoria e hipotensión aditivas entre Morfina y Propofol.",
+            "Ajustar dosis analgésica/anestésica y vigilar saturación y frecuencia respiratoria.");
+
+        if (reglas.Count > 0)
+        {
+            db.ReglasInteracciones.AddRange(reglas);
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 }

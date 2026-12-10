@@ -85,10 +85,21 @@ public sealed class ListarMedicamentosHandler
                 ViasAdministracion: m.ViasAdministracion,
                 GrupoTerapeutico: m.GrupoTerapeutico,
                 EsControlado: !string.IsNullOrWhiteSpace(m.FraccionControlada),
-                FraccionControlado: m.FraccionControlada,
+                FraccionControlado: FormatearFraccionContrato(m.FraccionControlada),
                 RequiereRedFria: m.RequiereRedFria,
                 AltoRiesgo: m.AltoRiesgo,
                 Activo: m.Activo))
             .ToList();
     }
+
+    private static string? FormatearFraccionContrato(string? fraccionBd) =>
+        string.IsNullOrWhiteSpace(fraccionBd)
+            ? null
+            : fraccionBd.Trim().ToUpperInvariant() switch
+            {
+                "I" => "FRACCION_I",
+                "II" => "FRACCION_II",
+                "III" => "FRACCION_III",
+                var otra => otra
+            };
 }
