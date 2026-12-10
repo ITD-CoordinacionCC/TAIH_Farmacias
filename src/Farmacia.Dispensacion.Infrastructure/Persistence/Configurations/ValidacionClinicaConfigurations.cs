@@ -40,3 +40,51 @@ public sealed class ReaccionAdversaConfiguration : IEntityTypeConfiguration<Reac
             .IsRequired(false);
     }
 }
+
+public sealed class ReglaInteraccionConfiguration : IEntityTypeConfiguration<ReglaInteraccion>
+{
+    public void Configure(EntityTypeBuilder<ReglaInteraccion> builder)
+    {
+        builder.ToTable("reglas_interacciones", "validacion_clinica");
+        builder.HasKey(x => x.ReglaInteraccionId);
+
+        builder.Property(x => x.ReglaInteraccionId).HasColumnName("regla_interaccion_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.MedicamentoId).HasColumnName("medicamento_id").IsRequired();
+        builder.Property(x => x.MedicamentoInteractuanteId).HasColumnName("medicamento_interactuante_id").IsRequired();
+        builder.Property(x => x.NivelSeveridad).HasColumnName("nivel_severidad").HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Descripcion).HasColumnName("descripcion").IsRequired();
+        builder.Property(x => x.Recomendacion).HasColumnName("recomendacion");
+        builder.Property(x => x.Activa).HasColumnName("activa").IsRequired();
+        builder.Property(x => x.FechaRegistro).HasColumnName("fecha_registro").IsRequired();
+
+        builder.HasOne<Medicamento>()
+            .WithMany()
+            .HasForeignKey(x => x.MedicamentoId);
+
+        builder.HasOne<Medicamento>()
+            .WithMany()
+            .HasForeignKey(x => x.MedicamentoInteractuanteId);
+    }
+}
+
+public sealed class EvaluacionClinicaConfiguration : IEntityTypeConfiguration<EvaluacionClinica>
+{
+    public void Configure(EntityTypeBuilder<EvaluacionClinica> builder)
+    {
+        builder.ToTable("evaluaciones_clinicas", "validacion_clinica");
+        builder.HasKey(x => x.EvaluacionId);
+
+        builder.Property(x => x.EvaluacionId).HasColumnName("evaluacion_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.RecetaId).HasColumnName("receta_id").IsRequired();
+        builder.Property(x => x.PacienteReferencia).HasColumnName("paciente_referencia").HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Resultado).HasColumnName("resultado").HasMaxLength(25).IsRequired();
+        builder.Property(x => x.InteraccionesDetectadas).HasColumnName("interacciones_detectadas").IsRequired();
+        builder.Property(x => x.DuplicidadesDetectadas).HasColumnName("duplicidades_detectadas").IsRequired();
+        builder.Property(x => x.AlertasLasaDetectadas).HasColumnName("alertas_lasa_detectadas").IsRequired();
+        builder.Property(x => x.DosisValidada).HasColumnName("dosis_validada").IsRequired();
+        builder.Property(x => x.ViaValidada).HasColumnName("via_validada").IsRequired();
+        builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+        builder.Property(x => x.EvaluadoPor).HasColumnName("evaluado_por").HasMaxLength(100);
+        builder.Property(x => x.FechaEvaluacion).HasColumnName("fecha_evaluacion").IsRequired();
+    }
+}

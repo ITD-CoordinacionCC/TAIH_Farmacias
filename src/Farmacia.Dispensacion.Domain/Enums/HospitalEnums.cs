@@ -307,3 +307,25 @@ public static class EstadoAcuseAlmacen
     public const string Rechazado = "RECHAZADO";
     public const string NoAplica = "NO_APLICA";
 }
+
+/// <summary>
+/// Valores oficiales de validacion_clinica.reglas_interacciones.nivel_severidad en Hospitalin.sql.
+/// </summary>
+public static class SeveridadInteraccion
+{
+    public const string Leve = "LEVE";
+    public const string Moderada = "MODERADA";
+    public const string Grave = "GRAVE";
+    public const string Contraindicada = "CONTRAINDICADA";
+}
+
+/// <summary>
+/// Valores oficiales de validacion_clinica.evaluaciones_clinicas.resultado en Hospitalin.sql.
+/// </summary>
+public static class ResultadoEvaluacionClinica
+{
+    public const string Pendiente = "PENDIENTE";
+    public const string Aprobada = "APROBADA";
+    public const string RequiereRevision = "REQUIERE_REVISION";
+    public const string Rechazada = "RECHAZADA";
+}

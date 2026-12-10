@@ -33,6 +33,8 @@ public interface IWriteDbContext
     DbSet<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
 
     DbSet<ReaccionAdversa> ReaccionesAdversas { get; }
+    DbSet<ReglaInteraccion> ReglasInteracciones { get; }
+    DbSet<EvaluacionClinica> EvaluacionesClinicas { get; }
 
     DbSet<LibroControlRegistro> LibroControl { get; }
 
@@ -68,6 +70,8 @@ public interface IReadDbContext
     IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
 
     IQueryable<ReaccionAdversa> ReaccionesAdversas { get; }
+    IQueryable<ReglaInteraccion> ReglasInteracciones { get; }
+    IQueryable<EvaluacionClinica> EvaluacionesClinicas { get; }
 
     IQueryable<LibroControlRegistro> LibroControl { get; }
 }

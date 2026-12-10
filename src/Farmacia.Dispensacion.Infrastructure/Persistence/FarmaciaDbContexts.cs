@@ -39,6 +39,8 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
     public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamiento => Set<CondicionAlmacenamiento>();
 
     public DbSet<ReaccionAdversa> ReaccionesAdversas => Set<ReaccionAdversa>();
+    public DbSet<ReglaInteraccion> ReglasInteracciones => Set<ReglaInteraccion>();
+    public DbSet<EvaluacionClinica> EvaluacionesClinicas => Set<EvaluacionClinica>();
 
     public DbSet<LibroControlRegistro> LibroControl => Set<LibroControlRegistro>();
 
@@ -127,6 +129,8 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<BitacoraIntermodular> BitacoraIntermodularSet => Set<BitacoraIntermodular>();
     public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamientoSet => Set<CondicionAlmacenamiento>();
     public DbSet<ReaccionAdversa> ReaccionesAdversasSet => Set<ReaccionAdversa>();
+    public DbSet<ReglaInteraccion> ReglasInteraccionesSet => Set<ReglaInteraccion>();
+    public DbSet<EvaluacionClinica> EvaluacionesClinicasSet => Set<EvaluacionClinica>();
     public DbSet<LibroControlRegistro> LibroControlSet => Set<LibroControlRegistro>();
 
     public IQueryable<ValidacionDerecho> ValidacionesDerecho => ValidacionesDerechoSet.AsNoTracking();
@@ -151,6 +155,8 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento => CondicionesAlmacenamientoSet.AsNoTracking();
 
     public IQueryable<ReaccionAdversa> ReaccionesAdversas => ReaccionesAdversasSet.AsNoTracking();
+    public IQueryable<ReglaInteraccion> ReglasInteracciones => ReglasInteraccionesSet.AsNoTracking();
+    public IQueryable<EvaluacionClinica> EvaluacionesClinicas => EvaluacionesClinicasSet.AsNoTracking();
 
     public IQueryable<LibroControlRegistro> LibroControl => LibroControlSet.AsNoTracking();
 
