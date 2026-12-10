@@ -88,3 +88,45 @@ public sealed class EvaluacionClinicaConfiguration : IEntityTypeConfiguration<Ev
         builder.Property(x => x.FechaEvaluacion).HasColumnName("fecha_evaluacion").IsRequired();
     }
 }
+
+public sealed class ReglaDosisMaximaConfiguration : IEntityTypeConfiguration<ReglaDosisMaxima>
+{
+    public void Configure(EntityTypeBuilder<ReglaDosisMaxima> builder)
+    {
+        builder.ToTable("reglas_dosis_maximas", "validacion_clinica");
+        builder.HasKey(x => x.ReglaDosisId);
+
+        builder.Property(x => x.ReglaDosisId).HasColumnName("regla_dosis_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.MedicamentoId).HasColumnName("medicamento_id").IsRequired();
+        builder.Property(x => x.GrupoEtario).HasColumnName("grupo_etario").HasMaxLength(50).IsRequired();
+        builder.Property(x => x.DosisMaxima).HasColumnName("dosis_maxima").HasPrecision(12, 4).IsRequired();
+        builder.Property(x => x.UnidadMedida).HasColumnName("unidad_medida").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.PeriodoReferencia).HasColumnName("periodo_referencia").HasMaxLength(50);
+        builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+        builder.Property(x => x.Activa).HasColumnName("activa").IsRequired();
+        builder.Property(x => x.FechaRegistro).HasColumnName("fecha_registro").IsRequired();
+
+        builder.HasOne<Medicamento>().WithMany().HasForeignKey(x => x.MedicamentoId);
+    }
+}
+
+public sealed class AlertaLasaConfiguration : IEntityTypeConfiguration<AlertaLasa>
+{
+    public void Configure(EntityTypeBuilder<AlertaLasa> builder)
+    {
+        builder.ToTable("alertas_lasa", "validacion_clinica");
+        builder.HasKey(x => x.AlertaLasaId);
+
+        builder.Property(x => x.AlertaLasaId).HasColumnName("alerta_lasa_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.MedicamentoId).HasColumnName("medicamento_id").IsRequired();
+        builder.Property(x => x.MedicamentoSimilarId).HasColumnName("medicamento_similar_id").IsRequired();
+        builder.Property(x => x.TipoSimilitud).HasColumnName("tipo_similitud").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Descripcion).HasColumnName("descripcion").IsRequired();
+        builder.Property(x => x.MedidaPrevencion).HasColumnName("medida_prevencion");
+        builder.Property(x => x.Activa).HasColumnName("activa").IsRequired();
+        builder.Property(x => x.FechaRegistro).HasColumnName("fecha_registro").IsRequired();
+
+        builder.HasOne<Medicamento>().WithMany().HasForeignKey(x => x.MedicamentoId);
+        builder.HasOne<Medicamento>().WithMany().HasForeignKey(x => x.MedicamentoSimilarId);
+    }
+}

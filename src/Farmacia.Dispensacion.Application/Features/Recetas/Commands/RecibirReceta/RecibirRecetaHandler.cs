@@ -268,21 +268,40 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 observacionesClinicas.AddRange(analisisClinico.MensajesResumen);
             }
 
+            // CDU-11: dosis máxima, vía según la presentación, alto riesgo y LASA. FAR-3 no trae la edad del
+            // paciente, así que se evalúa como ADULTO hasta contar con los datos de Expediente.
+            var validacionPrescripcion = await ValidacionPrescripcionHelper.ValidarAsync(
+                _writeDb,
+                partidasNormalizadas
+                    .Select(p => new PartidaPrescripcion(
+                        medicamentos[p.ClaveMedicamento].MedicamentoId, p.Dosis, p.ViaAdministracion, p.FrecuenciaHoras))
+                    .ToList(),
+                GrupoEtario.Adulto,
+                ct);
+            observacionesClinicas.AddRange(validacionPrescripcion.MensajesFlujo);
+
+            var mensajesEvaluacion = analisisClinico.MensajesResumen
+                .Concat(validacionPrescripcion.Alertas
+                    .Where(a => a.Severidad == SeveridadAlertaPrescripcion.Critica)
+                    .Select(a => a.Mensaje))
+                .Distinct()
+                .ToList();
+
             _writeDb.EvaluacionesClinicas.Add(new Domain.Entities.ValidacionClinica.EvaluacionClinica
             {
                 RecetaId = receta.RecetaId,
                 PacienteReferencia = request.PacienteUuid,
-                Resultado = analisisClinico.TieneAlertas
+                Resultado = analisisClinico.TieneAlertas || validacionPrescripcion.RequiereRevision
                     ? ResultadoEvaluacionClinica.RequiereRevision
                     : ResultadoEvaluacionClinica.Aprobada,
                 InteraccionesDetectadas = analisisClinico.Interacciones.Count > 0,
                 DuplicidadesDetectadas = analisisClinico.Duplicidades.Count > 0,
-                AlertasLasaDetectadas = false,
-                DosisValidada = false,
-                ViaValidada = true,
-                Observaciones = analisisClinico.MensajesResumen.Count > 0
-                    ? string.Join(" | ", analisisClinico.MensajesResumen)
-                    : "Sin interacciones ni duplicidades detectadas.",
+                AlertasLasaDetectadas = validacionPrescripcion.AlertasLasaDetectadas,
+                DosisValidada = validacionPrescripcion.DosisValidada,
+                ViaValidada = validacionPrescripcion.ViaValidada,
+                Observaciones = mensajesEvaluacion.Count > 0
+                    ? string.Join(" | ", mensajesEvaluacion)
+                    : "Sin interacciones, duplicidades ni alertas de prescripción.",
                 EvaluadoPor = "MOTOR_CLINICO_AUTOMATICO",
                 FechaEvaluacion = ahora
             });

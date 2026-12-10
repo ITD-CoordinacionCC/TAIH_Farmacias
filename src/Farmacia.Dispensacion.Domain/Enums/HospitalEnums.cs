@@ -444,3 +444,36 @@ public static class ResultadoEvaluacionClinica
     public const string RequiereRevision = "REQUIERE_REVISION";
     public const string Rechazada = "RECHAZADA";
 }
+
+public static class GrupoEtario
+{
+    public const string Adulto = "ADULTO";
+    public const string Pediatrico = "PEDIATRICO";
+    public const string Geriatrico = "GERIATRICO";
+
+    public static readonly IReadOnlySet<string> Valores = new HashSet<string> { Adulto, Pediatrico, Geriatrico };
+}
+
+/// <summary>
+/// Tipos de alerta de la validación de prescripción (CDU-11).
+/// </summary>
+public static class TipoAlertaPrescripcion
+{
+    public const string DosisExcedida = "DOSIS_EXCEDIDA";
+    public const string DosisNoVerificable = "DOSIS_NO_VERIFICABLE";
+    public const string ViaNoAutorizada = "VIA_NO_AUTORIZADA";
+    public const string AltoRiesgo = "ALTO_RIESGO";
+    public const string Lasa = "LASA";
+}
+
+public static class SeveridadAlertaPrescripcion
+{
+    public const string Critica = "CRITICA";
+    public const string Informativa = "INFORMATIVA";
+}
+
+public static class PeriodoDosis
+{
+    public const string Dosis = "DOSIS";
+    public const string Dia = "DIA";
+}
