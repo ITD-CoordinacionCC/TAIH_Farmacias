@@ -14,15 +14,18 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
 {
     private readonly IWriteDbContext _writeDb;
     private readonly IAlmacenClient _almacenClient;
+    private readonly ITrabajoSocialClient _trabajoSocialClient;
     private readonly IMemoryCache _cache;
 
     public RecibirRecetaHandler(
         IWriteDbContext writeDb,
         IAlmacenClient almacenClient,
+        ITrabajoSocialClient trabajoSocialClient,
         IMemoryCache cache)
     {
         _writeDb = writeDb;
         _almacenClient = almacenClient;
+        _trabajoSocialClient = trabajoSocialClient;
         _cache = cache;
     }
 
@@ -78,6 +81,16 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
         }
 
         var tipoReceta = request.TipoReceta.Trim().ToUpperInvariant();
+        var cedulaMedicoEfectiva = request.CedulaMedico?.Trim();
+        if (string.IsNullOrWhiteSpace(cedulaMedicoEfectiva) && !string.IsNullOrWhiteSpace(request.MedicoPersonalUuid))
+        {
+            var personal = await _trabajoSocialClient.ObtenerPersonalPorUuidAsync(
+                request.MedicoPersonalUuid.Trim(),
+                cancellationToken);
+            cedulaMedicoEfectiva = personal.CedulaProfesional ?? "PENDIENTE_TS";
+        }
+        cedulaMedicoEfectiva ??= "PENDIENTE_TS";
+
         var ahora = DateTimeOffset.UtcNow;
         var fechaPrescripcion = new DateTimeOffset(DateTime.SpecifyKind(request.FechaEmision, DateTimeKind.Local));
         var vigenciaDias = tipoReceta == "RESURTIBLE" ? 90 : 3;
@@ -90,7 +103,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
             {
                 Folio = folioRechazada,
                 PacienteReferencia = request.PacienteUuid,
-                MedicoCedula = request.CedulaMedico.Trim(),
+                MedicoCedula = cedulaMedicoEfectiva,
                 FechaPrescripcion = fechaPrescripcion.ToUniversalTime(),
                 FechaVigencia = fechaVigencia,
                 Origen = OrigenReceta.MapearDesdeCodigoModulo(moduloCodigo),
@@ -136,7 +149,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
             {
                 Folio = folioReceta,
                 PacienteReferencia = request.PacienteUuid,
-                MedicoCedula = request.CedulaMedico.Trim(),
+                MedicoCedula = cedulaMedicoEfectiva,
                 FechaPrescripcion = fechaPrescripcion.ToUniversalTime(),
                 FechaVigencia = fechaVigencia,
                 Origen = OrigenReceta.MapearDesdeCodigoModulo(moduloCodigo),

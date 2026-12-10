@@ -378,44 +378,77 @@ public sealed class Bloque2CqrsTests
         {
             TrabajoSocial = new ModuloEndpointOptions
             {
-                UrlBase = "http://localhost:5110",
-                Modo = "Http",
-                RutaConsulta = "/api/derechohabiencia/{id}"
+                UrlBase = "http://localhost:5080",
+                Modo = "Http"
             }
         });
         var jwt = Options.Create(new JwtOptions { Llave = "test-unit-hospitalin-tai-clave-compartida-no-usar-en-produccion-64chars" });
         var tokenSvc = new JwtTokenService(jwt);
 
+        var handlerOk = new StubHandler(jsonVigenteDefinitivo);
         var clienteOk = new TrabajoSocialClient(
-            new HttpClient(new StubHandler(jsonVigenteDefinitivo)),
+            new HttpClient(handlerOk),
             modulos,
             tokenSvc,
             NullLogger<TrabajoSocialClient>.Instance);
 
-        var resOk = await clienteOk.ValidarDerechosAsync("EST-2026-01", null);
+        var resOk = await clienteOk.ValidarDerechosAsync("EST-2026-01", null, "pac-ts-001");
+        Assert.Equal("http://localhost:5080/api/trabajo-social/pacientes/pac-ts-001/derechohabiencia", handlerOk.UltimaUrl);
         Assert.True(resOk.ModuloDisponible);
         Assert.True(resOk.Vigente);
         Assert.Equal("IMSS", resOk.TipoCobertura);
         Assert.Equal("pac-ts-001", resOk.PacienteUuid);
         Assert.Null(resOk.FechaVencimiento);
 
+        var handlerVencido = new StubHandler(jsonProvisionalVencido);
         var clienteVencido = new TrabajoSocialClient(
-            new HttpClient(new StubHandler(jsonProvisionalVencido)),
+            new HttpClient(handlerVencido),
             modulos,
             tokenSvc,
             NullLogger<TrabajoSocialClient>.Instance);
 
-        var resVencido = await clienteVencido.ValidarDerechosAsync("EST-2026-02", null);
+        var resVencido = await clienteVencido.ValidarDerechosAsync("EST-2026-02", null, "pac-ts-002");
+        Assert.Equal("http://localhost:5080/api/trabajo-social/pacientes/pac-ts-002/derechohabiencia", handlerVencido.UltimaUrl);
         Assert.False(resVencido.Vigente);
         Assert.NotNull(resVencido.FechaVencimiento);
+
+        // Validar también consulta de cédula médica en GET /api/personal/{personalUuid}
+        var jsonPersonal = """
+            {
+              "data": {
+                "type": "personal",
+                "attributes": {
+                  "personalUuid": "med-uuid-01",
+                  "nombreCompleto": "Dra. Ana López",
+                  "cedulaProfesional": "99887766"
+                }
+              }
+            }
+            """;
+        var handlerPersonal = new StubHandler(jsonPersonal);
+        var clientePersonal = new TrabajoSocialClient(
+            new HttpClient(handlerPersonal),
+            modulos,
+            tokenSvc,
+            NullLogger<TrabajoSocialClient>.Instance);
+
+        var personal = await clientePersonal.ObtenerPersonalPorUuidAsync("med-uuid-01");
+        Assert.Equal("http://localhost:5080/api/personal/med-uuid-01", handlerPersonal.UltimaUrl);
+        Assert.True(personal.ModuloDisponible);
+        Assert.Equal("99887766", personal.CedulaProfesional);
     }
 
     private sealed class StubHandler(string jsonResponse) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        public string? UltimaUrl { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            UltimaUrl = request.RequestUri?.ToString();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(jsonResponse, Encoding.UTF8, "application/json")
             });
+        }
     }
 }

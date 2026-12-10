@@ -9,9 +9,5 @@ public sealed class ValidarDerechoValidator : AbstractValidator<ValidarDerechoCo
         RuleFor(x => x.PacienteUuid)
             .NotEmpty().WithMessage("El identificador del paciente (pacienteUuid) es obligatorio.")
             .MaximumLength(100);
-
-        RuleFor(x => x)
-            .Must(x => !string.IsNullOrWhiteSpace(x.NumeroCedulaTrabajoSocial) || !string.IsNullOrWhiteSpace(x.NssCurp))
-            .WithMessage("Debe proporcionar al menos el número de cédula de Trabajo Social o el NSS/CURP.");
     }
 }

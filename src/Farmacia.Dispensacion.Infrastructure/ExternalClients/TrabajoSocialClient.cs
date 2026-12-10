@@ -32,6 +32,7 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
     public async Task<ValidacionDerechoExternaResult> ValidarDerechosAsync(
         string? numeroCedula,
         string? nssCurp,
+        string? pacienteUuid = null,
         CancellationToken cancellationToken = default)
     {
         if (string.Equals(_modulos.TrabajoSocial.Modo, "Simulado", StringComparison.OrdinalIgnoreCase))
@@ -56,7 +57,7 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
             return new ValidacionDerechoExternaResult(
                 Vigente: vigenteSimulada,
                 TipoCobertura: tipoCobertura,
-                PacienteUuid: null,
+                PacienteUuid: pacienteUuid,
                 ModuloDisponible: true,
                 Observaciones: esVencida
                     ? "Estudio socioeconómico provisional (72h) vencido."
@@ -67,7 +68,7 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
         try
         {
             var (token, _) = _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio);
-            var url = ConstruirUrlConsulta(numeroCedula, nssCurp);
+            var url = ConstruirUrlConsulta(numeroCedula, nssCurp, pacienteUuid);
 
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -127,22 +128,75 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
         }
     }
 
-    private string ConstruirUrlConsulta(string? numeroCedula, string? nssCurp)
+    public async Task<PersonalSaludResult> ObtenerPersonalPorUuidAsync(
+        string personalUuid,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.Equals(_modulos.TrabajoSocial.Modo, "Simulado", StringComparison.OrdinalIgnoreCase))
+        {
+            return new PersonalSaludResult(
+                PersonalUuid: personalUuid,
+                CedulaProfesional: "SIM-7654321",
+                NombreCompleto: "Médico Simulado",
+                ModuloDisponible: true);
+        }
+
+        try
+        {
+            var (token, _) = _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio);
+            var url = $"{_modulos.TrabajoSocial.UrlBase.TrimEnd('/')}/api/personal/{Uri.EscapeDataString(personalUuid)}";
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var resp = await _httpClient.SendAsync(req, cancellationToken);
+            if (!resp.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Trabajo Social /api/personal respondió HTTP {StatusCode}", (int)resp.StatusCode);
+                return new PersonalSaludResult(personalUuid, null, null, false);
+            }
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            var attrs = doc.RootElement.TryGetProperty("data", out var dataProp) &&
+                        dataProp.TryGetProperty("attributes", out var attrsProp)
+                ? attrsProp
+                : doc.RootElement;
+
+            var cedula = LeerString(attrs, "cedulaProfesional", "cedula");
+            var nombre = LeerString(attrs, "nombreCompleto", "nombre");
+            return new PersonalSaludResult(personalUuid, cedula, nombre, true);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            _logger.LogWarning(ex, "No fue posible consultar personal {PersonalUuid} en Trabajo Social.", personalUuid);
+            return new PersonalSaludResult(personalUuid, null, null, false);
+        }
+    }
+
+    private string ConstruirUrlConsulta(string? numeroCedula, string? nssCurp, string? pacienteUuid)
     {
         var baseUrl = _modulos.TrabajoSocial.UrlBase.TrimEnd('/');
+        var pacEsc = Uri.EscapeDataString(pacienteUuid ?? string.Empty);
         var cedulaEsc = Uri.EscapeDataString(numeroCedula ?? string.Empty);
         var nssEsc = Uri.EscapeDataString(nssCurp ?? string.Empty);
+        var idEfectivo = !string.IsNullOrWhiteSpace(pacienteUuid)
+            ? pacEsc
+            : !string.IsNullOrWhiteSpace(numeroCedula) ? cedulaEsc : nssEsc;
 
         if (!string.IsNullOrWhiteSpace(_modulos.TrabajoSocial.RutaConsulta))
         {
             var ruta = _modulos.TrabajoSocial.RutaConsulta.TrimStart('/')
+                .Replace("{pacienteId}", idEfectivo, StringComparison.OrdinalIgnoreCase)
+                .Replace("{pacienteUuid}", idEfectivo, StringComparison.OrdinalIgnoreCase)
                 .Replace("{numeroCedula}", cedulaEsc, StringComparison.OrdinalIgnoreCase)
                 .Replace("{nssCurp}", nssEsc, StringComparison.OrdinalIgnoreCase)
-                .Replace("{id}", string.IsNullOrWhiteSpace(numeroCedula) ? nssEsc : cedulaEsc, StringComparison.OrdinalIgnoreCase);
+                .Replace("{id}", idEfectivo, StringComparison.OrdinalIgnoreCase);
             return $"{baseUrl}/{ruta}";
         }
 
-        return $"{baseUrl}/api/derechos-paciente?numeroCedula={cedulaEsc}&nssCurp={nssEsc}";
+        // Ruta oficial confirmada por Trabajo Social (puerto 5080): GET /api/trabajo-social/pacientes/{pacienteId}/derechohabiencia
+        return $"{baseUrl}/api/trabajo-social/pacientes/{idEfectivo}/derechohabiencia";
     }
 
     private static bool EvaluarVigencia(JsonElement attrs)

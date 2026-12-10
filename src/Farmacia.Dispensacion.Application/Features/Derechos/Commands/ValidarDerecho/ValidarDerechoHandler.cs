@@ -23,6 +23,7 @@ public sealed class ValidarDerechoHandler : IRequestHandler<ValidarDerechoComman
         var externa = await _trabajoSocialClient.ValidarDerechosAsync(
             request.NumeroCedulaTrabajoSocial,
             request.NssCurp,
+            request.PacienteUuid,
             cancellationToken);
 
         var resultado = !externa.ModuloDisponible

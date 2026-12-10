@@ -27,7 +27,7 @@ public sealed class ModulosOptions
     public const string SectionName = "Modulos";
 
     public ModuloEndpointOptions Seguridad { get; set; } = new() { UrlBase = "http://localhost:5108", Modo = "Simulado" };
-    public ModuloEndpointOptions TrabajoSocial { get; set; } = new() { UrlBase = "http://localhost:5110", Modo = "Simulado" };
+    public ModuloEndpointOptions TrabajoSocial { get; set; } = new() { UrlBase = "http://localhost:5080", Modo = "Simulado" };
     public ModuloEndpointOptions Almacen { get; set; } = new() { UrlBase = "http://localhost:5101", Modo = "Simulado" };
     public ModuloEndpointOptions Expediente { get; set; } = new() { UrlBase = "http://localhost:5104", Modo = "Simulado" };
 }

@@ -13,6 +13,12 @@ public sealed record ResurtidoAlmacenResult(
     string Estado,
     bool ModuloDisponible);
 
+public sealed record PersonalSaludResult(
+    string PersonalUuid,
+    string? CedulaProfesional,
+    string? NombreCompleto,
+    bool ModuloDisponible);
+
 /// <summary>
 /// Cliente intermodular para Trabajo Social (Sección 7 de CONTRATO-HOSPITAL.md: Simulado o Http).
 /// </summary>
@@ -21,6 +27,11 @@ public interface ITrabajoSocialClient
     Task<ValidacionDerechoExternaResult> ValidarDerechosAsync(
         string? numeroCedula,
         string? nssCurp,
+        string? pacienteUuid = null,
+        CancellationToken cancellationToken = default);
+
+    Task<PersonalSaludResult> ObtenerPersonalPorUuidAsync(
+        string personalUuid,
         CancellationToken cancellationToken = default);
 }
 

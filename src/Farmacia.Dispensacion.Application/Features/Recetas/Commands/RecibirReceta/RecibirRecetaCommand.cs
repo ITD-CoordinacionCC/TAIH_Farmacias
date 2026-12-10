@@ -18,7 +18,7 @@ public sealed record RecibirRecetaCommand(
     string FolioReferencia,
     string PacienteUuid,
     string? MedicoPersonalUuid,
-    string CedulaMedico,
+    string? CedulaMedico,
     string? CedulaTrabajoSocial,
     string? NssCurp,
     string TipoReceta,
