@@ -30,6 +30,12 @@ if (builder.Configuration.GetValue("Caducidades:EvaluacionAutomatica", true))
     builder.Services.AddHostedService<SemaforoCaducidadesWorker>();
 }
 
+// CDU-21: consolidación automática de lo que Farmacia debe pedir a Almacén y a los módulos clínicos.
+if (builder.Configuration.GetValue("Requerimientos:ConsolidacionAutomatica", true))
+{
+    builder.Services.AddHostedService<RequerimientosWorker>();
+}
+
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 

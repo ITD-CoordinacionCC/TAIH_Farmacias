@@ -129,9 +129,18 @@ public sealed class RegistrarBajaTecnicaHandler : IRequestHandler<RegistrarBajaT
 
         var ahora = DateTimeOffset.UtcNow;
         var folioBaja = ContratoNormalizer.GenerarFolio("BAJ");
-        var folioRequerimiento = ContratoNormalizer.GenerarFolio("REQ");
+        // Requerimiento de reposición para la bitácora de lo que hay que pedir a Almacén (formato común de requerimientos).
+        var requerimiento = RequerimientosHelper.Crear(
+            OrigenRequerimiento.BajaTecnica,
+            "ALM",
+            medicamento.ClaveInstitucional,
+            cantidad,
+            motivo == MotivoBajaTecnica.PerdidaCadenaFrio ? PrioridadRequerimiento.Urgente : PrioridadRequerimiento.Normal,
+            $"Reposición por baja técnica ({motivo})",
+            folioBaja,
+            request.PersonalUuid.Trim());
+        var folioRequerimiento = requerimiento.ReferenciaId!;
         var responsable = request.PersonalUuid.Trim();
-        var almacenesAfectados = new List<object>();
         BajaTecnicaResponse respuesta = null!;
 
         await _writeDb.ExecuteInTransactionAsync(async ct =>
@@ -153,7 +162,6 @@ public sealed class RegistrarBajaTecnicaHandler : IRequestHandler<RegistrarBajaT
                 existencia.CantidadExistente -= descontar;
                 existencia.FechaActualizacion = ahora;
                 restante -= descontar;
-                almacenesAfectados.Add(new { almacen = existencia.Almacen?.Nombre, existencia.UbicacionFisica, cantidad = descontar });
 
                 _writeDb.MovimientosInventario.Add(new MovimientoInventario
                 {
@@ -199,23 +207,7 @@ public sealed class RegistrarBajaTecnicaHandler : IRequestHandler<RegistrarBajaT
                                 + (string.IsNullOrWhiteSpace(request.Observaciones) ? string.Empty : $" {request.Observaciones.Trim()}")
             });
 
-            // Requerimiento de reposición para la bitácora de lo que hay que pedir a Almacén.
-            _writeDb.BitacoraIntermodular.Add(BitacoraHelper.Crear(
-                "FAR",
-                "ALM",
-                TipoOperacionBitacora.RequerimientoReposicion,
-                folioRequerimiento,
-                new
-                {
-                    folioRequerimiento,
-                    folioBaja,
-                    claveMedicamento = medicamento.ClaveInstitucional,
-                    cantidad,
-                    prioridad = motivo == MotivoBajaTecnica.PerdidaCadenaFrio ? "URGENTE" : "NORMAL",
-                    motivo = $"Reposición por baja técnica ({motivo})",
-                    almacenes = almacenesAfectados
-                },
-                observaciones: ContratoNormalizer.ConstruirMarcaFolio(folioRequerimiento) + " PENDIENTE: solicitud de reposición a Almacén."));
+            _writeDb.BitacoraIntermodular.Add(requerimiento);
 
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);

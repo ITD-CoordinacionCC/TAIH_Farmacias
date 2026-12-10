@@ -23,11 +23,21 @@ Consolida en una bitácora operativa qué insumos, reposiciones por baja técnic
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. El proceso automático `RequerimientosWorker` (cada `Requerimientos:IntervaloMinutos`, 60 por defecto) consolida en `inventario.bitacora_intermodular` lo que Farmacia debe pedir:
+   - **Stock mínimo crítico** (hacia `ALM`): medicamentos cuyo disponible (lotes `ACTIVO` y vigentes) es menor o igual a la suma de `cantidad_minima`; pide `max(2·mínimo − disponible, mínimo)` con prioridad `URGENTE` si no hay piezas, o `ALTA` en otro caso.
+   - **Vales sin surtir** (hacia `ALM`): piezas pendientes de vales vigentes, por medicamento.
+   - **Datos clínicos faltantes** (hacia el módulo que envió la receta: `CE`, `URG`, `HOS`, `QX`): recetas abiertas sin `medicoPersonalUuid` o sin alergias validadas en el expediente.
+   - **Bajas técnicas** (hacia `ALM`): se registran en el momento de la baja.
+2. Cada requerimiento tiene folio `FAR-REQ-*`, origen, módulo destino, prioridad (`BAJA`, `NORMAL`, `ALTA`, `URGENTE`), estado e historial. No se duplica mientras haya uno abierto con el mismo origen y medicamento (o la misma receta).
+3. `GET /api/requerimientos?moduloDestino=&estado=&prioridad=&origen=` y `GET /api/requerimientos/{folio}` muestran la bitácora y el historial de cada requerimiento.
+4. `POST /api/requerimientos/{folio}/envio` manda a Almacén los requerimientos de medicamento (`POST /api/solicitudes-insumos`) y guarda su folio.
+5. `PUT /api/requerimientos/{folio}/estado` registra el avance (`ENVIADO` → `EN_PROCESO` → `ATENDIDO`, o `CANCELADO`) con el responsable; `ATENDIDO` marca el acuse en la bitácora.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Almacén no responde: el requerimiento sigue `PENDIENTE` con una nota en el historial para reintentarlo. Si Almacén lo rechaza, queda `RECHAZADO`.
+- Un requerimiento `ATENDIDO`, `CANCELADO` o `RECHAZADO` no admite cambios (`409 REQUERIMIENTO_CERRADO`); un cambio fuera de orden responde `409 TRANSICION_INVALIDA`.
+- Los requerimientos de datos clínicos no se envían a Almacén (`409 REQUERIMIENTO_NO_ENVIABLE`); se les da seguimiento con el cambio de estado.
 
 ## Definición de terminado
 

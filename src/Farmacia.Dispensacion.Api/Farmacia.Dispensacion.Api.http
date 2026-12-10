@@ -229,3 +229,43 @@ Content-Type: application/json
 ### CDU-13: Consultar asientos y saldo continuo
 GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/libro-control?claveMedicamento=010000210200&numeroLote=LOT-MOR-2026A
 Authorization: Bearer {{tokenResponsable}}
+
+### CDU-21: Bitácora de requerimientos (filtros: moduloDestino, estado, prioridad, origen)
+# @name requerimientos
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos?estado=PENDIENTE
+Authorization: Bearer {{tokenAuxiliar}}
+
+###
+@folioRequerimiento = {{requerimientos.response.body.data.attributes[0].folioRequerimiento}}
+
+### CDU-21: Detalle de un requerimiento con su historial
+GET {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos/{{folioRequerimiento}}
+Authorization: Bearer {{tokenAuxiliar}}
+
+### CDU-21: Enviar a Almacén un requerimiento de medicamento PENDIENTE
+POST {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos/{{folioRequerimiento}}/envio
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "requerimiento",
+    "attributes": { "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e" }
+  }
+}
+
+### CDU-21: Actualizar estado (ENVIADO, EN_PROCESO, ATENDIDO, CANCELADO)
+PUT {{Farmacia.Dispensacion.Api_HostAddress}}/api/requerimientos/{{folioRequerimiento}}/estado
+Authorization: Bearer {{tokenAuxiliar}}
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "requerimiento",
+    "attributes": {
+      "estado": "ATENDIDO",
+      "personalUuid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "observaciones": "Recibido en recepción técnica"
+    }
+  }
+}
