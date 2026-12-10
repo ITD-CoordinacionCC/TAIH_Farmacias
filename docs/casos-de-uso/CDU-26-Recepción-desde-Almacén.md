@@ -1,46 +1,38 @@
-# CDU-26 · Recepción Técnica de Lotes desde Almacén
+# CDU-26 · Recepción técnica de lotes desde Almacén
 
 | Campo | Valor |
-|-------|-------|
+|---|---|
 | **ID** | CDU-26 |
 | **Actor principal** | Encargado de Farmacia |
-| **Tipo de operación** | Escritura (Ingreso) |
 | **Módulos involucrados** | Almacén General |
-| **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
-## Descripción y efecto
+## Descripción y criterios
 
-Verifica físicamente contra la remisión de Almacén: número de lote, caducidad, empaque íntegro, registro sanitario y temperatura de arribo antes de sumar al inventario activo.
-
-## Criterios de aceptación
-
-- [ ] Verifica lote, caducidad, empaque, registro sanitario y temperatura contra la remisión.
-- [ ] Un rechazo genera un acta de rechazo técnico.
-- [ ] Los lotes aceptados entran al inventario activo.
+Verifica cada partida de la remisión antes de incorporarla al inventario activo: lote, caducidad, empaque, registro sanitario, bloqueo y, para medicamentos de red fría, temperatura de arribo.
 
 ## Flujo principal
 
-1. El encargado (`FAR_AUXILIAR` o `FAR_SUPERVISOR`) captura en `POST /api/recepciones-lotes` el folio de la solicitud, el folio de la salida de Almacén y, por partida: clave, lote, caducidad, cantidad, empaque, registro sanitario y temperatura de arribo.
-2. Farmacia consulta el comprobante de la salida en Almacén (`GET /api/solicitudes-insumos/{folio}/comprobantes/{folioSalida}`) y cruza clave, lote y cantidad de cada partida.
-3. Cada partida se rechaza si no coincide con la remisión, si está caducada, si el empaque está dañado, si el registro sanitario no está vigente, si el lote está bloqueado o si es de red fría y llegó sin temperatura o fuera de 2 °C a 8 °C.
-4. En una sola transacción, los lotes aceptados entran al inventario activo (lote `ACTIVO` con su temperatura de arribo, existencias del almacén central y movimiento `ENTRADA`). Las partidas rechazadas generan el acta de rechazo técnico `FAR-RCH-*`.
-5. Farmacia envía el acuse a Almacén (`POST /api/salidas/{folioSalida}/acuse`) con las cantidades aceptadas y rechazadas por `partidaSalidaId`.
-6. Responde el folio `FAR-RCP-*`, el estado (`ACEPTADA`, `ACEPTADA_PARCIAL` o `RECHAZADA`), el folio del acta y el estado del acuse. `GET /api/recepciones-lotes/{folioRecepcion}` consulta la recepción.
+1. Un auxiliar o supervisor registra la recepción con `POST /api/recepciones-lotes`, indicando la solicitud, salida de Almacén y datos físicos de cada partida.
+2. Farmacia consulta el comprobante de salida de Almacén y compara clave, lote y cantidad con lo recibido.
+3. Rechaza las partidas que no coinciden, están vencidas o bloqueadas, tienen empaque dañado, registro sanitario inválido o incumplen el rango de 2 °C a 8 °C para red fría.
+4. En la operación de recepción, las partidas aceptadas ingresan al inventario central y generan movimientos de entrada; las rechazadas generan un acta de rechazo técnico.
+5. Farmacia envía el acuse con las cantidades aceptadas y rechazadas a Almacén. El resultado informa folio de recepción, estado, acta y estado del acuse.
+6. Cuando hay al menos una partida aceptada, el evento de recepción física actualiza el requerimiento CDU-24 asociado y habilita la consulta de vales pendientes para canje.
+7. `GET /api/recepciones-lotes/{folioRecepcion}` permite consultar la recepción y su resultado.
 
-## Flujos alternos / excepciones
+## Flujos alternos
 
-- La misma salida enviada otra vez responde `200` con la recepción previa. Si el acuse había quedado `PENDIENTE`, se reintenta.
-- Almacén no reconoce la salida: `404 REMISION_NO_ENCONTRADA`.
-- Almacén no responde o está en modo simulado: se recibe solo con la verificación física y el acuse queda `PENDIENTE` hasta el reintento.
-- Datos inválidos (`partidaSalidaId` que no es UUID, cantidad menor o igual a 0, fabricación posterior a la caducidad): `400 DATOS_INVALIDOS`.
+- Una salida ya recibida devuelve la recepción existente; si el acuse estaba pendiente, intenta enviarlo de nuevo.
+- Si Almacén no reconoce la salida, Farmacia rechaza la referencia. Si el módulo no responde o está simulado, el acuse queda pendiente de reintento.
+- Las recepciones parciales conservan por partida los resultados aceptados y rechazados; solo lo aceptado afecta existencias.
+- Los datos inválidos se rechazan antes de registrar movimientos.
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-26-recepcion-tecnica-lotes.md`
+- [x] Validación física, ingreso de lotes, acta de rechazo y acuse implementados.
+- [x] Integración de recepción física con el seguimiento CDU-24.
+- [x] Pruebas de recepción existentes en la suite.
+- [x] Flujo y excepciones documentados.
+- [ ] Pull request hacia `develop` aprobado y CI en verde.

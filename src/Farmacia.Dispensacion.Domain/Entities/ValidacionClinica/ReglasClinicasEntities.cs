@@ -31,3 +31,15 @@ public sealed class AlertaLasa
     public bool Activa { get; set; } = true;
     public DateTimeOffset FechaRegistro { get; set; } = DateTimeOffset.UtcNow;
 }
+
+/// <summary>Relación de equivalencia terapéutica mantenida por Farmacia.</summary>
+public sealed class AlternativaTerapeutica
+{
+    public long AlternativaId { get; set; }
+    public long MedicamentoOrigenId { get; set; }
+    public long MedicamentoAlternativoId { get; set; }
+    public string Justificacion { get; set; } = string.Empty;
+    public bool RequiereAutorizacionMedica { get; set; } = true;
+    public bool Activa { get; set; } = true;
+    public DateTimeOffset FechaRegistro { get; set; } = DateTimeOffset.UtcNow;
+}

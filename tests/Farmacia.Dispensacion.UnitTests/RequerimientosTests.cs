@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Farmacia.Dispensacion.Application;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
+using Farmacia.Dispensacion.Application.Common.Services;
 using Farmacia.Dispensacion.Application.Features.BajasTecnicas;
 using Farmacia.Dispensacion.Application.Features.Recetas.Commands.RecibirReceta;
 using Farmacia.Dispensacion.Application.Features.Requerimientos;
@@ -102,15 +103,17 @@ public sealed class RequerimientosTests
 
         var todos = await sender.Send(new ConsultarRequerimientosQuery(null, null, null, null));
         Assert.Equal(3, todos.Count);
-        Assert.All(todos, r => Assert.Equal(EstadoRequerimiento.Pendiente, r.Estado));
-
         var stock = Assert.Single(todos, r => r.Origen == OrigenRequerimiento.StockMinimo);
+        Assert.Equal(EstadoRequerimiento.Enviado, stock.Estado);
+        Assert.False(string.IsNullOrWhiteSpace(stock.FolioExterno));
         Assert.Equal("ALM", stock.ModuloDestino);
         Assert.Equal(Epinefrina, stock.ClaveMedicamento);
         Assert.Equal(60, stock.Cantidad); // max(2·50 − 40, 50)
         Assert.Equal(PrioridadRequerimiento.Alta, stock.Prioridad);
 
         var vale = Assert.Single(todos, r => r.Origen == OrigenRequerimiento.ValePendiente);
+        Assert.Equal(EstadoRequerimiento.Enviado, vale.Estado);
+        Assert.False(string.IsNullOrWhiteSpace(vale.FolioExterno));
         Assert.Equal(Insulina, vale.ClaveMedicamento);
         Assert.Equal(10, vale.Cantidad);
 
@@ -119,6 +122,7 @@ public sealed class RequerimientosTests
         Assert.Equal("CE", datos.ModuloDestino);
         Assert.Equal(folioRecetaSinDatos, datos.Referencia);
         Assert.Equal(PrioridadRequerimiento.Alta, datos.Prioridad);
+        Assert.Equal(EstadoRequerimiento.Pendiente, datos.Estado);
         Assert.Contains("médico prescriptor", datos.Motivo);
         Assert.Contains("alergias", datos.Motivo);
         Assert.Null(datos.ClaveMedicamento);
@@ -172,6 +176,8 @@ public sealed class RequerimientosTests
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var readDb = scope.ServiceProvider.GetRequiredService<IReadDbContext>();
 
+        almacen.Respuestas.Enqueue(new ResurtidoAlmacenResult(null, "PENDIENTE", false)); // stock queda pendiente y se reintenta
+        almacen.Respuestas.Enqueue(new ResurtidoAlmacenResult("SOL-VALE-AUTO", "RECIBIDA", true));
         await sender.Send(new ConsolidarRequerimientosCommand());
         var solicitudesPrevias = almacen.Solicitudes.Count; // la receta con vale ya pidió resurtido
         var todos = await sender.Send(new ConsultarRequerimientosQuery(null, null, null, null));
@@ -179,13 +185,13 @@ public sealed class RequerimientosTests
         var vale = todos.Single(r => r.Origen == OrigenRequerimiento.ValePendiente).FolioRequerimiento;
         var datos = todos.Single(r => r.Origen == OrigenRequerimiento.DatosClinicos).FolioRequerimiento;
 
-        // Almacén caído: sigue PENDIENTE con nota; al reintentar queda ENVIADO con el folio de Almacén
+        // Si Almacén falla también durante el reintento manual, conserva la bitácora; la segunda llamada lo envía.
         almacen.Respuestas.Enqueue(new ResurtidoAlmacenResult(null, "PENDIENTE", false));
         almacen.Respuestas.Enqueue(new ResurtidoAlmacenResult("SOL-REQ-1", "RECIBIDA", true));
 
         var caido = await sender.Send(new EnviarRequerimientoAlmacenCommand(stock, "aux-uuid-1"));
         Assert.Equal(EstadoRequerimiento.Pendiente, caido.Estado);
-        Assert.Equal(2, caido.Historial.Count);
+        Assert.Equal(3, caido.Historial.Count);
 
         var enviado = await sender.Send(new EnviarRequerimientoAlmacenCommand(stock, "aux-uuid-1"));
         Assert.Equal(EstadoRequerimiento.Enviado, enviado.Estado);
@@ -201,7 +207,7 @@ public sealed class RequerimientosTests
         // Seguimiento hasta el cumplimiento
         Assert.Equal(EstadoRequerimiento.EnProceso, (await sender.Send(new ActualizarEstadoRequerimientoCommand(stock, "en_proceso", "aux-uuid-1", null))).Estado);
         var atendido = await sender.Send(new ActualizarEstadoRequerimientoCommand(stock, "ATENDIDO", "aux-uuid-1", "Recibido en recepción técnica"));
-        Assert.Equal(5, atendido.Historial.Count);
+        Assert.Equal(6, atendido.Historial.Count);
         Assert.True((await readDb.BitacoraIntermodular.SingleAsync(b => b.ReferenciaId == stock)).Acuse);
         Assert.True((await sender.Send(new ActualizarEstadoRequerimientoCommand(stock, "ATENDIDO", null, null))).EsRepetida);
 
@@ -209,9 +215,15 @@ public sealed class RequerimientosTests
             sender.Send(new ActualizarEstadoRequerimientoCommand(stock, "CANCELADO", null, null)));
         Assert.Equal("REQUERIMIENTO_CERRADO", cerrado.Code);
 
-        // Almacén rechaza: estado final RECHAZADO
+        // CDU-21 manual conserva el mismo manejo de rechazos para una baja técnica.
         almacen.Respuestas.Enqueue(new ResurtidoAlmacenResult(null, "RECHAZADA", true));
-        Assert.Equal(EstadoRequerimiento.Rechazado, (await sender.Send(new EnviarRequerimientoAlmacenCommand(vale, null))).Estado);
+        var db = scope.ServiceProvider.GetRequiredService<IWriteDbContext>();
+        var rechazo = RequerimientosHelper.Crear(OrigenRequerimiento.BajaTecnica, "ALM", Epinefrina, 1,
+            PrioridadRequerimiento.Normal, "Prueba de rechazo", "FAR-BAJ-RECHAZO", "SISTEMA");
+        db.BitacoraIntermodular.Add(rechazo);
+        await db.SaveChangesAsync();
+        Assert.Equal(EstadoRequerimiento.Rechazado,
+            (await sender.Send(new EnviarRequerimientoAlmacenCommand(rechazo.ReferenciaId!, null))).Estado);
 
         // Datos clínicos: no se envía a Almacén, se sigue a mano
         var noEnviable = await Assert.ThrowsAsync<BusinessRuleException>(() => sender.Send(new EnviarRequerimientoAlmacenCommand(datos, null)));

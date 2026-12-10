@@ -2,26 +2,25 @@
 
 Rama: `feature/angelornelas16`
 
-| CDU | Caso de uso | Microservicio | Issue |
-|-----|-------------|---------------|-------|
-| CDU-18 | Generación de Reporte Oficial de Farmacovigilancia | `Farmacia.ValidacionClinica.Api` | #18 |
-| CDU-19 | Bloqueo y Retiro de Lote por Alerta Sanitaria | `Farmacia.CatalogoInventario.Api` | #19 |
-| CDU-20 | Consulta Masiva de Existencias y Catálogo | `Farmacia.CatalogoInventario.Api` | #20 |
-| CDU-21 | Monitoreo y Registro de Cadena de Frío | `Farmacia.CatalogoInventario.Api` | #21 |
-| CDU-22 | Semaforización y Gestión de Caducidades | `Farmacia.CatalogoInventario.Api` | #22 |
-| CDU-23 | Baja Técnica por Caducidad o Pérdida de Frío | `Farmacia.CatalogoInventario.Api` | #23 |
-| CDU-24 | Generación de Requisición por Punto de Reorden | `Farmacia.CatalogoInventario.Api` | #24 |
-| CDU-25 | Recepción Técnica de Lotes desde Almacén | `Farmacia.CatalogoInventario.Api` | #25 |
+## Casos asignados abiertos
 
-## Avance
+| CDU | Caso de uso | Issue |
+|---|---|---:|
+| CDU-22 | Bitácora de envíos y despachos intermodulares | #36 |
+| CDU-23 | Detección de desabasto y solicitud de resurtido | #23 |
+| CDU-24 | Seguimiento de resurtido y activación de canje | #24 |
+| CDU-25 | Gestión de alternativa terapéutica ante desabasto | #25 |
+| CDU-28 | Administración del catálogo institucional de medicamentos | #28 |
+| CDU-29 | Auditoría e inventario físico cíclico | #29 |
+| CDU-30 | Administración de interacciones y dosis máximas | #30 |
+| CDU-31 | Reposición de carros rojos, botiquines y traspasos | #31 |
 
-- [ ] CDU-18 · Generación de Reporte Oficial de Farmacovigilancia
-- [ ] CDU-19 · Bloqueo y Retiro de Lote por Alerta Sanitaria
-- [ ] CDU-20 · Consulta Masiva de Existencias y Catálogo
-- [ ] CDU-21 · Monitoreo y Registro de Cadena de Frío
-- [ ] CDU-22 · Semaforización y Gestión de Caducidades
-- [ ] CDU-23 · Baja Técnica por Caducidad o Pérdida de Frío
-- [ ] CDU-24 · Generación de Requisición por Punto de Reorden
-- [ ] CDU-25 · Recepción Técnica de Lotes desde Almacén
+## Casos asignados cerrados
 
-Ver el flujo de trabajo en [docs/flujo-de-ramas.md](../flujo-de-ramas.md).
+| CDU | Caso de uso | Issue |
+|---|---|---:|
+| CDU-18 | Reporte oficial de farmacovigilancia | #18 |
+| CDU-26 | Recepción técnica de lotes desde Almacén | #26 |
+| CDU-27 | Despacho especializado de contraste y hemoderivados | #27 |
+
+El código de los casos abiertos está implementado en la rama indicada. El cierre de los issues depende de la revisión y aprobación del pull request.

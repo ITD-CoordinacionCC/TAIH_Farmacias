@@ -1,4 +1,5 @@
 using Farmacia.Dispensacion.Application.Common.Models;
+using Farmacia.Dispensacion.Application.Features.CasosAsignados;
 using Farmacia.Dispensacion.Application.Features.Medicamentos.Queries.ListarMedicamentos;
 using Farmacia.Dispensacion.Domain.Enums;
 using MediatR;
@@ -38,5 +39,36 @@ public sealed class MedicamentosController : ControllerBase
             cancellationToken);
 
         return Ok(ContratoHelper.Envolver("medicamentos", items));
+    }
+
+    /// <summary>CDU-28: alta de una clave institucional; los consumidores consultan el catálogo por FAR-1.</summary>
+    [HttpPost]
+    [Authorize(Roles = $"{RolesFarmacia.Farmaceutico},{RolesFarmacia.ResponsableSanitario}")]
+    public async Task<IActionResult> Crear([FromBody] ContratoEnvelope<ConfigurarMedicamentoCommand> body, CancellationToken cancellationToken)
+    {
+        if (body?.Data?.Attributes is null)
+            throw new FluentValidation.ValidationException([new FluentValidation.Results.ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        var result = await _sender.Send(body.Data.Attributes with { Id = null }, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, ContratoHelper.Envolver("medicamento", result));
+    }
+
+    [HttpPut("{id:long}")]
+    [Authorize(Roles = $"{RolesFarmacia.Farmaceutico},{RolesFarmacia.ResponsableSanitario}")]
+    public async Task<IActionResult> Actualizar(
+        [FromRoute] long id, [FromBody] ContratoEnvelope<ConfigurarMedicamentoCommand> body, CancellationToken cancellationToken)
+    {
+        if (body?.Data?.Attributes is null)
+            throw new FluentValidation.ValidationException([new FluentValidation.Results.ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        var result = await _sender.Send(body.Data.Attributes with { Id = id }, cancellationToken);
+        return Ok(ContratoHelper.Envolver("medicamento", result));
+    }
+
+    /// <summary>Consulta cambios de catálogo para consumidores que implementan el sondeo del contrato.</summary>
+    [HttpGet("cambios")]
+    [Authorize(Roles = $"{RolesFarmacia.Servicio},{RolesFarmacia.Farmaceutico},{RolesFarmacia.ResponsableSanitario},{RolesFarmacia.Supervisor}")]
+    public async Task<IActionResult> ConsultarCambios([FromQuery] DateTimeOffset? desde, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new ConsultarCambiosCatalogoQuery(desde), cancellationToken);
+        return Ok(ContratoHelper.Envolver("cambiosCatalogo", result));
     }
 }
