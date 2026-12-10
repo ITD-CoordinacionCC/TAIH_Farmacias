@@ -1,10 +1,10 @@
-# CDU-04 · Dispensación y Surtimiento Completo
+# CDU-04 · Dispensación Automatizada y Entrega en Ventanilla (Solo Recoger)
 
 | Campo | Valor |
 |-------|-------|
 | **ID** | CDU-04 |
-| **Actor principal** | Farmacéutico |
-| **Tipo de operación** | Escritura (ACID) |
+| **Actor principal** | Sistema Automatizado / Auxiliar de Farmacia |
+| **Tipo de operación** | Escritura Automatizada (ACID / Eventos) |
 | **Módulos involucrados** | Consulta Externa |
 | **Grupo funcional** | Dispensación ambulatoria y vales |
 | **Microservicio** | `Farmacia.Dispensacion.Api` |
@@ -13,13 +13,13 @@
 
 ## Descripción y efecto
 
-Asigna lotes bajo norma PEPS/FIFO, descuenta stock del inventario activo y entrega al paciente.
+Al recibir la receta por evento, el sistema valida automáticamente y cambia estado a `LISTA_PARA_RECOGER` (lote PEPS reservado), `PARCIAL_CON_VALE` o `RECHAZADA`; cuando el paciente acude a ventanilla a recoger, el Auxiliar de Farmacia confirma su identidad y marca `ENTREGADA`.
 
 ## Criterios de aceptación
 
-- [ ] Asigna los lotes por fecha de caducidad (PEPS/FIFO).
-- [ ] El descuento de inventario es transaccional: se aplica completo o no se aplica.
-- [ ] Usa concurrencia optimista (RowVersion) para que dos surtidos no tomen el mismo lote.
+- [ ] Al recibir la receta por evento, asigna lotes por fecha de caducidad (PEPS/FIFO) usando concurrencia optimista (`RowVersion`) para evitar doble reserva.
+- [ ] Transiciona automáticamente la receta a `LISTA_PARA_RECOGER`, `PARCIAL_CON_VALE` o `RECHAZADA` con descuento transaccional (ACID) de inventario.
+- [ ] En ventanilla, permite al Auxiliar de Farmacia confirmar la identidad del paciente y cambiar el estado a `ENTREGADA`.
 - [ ] Registra la entrega (clave, lote, cantidad) en el historial farmacológico.
 
 ## Flujo principal

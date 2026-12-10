@@ -1,11 +1,11 @@
-# CDU-08 · Preparación de Dosis Unitaria (SDU)
+# CDU-08 · Preparación y Despacho Unificado de Dosis Unitaria (SDU) y Kits Quirúrgicos
 
 | Campo | Valor |
 |-------|-------|
 | **ID** | CDU-08 |
-| **Actor principal** | Farmacéutico Clínico |
-| **Tipo de operación** | Escritura (Batch 24h) |
-| **Módulos involucrados** | Piso Hospitalario |
+| **Actor principal** | Farmacéutico Clínico / Instrumentista / Anestesiólogo |
+| **Tipo de operación** | Escritura (Batch 24h / Transaccional) |
+| **Módulos involucrados** | Piso Hospitalario, Quirófano |
 | **Grupo funcional** | Distribución hospitalaria |
 | **Microservicio** | `Farmacia.Dispensacion.Api` |
 | **Rama de trabajo** | `feature/bolstalex` |
@@ -13,13 +13,13 @@
 
 ## Descripción y efecto
 
-Arma cajetines individualizados por cama y horario de administración para pacientes internados.
+Unifica la preparación de cajetines individualizados de Dosis Unitaria (SDU) por cama/horario para Piso Hospitalario y el despacho de canastillas con insumos y anestésicos para Quirófano.
 
 ## Criterios de aceptación
 
-- [ ] Genera los cajetines por cama y horario a partir de las órdenes médicas vigentes.
-- [ ] El proceso en lote de 24 h incorpora cambios y suspensiones de prescripción.
-- [ ] Cada cajetín se identifica por paciente, cama y horario.
+- [ ] Genera cajetines individualizados por paciente, cama y horario a partir de las órdenes médicas vigentes en lote de 24 h (incorporando cambios y suspensiones).
+- [ ] Arma y despacha el kit quirúrgico con insumos y anestésicos según el tipo de intervención programada.
+- [ ] Registra los narcóticos asignados al anestesiólogo y concilia el kit contra la hoja de consumo real transoperatorio.
 
 ## Flujo principal
 

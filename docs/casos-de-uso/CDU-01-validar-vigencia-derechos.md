@@ -1,11 +1,11 @@
-# CDU-01 · Validar Vigencia de Derechos (IMSS)
+# CDU-01 · Validar Vigencia de Derechos y Cédula (IMSS / Trabajo Social)
 
 | Campo | Valor |
 |-------|-------|
 | **ID** | CDU-01 |
-| **Actor principal** | Farmacéutico / Sistema |
-| **Tipo de operación** | Lectura (Externa) |
-| **Módulos involucrados** | Consulta Externa, Trabajo Social |
+| **Actor principal** | Auxiliar de Farmacia / Trabajo Social / Sistema |
+| **Tipo de operación** | Lectura / Validación (Externa) |
+| **Módulos involucrados** | Trabajo Social, Consulta Externa |
 | **Grupo funcional** | Derechohabiencia y receta |
 | **Microservicio** | `Farmacia.Dispensacion.Api` |
 | **Rama de trabajo** | `feature/bolstalex` |
@@ -13,12 +13,12 @@
 
 ## Descripción y efecto
 
-Valida que el paciente cuente con cobertura activa mediante NSS o CURP antes de autorizar el surtido.
+El Auxiliar de Farmacia en ventanilla (o el sistema vía integración) valida que el paciente cuente con cobertura activa mediante el número de cédula proporcionado por Trabajo Social (y NSS/CURP) antes de autorizar el surtido.
 
 ## Criterios de aceptación
 
-- [ ] Consulta el NSS o la CURP contra el servicio de vigencia de derechos.
-- [ ] Si el paciente no tiene vigencia, se bloquea el surtido y se muestra el motivo.
+- [ ] Consulta el número de cédula proporcionado por Trabajo Social (y NSS o CURP) contra el servicio de vigencia de derechos.
+- [ ] Si el paciente no tiene vigencia activa o cédula válida, se bloquea el surtido y se muestra el motivo.
 - [ ] Cada consulta queda registrada en la bitácora con usuario, fecha y resultado.
 
 ## Flujo principal
