@@ -7,7 +7,7 @@
 | **Tipo de operación** | Lectura / Validación (Externa) |
 | **Módulos involucrados** | Trabajo Social, Consulta Externa |
 | **Grupo funcional** | Derechohabiencia y receta |
-| **Microservicio** | `Farmacia.Dispensacion.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
 | **Rama de trabajo** | `feature/bolstalex` |
 | **Responsable** | @BolstAlex |
 

@@ -1,0 +1,195 @@
+# Arquitectura del Servicio de Farmacias
+
+Este documento explica cómo está construido el módulo de Farmacias (`FAR`) de Hospitalin TAI, por qué se tomaron
+esas decisiones y qué datos sirve y recibe el módulo. Las reglas entre módulos (formato JSON, tokens, puertos y
+endpoints) vienen del contrato del hospital (`CONTRATO-HOSPITAL.md`), que comparten todos los equipos.
+
+## 1. Vista general
+
+```
+  Navegador
+     │  HTML (Razor Pages)
+     ▼
+┌──────────────────────┐   HTTP + JWT    ┌───────────────────────────────┐   EF Core   ┌──────────────────────┐
+│ Farmacia.Web  :5209  │ ──────────────► │ Farmacia.Dispensacion.Api     │ ──────────► │ PostgreSQL           │
+│ (servidor)           │                 │ :5109                         │             │ hospital_farmacia    │
+└──────────────────────┘                 │                               │ ──────────► │ hospital_farmacia_   │
+                                         │                               │  (lectura)  │ lectura (réplica)    │
+   Otros módulos (CE, URG, HOS, QX,      │                               │             └──────────────────────┘
+   IMG, BS, TS, ALM, EXP) ─────────────► │  FAR-1 … FAR-12               │
+                                         │                               │ ──────────► Trabajo Social, Expediente,
+                                         └───────────────────────────────┘             Almacén, Seguridad
+```
+
+- **Una API** (`Farmacia.Dispensacion.Api`, puerto 5109) atiende tanto a otros módulos del hospital como a nuestra interfaz web.
+- **Una interfaz web** (`Farmacia.Web`, puerto 5209) para el personal de Farmacia. El navegador solo habla con la Web,
+  y es el servidor de la Web el que llama a la API. El contrato lo pide así para evitar problemas de CORS: las vistas
+  de un módulo solo llaman a la API de su propio módulo.
+- **Una base PostgreSQL** (`hospital_farmacia`) con una réplica de lectura (`hospital_farmacia_lectura`).
+
+## 2. Por qué una sola API y no cuatro microservicios
+
+La propuesta técnica inicial separaba el módulo en cuatro microservicios: Catálogo e Inventario, Dispensación,
+Validación Clínica y Medicamentos Controlados. Al implementar se decidió mantener **una sola API con cuatro dominios**:
+
+1. **El contrato asigna un solo puerto (5109) y una sola base (`hospital_farmacia`) por módulo.** Cuatro servicios
+   necesitarían puertos que los demás módulos no conocen, o un gateway adicional.
+2. **Los otros módulos ven a Farmacia como una sola pieza.** Los endpoints `FAR-1` a `FAR-12` mezclan dominios
+   (por ejemplo, una receta pasa por dispensación, validación clínica e inventario en la misma petición), así que
+   separarlos obligaría a hacer llamadas entre servicios dentro de una misma transacción.
+3. **Los dominios siguen separados dentro de la API**: cada uno tiene su esquema en la base y sus carpetas de
+   features, así que se podría dividir más adelante sin rediseñar.
+
+| Dominio | Esquema | Carpetas de `Application/Features` |
+|---------|---------|------------------------------------|
+| Dispensación | `dispensacion` | `Recetas`, `Resurtibles`, `Vales`, `Urgencias`, `Despachos`, `Devoluciones`, `Derechos` |
+| Validación clínica | `validacion_clinica` | `ValidacionClinica`, `ReaccionesAdversas` |
+| Medicamentos controlados | `controlados` | `LibroControl`, `CondicionesAmbientales` (custodias) |
+| Catálogo e inventario | `inventario` | `Medicamentos`, `Existencias`, `Lotes`, `CadenaFrio`, `Caducidades`, `BajasTecnicas`, `RecepcionLotes`, `Requerimientos` |
+
+## 3. Capas de la solución
+
+```
+src/
+├── Farmacia.Dispensacion.Domain          Entidades, enums y excepciones de negocio. No depende de nada.
+├── Farmacia.Dispensacion.Application     Casos de uso: commands, queries, validadores y handlers (MediatR).
+├── Farmacia.Dispensacion.Infrastructure  EF Core (contextos, configuraciones), clientes HTTP de otros módulos, JWT.
+├── Farmacia.Dispensacion.Api             Controladores REST, manejo de errores, workers en segundo plano.
+└── Farmacia.Web                          Interfaz web (Razor Pages) que consume la API.
+tests/
+├── Farmacia.Dispensacion.UnitTests       Pruebas de la API (handlers y endpoints completos).
+└── Farmacia.Web.Tests                    Pruebas de la interfaz web.
+```
+
+Las dependencias van hacia adentro: `Api → Infrastructure → Application → Domain`. Así la lógica de negocio
+(Application y Domain) no conoce ni la base de datos ni HTTP, y se puede probar sola.
+
+### CQRS con MediatR
+
+Cada operación es un **command** (escribe) o una **query** (lee):
+
+- Los commands usan `IWriteDbContext`, que apunta a la base principal.
+- Las queries usan `IReadDbContext`, que apunta a la réplica de lectura y no rastrea cambios.
+
+Esto permite repartir la carga: las consultas masivas (catálogo, existencias o el semáforo de caducidades) no
+compiten con las transacciones de dispensación o de controlados.
+
+Cada petición pasa por dos *pipeline behaviors* antes de llegar a su handler:
+
+1. `ValidationBehavior`: corre los validadores de FluentValidation y responde `400 DATOS_INVALIDOS` si algo falla.
+2. `LoggingBehavior`: registra qué command o query se ejecutó y cuánto tardó.
+
+## 4. Base de datos
+
+La estructura está en [`Hospitalin.sql`](../Hospitalin.sql): 4 esquemas y 31 tablas. El modelo de EF Core
+(`Infrastructure/Persistence/Configurations`) mapea 26 de esas tablas con los mismos nombres de tabla y de columna.
+
+| Esquema | Tablas |
+|---------|--------|
+| `dispensacion` | `recetas`, `detalles_receta`, `dispensaciones`, `detalles_dispensacion`, `vales`, `canjes_vales`, `despachos`, `detalles_despacho`, `devoluciones`, `detalles_devolucion`, `solicitudes_urgentes`, `validaciones_derecho` |
+| `inventario` | `medicamentos`, `almacenes`, `lotes`, `existencias`, `movimientos_inventario`, `condiciones_almacenamiento`, `bitacora_intermodular`, `solicitudes_resurtido`* |
+| `validacion_clinica` | `reglas_interacciones`, `reglas_dosis_maximas`, `alertas_lasa`, `evaluaciones_clinicas`, `reacciones_adversas`, `alternativas_terapeuticas`* |
+| `controlados` | `libro_control`, `custodias`, `movimientos_controlados`*, `auditorias_controlados`*, `detalles_auditoria`* |
+
+\* Tablas que ya existen en la base pero todavía no usa el código. Son de casos de uso pendientes
+(resurtido, alternativa terapéutica y auditoría de controlados).
+
+**Pruebas y base en memoria.** Las pruebas usan EF Core InMemory con **el mismo modelo** (las mismas entidades y
+configuraciones) que la API usa contra PostgreSQL. Así, lo que se prueba en memoria es una réplica del esquema real.
+Cada prueba crea su propia base en memoria para que no se mezclen datos. La base en memoria no valida llaves
+foráneas ni restricciones de SQL, por lo que la API también se probó contra PostgreSQL cargado con `Hospitalin.sql`.
+
+## 5. Datos que sirve Farmacia
+
+Todos usan el formato del contrato: `{ "data": { "type", "attributes" } }` y, en caso de error, una lista
+`errors` con `code` y `detail` en español.
+
+| Endpoint | Qué da | Lo usan |
+|----------|--------|---------|
+| `FAR-1` `GET /api/medicamentos` | Catálogo institucional de medicamentos (clave, genérico, presentación, vías, fracción controlada, red fría, alto riesgo) | CE, URG, HOS, QX, IMG, TS, ALM |
+| `FAR-2` `GET /api/existencias` | Existencias disponibles por lote y alternativas equivalentes | CE, URG, HOS, QX, TS |
+| `FAR-3` `POST /api/recetas` | Recibe la receta y responde el resultado de la validación y del surtido | CE, URG, HOS |
+| `FAR-4` `GET /api/recetas/{folioReceta}` | Estado de la receta, vales y entregas resurtibles | CE, URG, HOS |
+| `FAR-5` `POST /api/solicitudes-urgentes` | Suministro urgente a carro de paro | URG, HOS, QX |
+| `FAR-6` `POST /api/despachos-hospitalarios` | Dosis unitaria y kits quirúrgicos | HOS, QX |
+| `FAR-7` `GET /api/despachos-hospitalarios/{folioDespacho}` | Estado del despacho hospitalario | HOS, QX, URG |
+| `FAR-8` `POST /api/despachos-especializados` | Medios de contraste y hemoderivados | IMG, BS |
+| `FAR-9` `GET /api/despachos-especializados/{folioDespacho}` | Estado del despacho especializado | IMG, BS |
+| `FAR-10` `POST /api/devoluciones` | Devolución y conciliación de medicación no administrada | HOS, QX, URG |
+| `FAR-11` `POST /api/reacciones-adversas` | Registro de sospecha de reacción adversa (SRAM) | CE, URG, HOS, QX, IMG |
+| `FAR-12` `GET /api/reacciones-adversas/{folioSram}` | Resultado de la evaluación de la SRAM | CE, URG, HOS, QX, IMG, EXP |
+
+Además, la API tiene endpoints internos que solo usa nuestra interfaz web: validación clínica, libro de
+narcóticos, cadena de frío, condiciones ambientales, caducidades, bajas técnicas, recepción de lotes y
+requerimientos. Se pueden consultar en Swagger (`/swagger`) en modo Development.
+
+## 6. Datos que recibe Farmacia
+
+| De | Qué recibe | Para qué |
+|----|------------|----------|
+| Módulos clínicos (CE, URG, HOS, QX, IMG, BS) | Recetas, solicitudes urgentes, despachos, devoluciones y SRAM (a través de `FAR-3`, `FAR-5`, `FAR-6`, `FAR-8`, `FAR-10` y `FAR-11`) | Dispensar, validar y registrar |
+| Trabajo Social (`TS`) | Vigencia de derechos del paciente y datos del personal (cédula del médico) | Validar al paciente y al prescriptor |
+| Expediente Clínico (`EXP`) | Edad, peso y laboratorios renales y hepáticos del paciente | Ajuste posológico y grupo etario de la dosis máxima |
+| Almacén General (`ALM`) | Seguimiento de solicitudes de insumos, comprobantes de salida y lotes remitidos | Pedir resurtido y recibir lotes |
+| Seguridad Informática (`SEG`) | Tokens JWT (llave común) y, cuando exista, el registro de auditoría `SEG-1` | Autenticación y pista de auditoría |
+
+**Integraciones.** Cada llamada a otro módulo está detrás de una interfaz (`IExternalClients`) con dos versiones:
+una **simulada**, que responde los ejemplos del contrato, y una **HTTP**, que hace la llamada real. Cuál se usa
+se decide en la configuración (`Modulos:<Modulo>:Modo`), así que si otro módulo cambia o no está disponible solo
+se toca su cliente. Lo que Farmacia debe avisar a otros módulos (por ejemplo, eventos de SRAM o de lotes) queda
+en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse de recibo.
+
+## 7. Seguridad
+
+- Autenticación con **JWT** firmado con la llave común del hospital (`Jwt:Llave`). Mientras Seguridad no tenga su
+  API, Farmacia emite sus propios tokens en `POST /api/auth/token`, como permite el contrato.
+- Autorización por **rol** en cada controlador:
+
+| Rol | Qué puede hacer |
+|-----|-----------------|
+| `FAR_AUXILIAR` | Ventanilla, recepción de lotes, lecturas de frío y de condiciones ambientales, requerimientos |
+| `FAR_FARMACEUTICO` | Validación clínica, ajuste posológico, evaluación de SRAM |
+| `FAR_RESPONSABLE_SANITARIO` | Libro de narcóticos y custodias |
+| `FAR_SUPERVISOR` | Bloqueo de lotes, bajas técnicas y gestión de requerimientos |
+| `SERVICIO` | Llamadas de otros módulos a los endpoints `FAR-*` |
+
+- La API no redirige a https (regla del contrato para que los módulos se puedan llamar entre sí en la red local).
+
+## 8. Logs y auditoría
+
+- **Logs de ejecución:** `LoggingBehavior` registra cada command y query con su duración. `GlobalExceptionHandler`
+  registra los errores no controlados y responde con el formato `errors` del contrato. Los workers
+  (`SemaforoCaducidadesWorker` y `RequerimientosWorker`) registran cada corrida. Todo se escribe con `ILogger` en la
+  consola, que es lo que recoge el servidor o el contenedor.
+- **Pista de auditoría:** los movimientos sensibles (asientos del libro de narcóticos, SRAM, bloqueos de lotes,
+  recepciones y lecturas fuera de rango) dejan
+  un evento en `inventario.bitacora_intermodular`, listo para enviarse a Seguridad Informática cuando publique `SEG-1`.
+
+## 9. Configuración (`appsettings`)
+
+.NET combina la configuración en este orden; cada fuente sobrescribe a la anterior:
+
+1. `appsettings.json`: valores por defecto.
+2. `appsettings.{Ambiente}.json` (`Development`, `Production`): valores de cada ambiente.
+3. Variables de entorno, con `__` en lugar de `:`. Por ejemplo, `ConnectionStrings__WriteDatabase` o `Jwt__Llave`.
+
+| Clave | Para qué |
+|-------|----------|
+| `UseInMemoryDatabase` | `true` usa la base en memoria (pruebas y demostración) |
+| `SembrarDatosDemo` | Carga el catálogo de demostración al arrancar |
+| `ConnectionStrings:WriteDatabase` / `ReadDatabase` | Base principal y réplica de lectura |
+| `Jwt:Emisor`, `Jwt:Audiencia`, `Jwt:Llave` | Validación de tokens |
+| `Modulos:<Modulo>:UrlBase` y `Modo` | URL de cada módulo y si se usa el cliente `Simulado` o `Http` |
+
+Los secretos (contraseñas de base de datos y la llave JWT) no se suben al repositorio: en el servidor se ponen
+como variables de entorno.
+
+## 10. Integración continua y artefactos
+
+- `actions.yml`: en cada push y pull request restaura, compila y corre las pruebas. Es obligatorio que pase para
+  poder fusionar en `develop`, `staging` y `main`.
+- `actionsvariables.yml`: en cada push a `develop`, `staging` o `main` publica la API y la Web, genera su
+  `appsettings.Production.json` con las variables del repositorio y sube el artefacto `farmacia-<rama>-<commit>`,
+  que es el que se lleva al servidor para el despliegue.
+- `validar-flujo-ramas.yml` y `seguimiento-cdu.yml`: aplican el flujo de ramas y mueven el estado de los issues
+  (ver [flujo de ramas](flujo-de-ramas.md)).

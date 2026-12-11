@@ -7,7 +7,7 @@
 | **Tipo de operación** | Escritura (Batch 24h / Transaccional) |
 | **Módulos involucrados** | Piso Hospitalario, Quirófano |
 | **Grupo funcional** | Distribución hospitalaria |
-| **Microservicio** | `Farmacia.Dispensacion.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
 | **Rama de trabajo** | `feature/bolstalex` |
 | **Responsable** | @BolstAlex |
 
