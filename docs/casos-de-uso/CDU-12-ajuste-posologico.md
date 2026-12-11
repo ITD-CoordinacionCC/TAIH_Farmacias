@@ -1,13 +1,13 @@
-# CDU-13 · Ajuste Posológico por Falla Renal/Hepática
+# CDU-12 · Ajuste Posológico por Falla Renal/Hepática
 
 | Campo | Valor |
 |-------|-------|
-| **ID** | CDU-13 |
+| **ID** | CDU-12 |
 | **Actor principal** | Farmacéutico Clínico |
 | **Tipo de operación** | Lectura / Alerta |
 | **Módulos involucrados** | Expediente Clínico |
 | **Grupo funcional** | Seguridad farmacoterapéutica |
-| **Microservicio** | `Farmacia.ValidacionClinica.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: validación clínica) |
 | **Rama de trabajo** | `feature/22041153ems` |
 | **Responsable** | @22041153ems |
 

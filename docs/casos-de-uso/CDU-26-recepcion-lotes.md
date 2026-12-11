@@ -7,7 +7,7 @@
 | **Tipo de operación** | Escritura (Ingreso) |
 | **Módulos involucrados** | Almacén General |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
@@ -42,5 +42,3 @@ Verifica físicamente contra la remisión de Almacén: número de lote, caducida
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-26-recepcion-tecnica-lotes.md`

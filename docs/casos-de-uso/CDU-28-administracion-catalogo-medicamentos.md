@@ -7,9 +7,9 @@
 | **Tipo de operación** | Escritura / Evento |
 | **Módulos involucrados** | Consulta Externa, Urgencias, Piso, Quirófano, Imagenología |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
-| **Rama de trabajo** | `feature/bolstalex` |
-| **Responsable** | @BolstAlex |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
+| **Rama de trabajo** | `feature/angelornelas16` |
+| **Responsable** | @AngelOrnelas16 |
 
 ## Descripción y efecto
 
@@ -34,5 +34,3 @@ Gestiona altas y actualizaciones de claves del Cuadro Básico (12 a 14 dígitos)
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-28-administracion-catalogo-medicamentos.md`

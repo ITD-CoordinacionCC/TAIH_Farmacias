@@ -7,9 +7,9 @@
 | **Tipo de operación** | Lectura / Coordinación |
 | **Módulos involucrados** | Almacén General, Consulta Externa, Urgencias, Piso Hospitalario |
 | **Grupo funcional** | Seguridad clínica y farmacovigilancia |
-| **Microservicio** | `Farmacia.ValidacionClinica.Api` |
-| **Rama de trabajo** | `feature/bolstalex` |
-| **Responsable** | @BolstAlex |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: validación clínica) |
+| **Rama de trabajo** | `feature/angelornelas16` |
+| **Responsable** | @AngelOrnelas16 |
 
 ## Descripción y efecto
 
@@ -34,5 +34,3 @@ Cuando Almacén General notifica desabasto temporal del insumo, el sistema sugie
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-25-gestion-alternativa-terapeutica.md`
