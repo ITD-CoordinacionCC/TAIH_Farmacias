@@ -17,6 +17,7 @@ public static class DependencyInjection
     {
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<ModulosOptions>(configuration.GetSection(ModulosOptions.SectionName));
+        services.Configure<CuentaServicioOptions>(configuration.GetSection(CuentaServicioOptions.SectionName));
 
         var useInMemory = !string.IsNullOrWhiteSpace(inMemoryDbNameOverride)
                           || configuration.GetValue<bool>("UseInMemoryDatabase");
@@ -51,6 +52,12 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, JwtTokenService>();
 
         var timeoutSeconds = Math.Clamp(configuration.GetValue<int?>("SegundosEspera") ?? 5, 1, 30);
+
+        services.AddHttpClient(ProveedorTokenSeguridad.ClienteHttp, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+        });
+        services.AddSingleton<ProveedorTokenSeguridad>();
 
         services.AddHttpClient<ITrabajoSocialClient, TrabajoSocialClient>(client =>
         {

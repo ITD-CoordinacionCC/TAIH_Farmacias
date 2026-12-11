@@ -147,8 +147,14 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 
 ## 7. Seguridad
 
-- Autenticación con **JWT** firmado con la llave común del hospital (`Jwt:Llave`). Mientras Seguridad no tenga su
-  API, Farmacia emite sus propios tokens en `POST /api/auth/token`, como permite el contrato.
+- Autenticación con **JWT** firmado con la llave común del hospital (`Jwt:Llave`, HS256). Farmacia emite sus
+  propios tokens en `POST /api/auth/token`, como permite el contrato.
+- Con `Modulos:Seguridad:Modo=Http` la API acepta además los tokens **RS256** de Seguridad Informática y los valida
+  con las llaves públicas de `Modulos:Seguridad:UrlBase`. Fuera de `Development` esa URL debe ser `https`.
+- Seguridad dio de alta `FAR_AUXILIAR_FARMACIA` y `FAR_SUPERVISOR_FARMACIA`: valen igual que `FAR_AUXILIAR` y
+  `FAR_SUPERVISOR`.
+- Para llamar a Almacén y Expediente, si además hay `CuentaServicio:ClientSecret`, Farmacia pide su token de
+  servicio a Seguridad (`POST /connect/token`). Si no, firma el suyo con la llave común.
 - Autorización por **rol** en cada controlador:
 
 | Rol | Qué puede hacer |
@@ -186,6 +192,8 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 | `ConnectionStrings:WriteDatabase` / `ReadDatabase` | Base principal y réplica de lectura |
 | `Jwt:Emisor`, `Jwt:Audiencia`, `Jwt:Llave` | Validación de tokens |
 | `Modulos:<Modulo>:UrlBase` y `Modo` | URL de cada módulo y si se usa el cliente `Simulado` o `Http` |
+| `CuentaServicio:ClientId` y `ClientSecret` | Credenciales que entrega Seguridad para el token de servicio |
+| `Modulos:Almacen:ModuloOrigen` | Código de origen que se manda a Almacén (por defecto `FAR`) |
 
 Los secretos (contraseñas de base de datos y la llave JWT) no se suben al repositorio: en el servidor se ponen
 como variables de entorno.

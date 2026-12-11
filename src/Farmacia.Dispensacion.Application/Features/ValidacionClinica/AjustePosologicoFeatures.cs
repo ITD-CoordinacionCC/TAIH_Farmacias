@@ -100,16 +100,19 @@ public sealed class EvaluarAjustePosologicoHandler : IRequestHandler<EvaluarAjus
         }
 
         var ahora = DateTimeOffset.UtcNow;
-        if (labs is null)
-        {
-            return new AjustePosologicoResponse(
-                null, folioReceta, EstadoAjustePosologico.SinDatos, origen, FuncionOrganica.SinDatos, FuncionOrganica.SinDatos,
-                null, [], null, null, null, ContratoNormalizer.FormatearFechaHora(ahora));
-        }
-
-        var clinicos = new LaboratoriosClinicos(labs.Tfg, labs.CreatininaSerica, labs.Alt, labs.Ast, labs.BilirrubinaTotal, labs.ChildPugh);
+        var clinicos = new LaboratoriosClinicos(
+            labs?.Tfg, labs?.CreatininaSerica, labs?.Alt, labs?.Ast, labs?.BilirrubinaTotal, labs?.ChildPugh);
         var renal = AjustePosologicoHelper.ClasificarRenal(clinicos);
         var hepatica = AjustePosologicoHelper.ClasificarHepatica(clinicos);
+
+        // Sin ningún valor con qué clasificar no se puede afirmar que la dosis esté bien: Expediente puede
+        // responder con los datos del paciente pero sin laboratorios.
+        if (renal == FuncionOrganica.SinDatos && hepatica == FuncionOrganica.SinDatos)
+        {
+            return new AjustePosologicoResponse(
+                null, folioReceta, EstadoAjustePosologico.SinDatos, origen, renal, hepatica,
+                null, [], null, null, null, ContratoNormalizer.FormatearFechaHora(ahora));
+        }
 
         // 2. Sugerencias para los medicamentos de la receta.
         var medIds = receta.Detalles.Select(d => d.MedicamentoId).Distinct().ToList();

@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Domain.Enums;
+using Farmacia.Dispensacion.Infrastructure.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -24,13 +25,16 @@ public sealed class AlmacenClient : IAlmacenClient
     private readonly ModuloEndpointOptions _almacen;
     private readonly ITokenService _tokenService;
     private readonly ILogger<AlmacenClient> _logger;
+    private readonly ProveedorTokenSeguridad? _seguridad;
 
     public AlmacenClient(
         HttpClient httpClient,
         IOptions<ModulosOptions> modulos,
         ITokenService tokenService,
-        ILogger<AlmacenClient> logger)
+        ILogger<AlmacenClient> logger,
+        ProveedorTokenSeguridad? seguridad = null)
     {
+        _seguridad = seguridad;
         _httpClient = httpClient;
         _almacen = modulos.Value.Almacen;
         _tokenService = tokenService;
@@ -63,7 +67,7 @@ public sealed class AlmacenClient : IAlmacenClient
             // Mismo borrador para el mismo folio y clave: Almacén responde 200 con el folio previo si se reintenta.
             borradorId = GenerarBorradorId(folioReferencia, claveMedicamento),
             areaSolicitanteId = Guid.Parse(AreaId),
-            moduloOrigen = "FAR",
+            moduloOrigen = string.IsNullOrWhiteSpace(_almacen.ModuloOrigen) ? "FAR" : _almacen.ModuloOrigen.Trim(),
             prioridad = prioridad is PrioridadUrgente.Stat or "URGENTE" ? "URGENTE" : "NORMAL",
             partidas = new[] { new { clave = claveMedicamento, cantidad = (decimal)cantidadSolicitada } }
         };
@@ -231,7 +235,8 @@ public sealed class AlmacenClient : IAlmacenClient
                     req.Content = JsonContent.Create(cuerpo);
                 }
 
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", GenerarTokenServicio());
+                var delHospital = _seguridad is null ? null : await _seguridad.ObtenerAsync(intento > 1, cancellationToken);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", delHospital ?? GenerarTokenServicio());
 
                 using var resp = await _httpClient.SendAsync(req, cancellationToken);
                 if (resp.StatusCode == HttpStatusCode.Unauthorized && intento == 1)
