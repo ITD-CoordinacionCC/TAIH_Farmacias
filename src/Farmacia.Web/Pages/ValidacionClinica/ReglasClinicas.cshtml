@@ -1,0 +1,133 @@
+@page
+@model Farmacia.Web.Pages.ValidacionClinica.ReglasClinicasModel
+@using Farmacia.Web.Pages.ValidacionClinica
+@{
+    ViewData["Title"] = "Reglas clínicas";
+    var pestanas = new[] { (ReglasClinicasModel.Interacciones, "Interacciones"), (ReglasClinicasModel.Dosis, "Dosis máximas"), (ReglasClinicasModel.Lasa, "Alertas LASA") };
+}
+
+<partial name="_Encabezado" model='("Reglas clínicas", "CDU-30", "Catálogo que usa el motor de validación de recetas: interacciones con su severidad, dosis máximas por grupo etario y medicamentos parecidos (LASA).")' />
+<partial name="_Mensajes" model="Model" />
+
+<ul class="nav nav-tabs mb-3">
+    @foreach (var (tipo, titulo) in pestanas)
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Tipo == tipo ? "active" : "")" asp-route-tipo="@tipo">@titulo</a></li>
+    }
+</ul>
+
+<div class="row g-4">
+    <div class="@(Model.PuedeConfigurar ? "col-xl-8" : "col-12")">
+        <div class="tarjeta">
+            <div class="table-responsive">
+                @if (Model.Tipo == ReglasClinicasModel.Interacciones)
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Medicamentos</th><th>Severidad</th><th>Descripción</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model.ReglasInteraccion)
+                            {
+                                <tr>
+                                    <td>@r.NombreMedicamentoA<br />@r.NombreMedicamentoB</td>
+                                    <td><span class="badge @Formato.ClaseEtiqueta(r.Severidad)">@Formato.Texto(r.Severidad)</span></td>
+                                    <td class="small">@r.Descripcion @if (r.Recomendacion is not null) { <div class="text-body-secondary">@r.Recomendacion</div> }</td>
+                                    <td>@if (Model.PuedeConfigurar && r.Id > 0) { <a asp-route-tipo="@Model.Tipo" asp-route-editar="@r.Id" class="btn btn-sm btn-outline-primary">Editar</a> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else if (Model.Tipo == ReglasClinicasModel.Dosis)
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Medicamento</th><th>Grupo etario</th><th class="text-end">Dosis máxima</th><th>Periodo</th><th>Estado</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in Model.ReglasDosis)
+                            {
+                                <tr>
+                                    <td>@Model.Nombre(d.ClaveMedicamento)<div class="small text-body-secondary">@d.ClaveMedicamento</div></td>
+                                    <td>@Formato.Texto(d.GrupoEtario)</td>
+                                    <td class="text-end">@Formato.Numero(d.DosisMaxima) @d.UnidadMedida</td>
+                                    <td>@(d.PeriodoReferencia == "DOSIS" ? "Por toma" : "Por día")</td>
+                                    <td><span class="badge @(d.Activa ? "text-bg-success" : "text-bg-secondary")">@(d.Activa ? "Activa" : "Inactiva")</span></td>
+                                    <td>@if (Model.PuedeConfigurar) { <a asp-route-tipo="@Model.Tipo" asp-route-editar="@d.Id" class="btn btn-sm btn-outline-primary">Editar</a> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Medicamentos</th><th>Similitud</th><th>Descripción y medida</th><th>Estado</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.AlertasLasa)
+                            {
+                                <tr>
+                                    <td>@Model.Nombre(l.ClaveA)<br />@Model.Nombre(l.ClaveB)</td>
+                                    <td>@Formato.Texto(l.TipoSimilitud)</td>
+                                    <td class="small">@l.Descripcion @if (l.MedidaPrevencion is not null) { <div class="text-body-secondary">@l.MedidaPrevencion</div> }</td>
+                                    <td><span class="badge @(l.Activa ? "text-bg-success" : "text-bg-secondary")">@(l.Activa ? "Activa" : "Inactiva")</span></td>
+                                    <td>@if (Model.PuedeConfigurar) { <a asp-route-tipo="@Model.Tipo" asp-route-editar="@l.Id" class="btn btn-sm btn-outline-primary">Editar</a> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.PuedeConfigurar)
+    {
+        <div class="col-xl-4">
+            @if (Model.Tipo == ReglasClinicasModel.Interacciones)
+            {
+                <form method="post" asp-page-handler="Interaccion" asp-route-tipo="@Model.Tipo" class="tarjeta">
+                    <h2>@(Model.Interaccion.Id is null ? "Nueva interacción" : "Editar interacción")</h2>
+                    <input type="hidden" asp-for="Interaccion.Id" />
+                    <div class="mb-2"><label asp-for="Interaccion.ClaveA" class="form-label"></label><select asp-for="Interaccion.ClaveA" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-2"><label asp-for="Interaccion.ClaveB" class="form-label"></label><select asp-for="Interaccion.ClaveB" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-2"><label asp-for="Interaccion.Severidad" class="form-label"></label><select asp-for="Interaccion.Severidad" asp-items="ReglasClinicasModel.Severidades" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-2"><label asp-for="Interaccion.Descripcion" class="form-label"></label><textarea asp-for="Interaccion.Descripcion" class="form-control" rows="2"></textarea></div>
+                    <div class="mb-2"><label asp-for="Interaccion.Recomendacion" class="form-label"></label><textarea asp-for="Interaccion.Recomendacion" class="form-control" rows="2"></textarea></div>
+                    <div class="form-check mb-3"><input asp-for="Interaccion.Activa" class="form-check-input" /><label asp-for="Interaccion.Activa" class="form-check-label"></label></div>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </form>
+            }
+            else if (Model.Tipo == ReglasClinicasModel.Dosis)
+            {
+                <form method="post" asp-page-handler="Dosis" asp-route-tipo="@Model.Tipo" class="tarjeta">
+                    <h2>@(Model.ReglaDosis.Id is null ? "Nueva dosis máxima" : "Editar dosis máxima")</h2>
+                    <input type="hidden" asp-for="ReglaDosis.Id" />
+                    <div class="mb-2"><label asp-for="ReglaDosis.ClaveMedicamento" class="form-label"></label><select asp-for="ReglaDosis.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><label asp-for="ReglaDosis.GrupoEtario" class="form-label"></label><select asp-for="ReglaDosis.GrupoEtario" asp-items="ReglasClinicasModel.GruposEtarios" class="form-select"></select></div>
+                        <div class="col-6"><label asp-for="ReglaDosis.PeriodoReferencia" class="form-label"></label><select asp-for="ReglaDosis.PeriodoReferencia" asp-items="ReglasClinicasModel.Periodos" class="form-select"></select></div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7"><label asp-for="ReglaDosis.DosisMaxima" class="form-label"></label><input asp-for="ReglaDosis.DosisMaxima" class="form-control" step="any" /></div>
+                        <div class="col-5"><label asp-for="ReglaDosis.UnidadMedida" class="form-label"></label><input asp-for="ReglaDosis.UnidadMedida" class="form-control" /></div>
+                    </div>
+                    <div class="mb-2"><label asp-for="ReglaDosis.Observaciones" class="form-label"></label><input asp-for="ReglaDosis.Observaciones" class="form-control" /></div>
+                    <div class="form-check mb-3"><input asp-for="ReglaDosis.Activa" class="form-check-input" /><label asp-for="ReglaDosis.Activa" class="form-check-label"></label></div>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Lasa" asp-route-tipo="@Model.Tipo" class="tarjeta">
+                    <h2>@(Model.AlertaLasa.Id is null ? "Nueva alerta LASA" : "Editar alerta LASA")</h2>
+                    <input type="hidden" asp-for="AlertaLasa.Id" />
+                    <div class="mb-2"><label asp-for="AlertaLasa.ClaveA" class="form-label"></label><select asp-for="AlertaLasa.ClaveA" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-2"><label asp-for="AlertaLasa.ClaveB" class="form-label"></label><select asp-for="AlertaLasa.ClaveB" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-2"><label asp-for="AlertaLasa.TipoSimilitud" class="form-label"></label><select asp-for="AlertaLasa.TipoSimilitud" asp-items="ReglasClinicasModel.TiposSimilitud" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-2"><label asp-for="AlertaLasa.Descripcion" class="form-label"></label><textarea asp-for="AlertaLasa.Descripcion" class="form-control" rows="2"></textarea></div>
+                    <div class="mb-2"><label asp-for="AlertaLasa.MedidaPrevencion" class="form-label"></label><textarea asp-for="AlertaLasa.MedidaPrevencion" class="form-control" rows="2"></textarea></div>
+                    <div class="form-check mb-3"><input asp-for="AlertaLasa.Activa" class="form-check-input" /><label asp-for="AlertaLasa.Activa" class="form-check-label"></label></div>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </form>
+            }
+        </div>
+    }
+</div>

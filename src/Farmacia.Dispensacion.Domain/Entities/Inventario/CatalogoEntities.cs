@@ -96,3 +96,33 @@ public sealed class MovimientoInventario
     public Lote? Lote { get; set; }
     public Almacen? Almacen { get; set; }
 }
+
+/// <summary>Encabezado de una auditoría física cíclica (CDU-29).</summary>
+public sealed class AuditoriaInventario
+{
+    public long AuditoriaId { get; set; }
+    public string Folio { get; set; } = string.Empty;
+    public long AlmacenId { get; set; }
+    public string? UbicacionFisica { get; set; }
+    public string Estado { get; set; } = "ABIERTA";
+    public string? CreadoPor { get; set; }
+    public DateTimeOffset FechaInicio { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? FechaCierre { get; set; }
+    public ICollection<DetalleAuditoriaInventario> Detalles { get; set; } = [];
+}
+
+/// <summary>Renglón ciego de auditoría. La cantidad teórica nunca se expone antes del conteo.</summary>
+public sealed class DetalleAuditoriaInventario
+{
+    public long DetalleAuditoriaId { get; set; }
+    public long AuditoriaId { get; set; }
+    public long ExistenciaId { get; set; }
+    public long LoteId { get; set; }
+    public int CantidadTeorica { get; set; }
+    public int? CantidadFisica { get; set; }
+    public int? Diferencia { get; set; }
+    public string? Justificacion { get; set; }
+    public AuditoriaInventario? Auditoria { get; set; }
+    public Lote? Lote { get; set; }
+    public Existencia? Existencia { get; set; }
+}

@@ -1,0 +1,93 @@
+@page
+@model Farmacia.Web.Pages.Abasto.BitacoraEnviosModel
+@using Farmacia.Web.Pages.Abasto
+@{
+    ViewData["Title"] = "Bitácora de envíos";
+}
+
+<partial name="_Encabezado" model='("Bitácora de envíos (qué enviar)", "CDU-22", "Entregas que Farmacia debe hacer a otros módulos (carros rojos, kits, despachos y devoluciones) con su paso a tránsito y su acuse de recibo.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form method="get" class="tarjeta">
+            <div class="input-group">
+                <select asp-for="Estado" asp-items="Model.Estados" class="form-select" aria-label="Estado"><option value="">Todos los estados</option></select>
+                <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+            </div>
+        </form>
+
+        <div class="tarjeta">
+            @if (Model.Envios.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay envíos con este filtro.</p>
+            }
+            else
+            {
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Folio</th><th>Destino</th><th>Tipo</th><th>Estado</th><th>Acuse</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.Envios)
+                        {
+                            <tr class="@(e.Folio == Model.Folio ? "table-active" : "")">
+                                <td><a asp-route-estado="@Model.Estado" asp-route-folio="@e.Folio">@e.Folio</a></td>
+                                <td>@e.ModuloDestino</td>
+                                <td>@Formato.Texto(e.TipoEnvio)</td>
+                                <td><span class="badge @Formato.ClaseEtiqueta(e.Estado)">@Formato.Texto(e.Estado)</span></td>
+                                <td class="small">@(e.Acuse ? $"{e.AcusePor} · {Formato.Fecha(e.FechaAcuse)}" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        @if (Model.Detalle is { } d)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="mb-1">@d.Folio</h2>
+                        <div class="small text-body-secondary">@Formato.Texto(d.TipoEnvio) → @d.ModuloDestino</div>
+                    </div>
+                    <span class="badge @Formato.ClaseEtiqueta(d.Estado) fs-6">@Formato.Texto(d.Estado)</span>
+                </div>
+
+                <ol class="list-unstyled mb-0">
+                    @foreach (var h in d.Historial ?? [])
+                    {
+                        <li class="border-start border-2 ps-3 pb-2">
+                            <span class="fw-semibold small">@Formato.Texto(h.Tipo)</span>
+                            <span class="small text-body-secondary ms-1">@Formato.Fecha(h.Fecha) · @h.Usuario</span>
+                            @if (!string.IsNullOrWhiteSpace(h.Observaciones))
+                            {
+                                <div class="small">@h.Observaciones</div>
+                            }
+                        </li>
+                    }
+                </ol>
+
+                @if (d.Estado != BitacoraEnviosModel.Entregado)
+                {
+                    <form method="post" asp-route-estado="@Model.Estado" asp-route-folio="@d.Folio" class="border-top pt-3 mt-2">
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label asp-for="Movimiento.Usuario" class="form-label small"></label><input asp-for="Movimiento.Usuario" class="form-control form-control-sm" placeholder="@User.Identity?.Name" /></div>
+                            <div class="col-6"><label asp-for="Movimiento.Observaciones" class="form-label small"></label><input asp-for="Movimiento.Observaciones" class="form-control form-control-sm" /></div>
+                        </div>
+                        @if (d.Estado == BitacoraEnviosModel.Pendiente)
+                        {
+                            <button type="submit" asp-page-handler="Transito" asp-route-estado="@Model.Estado" asp-route-folio="@d.Folio" class="btn btn-outline-primary">Marcar en tránsito</button>
+                        }
+                        <button type="submit" asp-page-handler="Acuse" asp-route-estado="@Model.Estado" asp-route-folio="@d.Folio" class="btn btn-primary">Registrar acuse de recibo</button>
+                    </form>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="tarjeta text-body-secondary">Elige un envío para ver su historial y registrar su avance.</div>
+        }
+    </div>
+</div>

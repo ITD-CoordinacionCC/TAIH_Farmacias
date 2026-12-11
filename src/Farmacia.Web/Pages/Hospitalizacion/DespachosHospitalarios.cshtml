@@ -1,0 +1,105 @@
+@page
+@model Farmacia.Web.Pages.Hospitalizacion.DespachosHospitalariosModel
+@{
+    ViewData["Title"] = "SDU y kits quirúrgicos";
+}
+
+<partial name="_Encabezado" model='("Dosis unitaria (SDU) y kits quirúrgicos", "CDU-08", "Prepara pedidos hospitalarios para piso y quirófano, consulta su folio y confirma la entrega física.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="get" class="tarjeta">
+            <h2>Buscar despacho hospitalario</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-DSP-…" aria-label="Folio de despacho" />
+                <button type="submit" class="btn btn-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.Despacho is { } d)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">@d.FolioDespacho</h2>
+                    <span class="badge @Formato.ClaseEtiqueta(d.Estado) fs-6">@Formato.Texto(d.Estado)</span>
+                </div>
+                <dl class="row dato mb-3">
+                    <div class="col-sm-6"><dt>Servicio origen</dt><dd>@d.ModuloOrigen</dd></div>
+                    <div class="col-sm-6"><dt>Tipo de despacho</dt><dd>@Formato.Legible(d.TipoDespacho)</dd></div>
+                    <div class="col-sm-6"><dt>Referencia externa</dt><dd>@(d.FolioReferencia ?? "—")</dd></div>
+                    <div class="col-sm-6"><dt>Fecha</dt><dd>@Formato.Fecha(d.FechaDespacho)</dd></div>
+                </dl>
+
+                @if (Model.PuedeDespachar)
+                {
+                    <form method="post" asp-page-handler="Despachar" asp-route-folio="@d.FolioDespacho" class="border-top pt-3 mt-2">
+                        <div class="mb-2">
+                            <label asp-for="Salida.RecibidoPor" class="form-label"></label>
+                            <input asp-for="Salida.RecibidoPor" class="form-control" placeholder="Opcional (ej. Enfermería Sala 02)" />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Confirmar despacho físico a sala</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-xl-7">
+        <form method="post" asp-page-handler="Solicitar" class="tarjeta">
+            <h2>Solicitar preparación SDU / Kit quirúrgico</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4">
+                    <label asp-for="Formulario.ModuloOrigen" class="form-label"></label>
+                    <select asp-for="Formulario.ModuloOrigen" asp-items="Model.Modulos" class="form-select"></select>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Formulario.TipoDespacho" class="form-label"></label>
+                    <select asp-for="Formulario.TipoDespacho" asp-items="Model.TiposDespacho" class="form-select"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Formulario.CamaOSala" class="form-label"></label>
+                    <input asp-for="Formulario.CamaOSala" class="form-control" />
+                </div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-7">
+                    <label asp-for="Formulario.PacienteUuid" class="form-label"></label>
+                    <input asp-for="Formulario.PacienteUuid" class="form-control" placeholder="UUID del paciente" />
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Formulario.FolioReferencia" class="form-label"></label>
+                    <input asp-for="Formulario.FolioReferencia" class="form-control" placeholder="Opcional" />
+                </div>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Formulario.AlergiasValidadas" class="form-check-input" />
+                <label asp-for="Formulario.AlergiasValidadas" class="form-check-label"></label>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-3">
+                    <thead>
+                        <tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Cantidad</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Formulario.Partidas.Count; i++)
+                        {
+                            <tr>
+                                <td style="min-width: 15rem">
+                                    <select asp-for="Formulario.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento">
+                                        <option value="">—</option>
+                                    </select>
+                                </td>
+                                <td><input asp-for="Formulario.Partidas[i].Dosis" class="form-control form-control-sm" aria-label="Dosis" /></td>
+                                <td><input asp-for="Formulario.Partidas[i].ViaAdministracion" class="form-control form-control-sm" aria-label="Vía" /></td>
+                                <td style="max-width: 6rem"><input asp-for="Formulario.Partidas[i].CantidadSolicitada" type="number" min="1" class="form-control form-control-sm" aria-label="Cantidad" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-primary">Generar orden y reservar lotes</button>
+        </form>
+    </div>
+</div>

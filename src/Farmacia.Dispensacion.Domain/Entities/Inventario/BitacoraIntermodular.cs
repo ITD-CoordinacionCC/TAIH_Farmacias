@@ -16,5 +16,8 @@ public sealed class BitacoraIntermodular
     public DateTimeOffset Fecha { get; set; } = DateTimeOffset.UtcNow;
     public bool Acuse { get; set; }
     public DateTimeOffset? FechaAcuse { get; set; }
+    public string? AcusePor { get; set; }
+    public string? EstadoEnvio { get; set; }
+    public DateTimeOffset? FechaTransito { get; set; }
     public string? Observaciones { get; set; }
 }

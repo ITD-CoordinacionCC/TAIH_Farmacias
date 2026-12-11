@@ -1,0 +1,130 @@
+@page
+@model Farmacia.Web.Pages.ValidacionClinica.AjustePosologicoModel
+@{
+    ViewData["Title"] = "Ajuste posológico";
+}
+
+<partial name="_Encabezado" model='("Ajuste posológico", "CDU-12", "Con los laboratorios del paciente, Farmacia sugiere ajustar la dosis por falla renal o hepática y el farmacéutico decide.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="post" asp-page-handler="Evaluar" class="tarjeta">
+            <h2>Evaluar una receta</h2>
+            <div class="mb-3">
+                <label asp-for="Formulario.FolioReceta" class="form-label"></label>
+                <input asp-for="Formulario.FolioReceta" class="form-control" placeholder="FAR-REC-…" />
+            </div>
+            <p class="small text-body-secondary mb-2">
+                Laboratorios (opcionales). Si los dejas vacíos, Farmacia los pide a Expediente Clínico.
+            </p>
+            <div class="row g-2 mb-3">
+                <div class="col-6"><label asp-for="Formulario.Tfg" class="form-label small"></label><input asp-for="Formulario.Tfg" class="form-control form-control-sm" step="0.1" /></div>
+                <div class="col-6"><label asp-for="Formulario.CreatininaSerica" class="form-label small"></label><input asp-for="Formulario.CreatininaSerica" class="form-control form-control-sm" step="0.01" /></div>
+                <div class="col-6"><label asp-for="Formulario.Alt" class="form-label small"></label><input asp-for="Formulario.Alt" class="form-control form-control-sm" step="1" /></div>
+                <div class="col-6"><label asp-for="Formulario.Ast" class="form-label small"></label><input asp-for="Formulario.Ast" class="form-control form-control-sm" step="1" /></div>
+                <div class="col-6"><label asp-for="Formulario.BilirrubinaTotal" class="form-label small"></label><input asp-for="Formulario.BilirrubinaTotal" class="form-control form-control-sm" step="0.1" /></div>
+                <div class="col-6">
+                    <label asp-for="Formulario.ChildPugh" class="form-label small"></label>
+                    <select asp-for="Formulario.ChildPugh" class="form-select form-select-sm">
+                        <option value="">—</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Evaluar</button>
+        </form>
+
+        <form method="get" class="tarjeta">
+            <h2>Consultar una sugerencia</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-AJP-…" aria-label="Folio del ajuste" />
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-xl-7">
+        @if (Model.Ajuste is { } a)
+        {
+            <div class="tarjeta">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h2 class="mb-1">@(a.FolioAjuste ?? "Resultado de la evaluación")</h2>
+                        <div class="small text-body-secondary">Receta @a.FolioReceta · @Formato.Fecha(a.FechaEvaluacion)</div>
+                    </div>
+                    <span class="badge @Formato.ClaseEtiqueta(a.Estado) fs-6">@Formato.Texto(a.Estado)</span>
+                </div>
+
+                <dl class="row dato mb-2">
+                    <div class="col-sm-4"><dt>Función renal</dt><dd>@Formato.Texto(a.FuncionRenal)</dd></div>
+                    <div class="col-sm-4"><dt>Función hepática</dt><dd>@Formato.Texto(a.FuncionHepatica)</dd></div>
+                    <div class="col-sm-4"><dt>Laboratorios</dt><dd>@Formato.Texto(a.OrigenLaboratorios)</dd></div>
+                </dl>
+
+                @if (a.Laboratorios is { } l)
+                {
+                    <p class="small text-body-secondary">
+                        TFG @Formato.Numero(l.Tfg) · Creatinina @Formato.Numero(l.CreatininaSerica) · ALT @Formato.Numero(l.Alt) ·
+                        AST @Formato.Numero(l.Ast) · Bilirrubina @Formato.Numero(l.BilirrubinaTotal) · Child-Pugh @(l.ChildPugh ?? "—")
+                    </p>
+                }
+
+                @if (a.Sugerencias is { Count: > 0 } sugerencias)
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th>Medicamento</th><th>Tipo</th><th>Recomendación</th><th>Dosis diaria</th></tr></thead>
+                            <tbody>
+                                @foreach (var s in sugerencias)
+                                {
+                                    <tr>
+                                        <td>@s.NombreMedicamento<div class="small text-body-secondary">@s.ClaveMedicamento</div></td>
+                                        <td>@Formato.Texto(s.Tipo)</td>
+                                        <td>
+                                            @if (s.Contraindicado)
+                                            {
+                                                <span class="badge text-bg-danger">Contraindicado</span>
+                                            }
+                                            @s.Recomendacion
+                                        </td>
+                                        <td class="text-nowrap">@Formato.Numero(s.DosisActualDiariaMg, " mg") → <strong>@Formato.Numero(s.DosisSugeridaDiariaMg, " mg")</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success">No hace falta ajustar la dosis.</div>
+                }
+
+                @if (a.Decision is not null)
+                {
+                    <p class="mb-0">
+                        Decisión: <span class="badge @Formato.ClaseEtiqueta(a.Decision)">@Formato.Texto(a.Decision)</span>
+                        @if (!string.IsNullOrWhiteSpace(a.MotivoDecision))
+                        {
+                            <span class="text-body-secondary">· @a.MotivoDecision</span>
+                        }
+                    </p>
+                }
+
+                @if (Model.PuedeDecidir)
+                {
+                    <form method="post" asp-page-handler="Decidir" asp-route-folio="@a.FolioAjuste" class="border-top pt-3 mt-3">
+                        <div class="mb-2">
+                            <label asp-for="Decision.Motivo" class="form-label"></label>
+                            <input asp-for="Decision.Motivo" class="form-control" placeholder="Opcional" />
+                        </div>
+                        <button type="submit" name="Decision.Decision" value="@DecisionAjustePosologico.Aceptada" class="btn btn-success">Aceptar sugerencia</button>
+                        <button type="submit" name="Decision.Decision" value="@DecisionAjustePosologico.Rechazada" class="btn btn-outline-danger">Rechazar</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,96 @@
+@page
+@model Farmacia.Web.Pages.Controlados.LibroControlModel
+@{
+    ViewData["Title"] = "Libro de narcóticos";
+}
+
+<partial name="_Encabezado" model='("Libro oficial de narcóticos", "CDU-13", "Cada movimiento de un controlado queda con su saldo continuo. Los asientos no se pueden editar ni borrar.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form method="get" class="tarjeta">
+            <h2>Consultar el libro</h2>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label asp-for="Clave" class="form-label">Medicamento controlado</label>
+                    <select asp-for="Clave" asp-items="Model.Controlados" class="form-select">
+                        <option value="">Elige un medicamento</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Lote" class="form-label">Lote (opcional)</label>
+                    <input asp-for="Lote" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-primary w-100">Consultar</button>
+                </div>
+            </div>
+        </form>
+
+        @if (Model.Asientos is { } asientos)
+        {
+            <div class="tarjeta">
+                <h2>Asientos</h2>
+                @if (asientos.Count == 0)
+                {
+                    <p class="text-body-secondary mb-0">No hay asientos para este medicamento.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Fecha</th><th>Folio</th><th>Lote</th><th>Movimiento</th><th class="text-end">Cantidad</th><th class="text-end">Saldo</th><th>Receta / médico</th></tr></thead>
+                            <tbody>
+                                @foreach (var a in asientos)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@Formato.Fecha(a.FechaRegistro)</td>
+                                        <td class="small">@a.FolioAsiento</td>
+                                        <td>@a.NumeroLote<div class="small text-body-secondary">@a.Almacen</div></td>
+                                        <td>@Formato.Texto(a.TipoRegistro)</td>
+                                        <td class="text-end">@a.Cantidad</td>
+                                        <td class="text-end fw-semibold">@a.SaldoResultante</td>
+                                        <td class="small">@(a.FolioReceta ?? "—")<div class="text-body-secondary">@a.CedulaMedico</div></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @if (Model.PuedeRegistrar)
+    {
+        <div class="col-xl-4">
+            <form method="post" class="tarjeta">
+                <h2>Nuevo asiento</h2>
+                <div class="mb-2">
+                    <label asp-for="Formulario.ClaveMedicamento" class="form-label"></label>
+                    <select asp-for="Formulario.ClaveMedicamento" asp-items="Model.Controlados" class="form-select"><option value="">—</option></select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-7"><label asp-for="Formulario.NumeroLote" class="form-label"></label><input asp-for="Formulario.NumeroLote" class="form-control" /></div>
+                    <div class="col-5"><label asp-for="Formulario.Cantidad" class="form-label"></label><input asp-for="Formulario.Cantidad" class="form-control" min="1" /></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-7"><label asp-for="Formulario.TipoRegistro" class="form-label"></label><select asp-for="Formulario.TipoRegistro" asp-items="Model.TiposRegistro" class="form-select"></select></div>
+                    <div class="col-5"><label asp-for="Formulario.Sentido" class="form-label"></label><select asp-for="Formulario.Sentido" asp-items="Model.Sentidos" class="form-select"><option value="">—</option></select></div>
+                </div>
+                <div class="form-text mb-2">Una salida necesita folio de receta y cédula del médico; un ajuste necesita su sentido.</div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label asp-for="Formulario.FolioReceta" class="form-label"></label><input asp-for="Formulario.FolioReceta" class="form-control" /></div>
+                    <div class="col-6"><label asp-for="Formulario.CedulaMedico" class="form-label"></label><input asp-for="Formulario.CedulaMedico" class="form-control" /></div>
+                </div>
+                <div class="mb-2">
+                    <label asp-for="Formulario.Almacen" class="form-label"></label>
+                    <select asp-for="Formulario.Almacen" asp-items="Model.Almacenes" class="form-select"><option value="">El del lote</option></select>
+                </div>
+                <div class="mb-3"><label asp-for="Formulario.Observaciones" class="form-label"></label><textarea asp-for="Formulario.Observaciones" class="form-control" rows="2"></textarea></div>
+                <button type="submit" class="btn btn-primary">Registrar asiento</button>
+            </form>
+        </div>
+    }
+</div>

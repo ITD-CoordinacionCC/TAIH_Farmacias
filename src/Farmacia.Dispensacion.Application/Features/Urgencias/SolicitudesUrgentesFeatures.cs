@@ -1,6 +1,7 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Common.Services;
+using Farmacia.Dispensacion.Application.Features.CasosAsignados;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Enums;
 using Farmacia.Dispensacion.Domain.Exceptions;
@@ -170,6 +171,11 @@ public sealed class CrearSolicitudUrgenteHandler
                 });
             }
 
+            _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
+                modulo, folioDespacho, "DESPACHO_URGENTE",
+                new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, destino = request.UbicacionDestino,
+                    partidas = partidasNorm.Select(p => new { p.ClaveMedicamento, p.CantidadSolicitada }) }));
+
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);
 
@@ -193,6 +199,12 @@ public sealed class CrearSolicitudUrgenteHandler
             item.Observaciones = $"{item.Observaciones}[EST_API:{estadoApi}]";
         }
         await _writeDb.SaveChangesAsync(cancellationToken);
+
+        if (totalSurtido > 0)
+        {
+            await EnviosIntermodularesHelper.MarcarEnTransitoAsync(_writeDb, folioDespacho, request.PersonalUuid, cancellationToken);
+            await _writeDb.SaveChangesAsync(cancellationToken);
+        }
 
         var observaciones = new List<string>();
         foreach (var (clave, cant) in faltantes)

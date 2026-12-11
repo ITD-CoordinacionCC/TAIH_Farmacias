@@ -7,9 +7,9 @@
 | **Tipo de operación** | Escritura (ACID / Eventos) |
 | **Módulos involucrados** | Almacén General, Almacenamiento Físico |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
-| **Rama de trabajo** | `feature/angelornelas16` |
-| **Responsable** | @AngelOrnelas16 |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
+| **Rama de trabajo** | `feature/22041153ems` |
+| **Responsable** | @22041153ems |
 
 ## Descripción y efecto
 
@@ -40,5 +40,3 @@ Descuenta del inventario disponible los lotes vencidos o dañados por excursione
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-20-baja-tecnica-caducidad-frio.md`

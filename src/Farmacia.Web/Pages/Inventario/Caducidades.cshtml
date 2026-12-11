@@ -1,0 +1,61 @@
+@page
+@model Farmacia.Web.Pages.Inventario.CaducidadesModel
+@{
+    ViewData["Title"] = "Semáforo de caducidades";
+}
+
+<partial name="_Encabezado" model='("Semáforo de caducidades", "CDU-19", "Lotes con existencia ordenados por los días que les faltan para caducar. El semáforo se recalcula cada día de forma automática.")' />
+<partial name="_Mensajes" model="Model" />
+
+<form method="get" class="tarjeta">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label asp-for="Color" class="form-label">Color</label>
+            <select asp-for="Color" asp-items="Model.Colores" class="form-select"><option value="">Todos</option></select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Clave" class="form-label">Medicamento</label>
+            <select asp-for="Clave" asp-items="Model.Medicamentos" class="form-select"><option value="">Todos</option></select>
+        </div>
+        <div class="col-md-3"><button type="submit" class="btn btn-outline-primary w-100">Filtrar</button></div>
+    </div>
+</form>
+
+<div class="tarjeta">
+    @if (Model.Resumen.Count > 0)
+    {
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            @foreach (var (color, lotes) in Model.Resumen)
+            {
+                <span class="badge @Formato.ClaseEtiqueta(color) fs-6">@Formato.Texto(color): @lotes</span>
+            }
+        </div>
+    }
+
+    @if (Model.Lotes.Count == 0)
+    {
+        <p class="text-body-secondary mb-0">No hay lotes con estos filtros.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Semáforo</th><th>Medicamento</th><th>Lote</th><th>Caduca</th><th class="text-end">Días</th><th>Ubicación</th><th class="text-end">Disponible</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lotes)
+                    {
+                        <tr>
+                            <td><span class="badge @Formato.ClaseEtiqueta(l.Color)">@Formato.Texto(l.Color)</span></td>
+                            <td>@l.NombreGenerico<div class="small text-body-secondary">@l.ClaveMedicamento</div></td>
+                            <td>@l.NumeroLote</td>
+                            <td class="text-nowrap">@Formato.Fecha(l.FechaCaducidad)</td>
+                            <td class="text-end">@l.DiasParaCaducar</td>
+                            <td>@l.Almacen<div class="small text-body-secondary">@l.UbicacionFisica</div></td>
+                            <td class="text-end">@l.CantidadDisponible <span class="small text-body-secondary">/ @l.CantidadExistente</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

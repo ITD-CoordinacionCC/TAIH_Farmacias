@@ -7,9 +7,9 @@
 | **Tipo de operación** | Lectura / Validación Crítica |
 | **Módulos involucrados** | Consulta Externa, Piso Hospitalario, Urgencias |
 | **Grupo funcional** | Seguridad clínica y farmacovigilancia |
-| **Microservicio** | `Farmacia.ValidacionClinica.Api` |
-| **Rama de trabajo** | `feature/bolstalex` |
-| **Responsable** | @BolstAlex |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: validación clínica) |
+| **Rama de trabajo** | `feature/22041153ems` |
+| **Responsable** | @22041153ems |
 
 ## Descripción y efecto
 
@@ -43,5 +43,3 @@ Verifica que la dosis máxima, forma farmacéutica y vía de administración sea
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-11-validacion-dosis-presentacion-via-lasa.md`

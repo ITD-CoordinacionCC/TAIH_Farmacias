@@ -1,0 +1,91 @@
+@page
+@model Farmacia.Web.Pages.Inventario.TraspasosModel
+@{
+    ViewData["Title"] = "Traspasos y carros rojos";
+}
+
+<partial name="_Encabezado" model='("Traspasos y carros rojos", "CDU-31", "Mueve lotes entre Farmacia Central y los subalmacenes, registra lo que se consumió de un carro rojo o botiquín para reponerlo y revisa lo que está por caducar en los subalmacenes.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="post" asp-page-handler="Traspaso" asp-route-dias="@Model.Dias" class="tarjeta">
+            <h2>Traspaso interno</h2>
+            <div class="mb-2"><label asp-for="Traspaso.ClaveMedicamento" class="form-label"></label><select asp-for="Traspaso.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+            <div class="row g-2 mb-2">
+                <div class="col-7">
+                    <label asp-for="Traspaso.NumeroLote" class="form-label"></label>
+                    <input asp-for="Traspaso.NumeroLote" class="form-control" list="lotes-traspaso" />
+                    <datalist id="lotes-traspaso">
+                        @foreach (var l in Model.Lotes)
+                        {
+                            <option value="@l.NumeroLote">@l.NombreGenerico · @l.Almacen · @l.CantidadDisponible piezas</option>
+                        }
+                    </datalist>
+                </div>
+                <div class="col-5"><label asp-for="Traspaso.Cantidad" class="form-label"></label><input asp-for="Traspaso.Cantidad" class="form-control" min="1" /></div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6"><label asp-for="Traspaso.AlmacenOrigen" class="form-label"></label><select asp-for="Traspaso.AlmacenOrigen" asp-items="Model.Almacenes" class="form-select"><option value="">—</option></select></div>
+                <div class="col-6"><label asp-for="Traspaso.AlmacenDestino" class="form-label"></label><select asp-for="Traspaso.AlmacenDestino" asp-items="Model.Almacenes" class="form-select"><option value="">—</option></select></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Traspasar</button>
+        </form>
+
+        <form method="post" asp-page-handler="Consumo" asp-route-dias="@Model.Dias" class="tarjeta">
+            <h2>Consumo de carro rojo o botiquín</h2>
+            <p class="small text-body-secondary">Descuenta lo consumido del subalmacén y genera la reposición desde Farmacia Central.</p>
+            <div class="mb-2"><label asp-for="Consumo.AlmacenDestino" class="form-label"></label><select asp-for="Consumo.AlmacenDestino" asp-items="Model.Almacenes" class="form-select"><option value="">—</option></select></div>
+            <table class="table table-sm align-middle mb-3">
+                <thead><tr><th>Medicamento</th><th style="width: 7rem">Cantidad</th></tr></thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Consumo.Partidas.Count; i++)
+                    {
+                        <tr>
+                            <td><select asp-for="Consumo.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento"><option value="">—</option></select></td>
+                            <td><input asp-for="Consumo.Partidas[i].Cantidad" class="form-control form-control-sm" min="1" aria-label="Cantidad" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="submit" class="btn btn-primary">Registrar consumo</button>
+        </form>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="tarjeta">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h2 class="mb-0">Por caducar en subalmacenes</h2>
+                <form method="get" class="d-flex align-items-center gap-2">
+                    <label for="dias" class="small text-nowrap">Próximos</label>
+                    <input id="dias" name="dias" type="number" min="1" max="365" value="@Model.Dias" class="form-control form-control-sm" style="width: 5.5rem" />
+                    <span class="small">días</span>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Ver</button>
+                </form>
+            </div>
+            @if (Model.Alertas.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay lotes por caducar en ese plazo.</p>
+            }
+            else
+            {
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Subalmacén</th><th>Medicamento</th><th>Lote</th><th>Caduca</th><th class="text-end">Días</th><th class="text-end">Piezas</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Alertas)
+                        {
+                            <tr>
+                                <td>@a.Almacen</td>
+                                <td>@a.NombreMedicamento<div class="small text-body-secondary">@a.ClaveMedicamento</div></td>
+                                <td>@a.NumeroLote</td>
+                                <td class="text-nowrap">@Formato.Fecha(a.FechaCaducidad)</td>
+                                <td class="text-end"><span class="badge @Formato.ClaseEtiqueta(a.Estado)">@a.DiasRestantes</span></td>
+                                <td class="text-end">@a.Cantidad</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

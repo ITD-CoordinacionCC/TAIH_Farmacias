@@ -297,7 +297,7 @@ CREATE TABLE dispensacion.despachos (
     recibido_por character varying(100),
     observaciones text,
     CONSTRAINT chk_estado_despacho CHECK (((estado)::text = ANY ((ARRAY['SOLICITADO'::character varying, 'EN_PREPARACION'::character varying, 'DESPACHADO'::character varying, 'RECIBIDO'::character varying, 'CANCELADO'::character varying])::text[]))),
-    CONSTRAINT chk_tipo_despacho CHECK (((tipo_despacho)::text = ANY ((ARRAY['SDU'::character varying, 'KIT_QUIRURGICO'::character varying, 'CARRO_ROJO'::character varying, 'IMAGENOLOGIA'::character varying, 'BANCO_SANGRE'::character varying, 'URGENTE'::character varying])::text[])))
+    CONSTRAINT chk_tipo_despacho CHECK (((tipo_despacho)::text = ANY ((ARRAY['SDU'::character varying, 'KIT_QUIRURGICO'::character varying, 'CARRO_ROJO'::character varying, 'BOTIQUIN'::character varying, 'IMAGENOLOGIA'::character varying, 'BANCO_SANGRE'::character varying, 'URGENTE'::character varying])::text[])))
 );
 
 
@@ -732,6 +732,9 @@ CREATE TABLE inventario.bitacora_intermodular (
     fecha timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     acuse boolean DEFAULT false NOT NULL,
     fecha_acuse timestamp with time zone,
+    acuse_por character varying(100),
+    estado_envio character varying(20),
+    fecha_transito timestamp with time zone,
     observaciones text
 );
 
@@ -2135,6 +2138,42 @@ ALTER TABLE ONLY validacion_clinica.reglas_interacciones
 
 
 -- Completed on 2026-12-08 23:35:32
+
+-- Extensiones del módulo de Farmacia para CDU-22 y CDU-29.
+ALTER TABLE inventario.bitacora_intermodular
+    ADD COLUMN IF NOT EXISTS acuse_por character varying(100),
+    ADD COLUMN IF NOT EXISTS estado_envio character varying(20),
+    ADD COLUMN IF NOT EXISTS fecha_transito timestamp with time zone;
+
+ALTER TABLE dispensacion.despachos DROP CONSTRAINT IF EXISTS chk_tipo_despacho;
+ALTER TABLE dispensacion.despachos ADD CONSTRAINT chk_tipo_despacho
+    CHECK (tipo_despacho IN ('SDU', 'KIT_QUIRURGICO', 'CARRO_ROJO', 'BOTIQUIN', 'IMAGENOLOGIA', 'BANCO_SANGRE', 'URGENTE'));
+
+CREATE TABLE IF NOT EXISTS inventario.auditorias_inventario (
+    auditoria_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    folio character varying(80) NOT NULL UNIQUE,
+    almacen_id bigint NOT NULL REFERENCES inventario.almacenes(almacen_id),
+    ubicacion_fisica character varying(100),
+    estado character varying(20) NOT NULL DEFAULT 'ABIERTA',
+    creado_por character varying(100),
+    fecha_inicio timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_cierre timestamp with time zone
+);
+
+CREATE TABLE IF NOT EXISTS inventario.detalles_auditoria_inventario (
+    detalle_auditoria_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    auditoria_id bigint NOT NULL REFERENCES inventario.auditorias_inventario(auditoria_id),
+    existencia_id bigint NOT NULL REFERENCES inventario.existencias(existencia_id),
+    lote_id bigint NOT NULL REFERENCES inventario.lotes(lote_id),
+    cantidad_teorica integer NOT NULL CHECK (cantidad_teorica >= 0),
+    cantidad_fisica integer CHECK (cantidad_fisica >= 0),
+    diferencia integer,
+    justificacion text,
+    UNIQUE (auditoria_id, existencia_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_auditorias_inventario_almacen_estado
+    ON inventario.auditorias_inventario (almacen_id, estado);
 
 --
 -- PostgreSQL database dump complete

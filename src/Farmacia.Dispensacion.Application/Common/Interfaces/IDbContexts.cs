@@ -31,12 +31,15 @@ public interface IWriteDbContext
     DbSet<MovimientoInventario> MovimientosInventario { get; }
     DbSet<BitacoraIntermodular> BitacoraIntermodular { get; }
     DbSet<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
+    DbSet<AuditoriaInventario> AuditoriasInventario { get; }
+    DbSet<DetalleAuditoriaInventario> DetallesAuditoriaInventario { get; }
 
     DbSet<ReaccionAdversa> ReaccionesAdversas { get; }
     DbSet<ReglaInteraccion> ReglasInteracciones { get; }
     DbSet<EvaluacionClinica> EvaluacionesClinicas { get; }
     DbSet<ReglaDosisMaxima> ReglasDosisMaximas { get; }
     DbSet<AlertaLasa> AlertasLasa { get; }
+    DbSet<AlternativaTerapeutica> AlternativasTerapeuticas { get; }
 
     DbSet<LibroControlRegistro> LibroControl { get; }
     DbSet<Custodia> Custodias { get; }
@@ -71,12 +74,15 @@ public interface IReadDbContext
     IQueryable<MovimientoInventario> MovimientosInventario { get; }
     IQueryable<BitacoraIntermodular> BitacoraIntermodular { get; }
     IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento { get; }
+    IQueryable<AuditoriaInventario> AuditoriasInventario { get; }
+    IQueryable<DetalleAuditoriaInventario> DetallesAuditoriaInventario { get; }
 
     IQueryable<ReaccionAdversa> ReaccionesAdversas { get; }
     IQueryable<ReglaInteraccion> ReglasInteracciones { get; }
     IQueryable<EvaluacionClinica> EvaluacionesClinicas { get; }
     IQueryable<ReglaDosisMaxima> ReglasDosisMaximas { get; }
     IQueryable<AlertaLasa> AlertasLasa { get; }
+    IQueryable<AlternativaTerapeutica> AlternativasTerapeuticas { get; }
 
     IQueryable<LibroControlRegistro> LibroControl { get; }
     IQueryable<Custodia> Custodias { get; }

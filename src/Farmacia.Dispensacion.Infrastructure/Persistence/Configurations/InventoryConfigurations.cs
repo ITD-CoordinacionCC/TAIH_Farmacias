@@ -134,9 +134,52 @@ public sealed class BitacoraIntermodularConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Fecha).HasColumnName("fecha").IsRequired();
         builder.Property(x => x.Acuse).HasColumnName("acuse").IsRequired();
         builder.Property(x => x.FechaAcuse).HasColumnName("fecha_acuse");
+        builder.Property(x => x.AcusePor).HasColumnName("acuse_por").HasMaxLength(100);
+        builder.Property(x => x.EstadoEnvio).HasColumnName("estado_envio").HasMaxLength(20);
+        builder.Property(x => x.FechaTransito).HasColumnName("fecha_transito");
         builder.Property(x => x.Observaciones).HasColumnName("observaciones");
 
         builder.HasIndex(x => x.Fecha);
+    }
+}
+
+public sealed class AuditoriaInventarioConfiguration : IEntityTypeConfiguration<AuditoriaInventario>
+{
+    public void Configure(EntityTypeBuilder<AuditoriaInventario> builder)
+    {
+        builder.ToTable("auditorias_inventario", "inventario");
+        builder.HasKey(x => x.AuditoriaId);
+        builder.Property(x => x.AuditoriaId).HasColumnName("auditoria_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.Folio).HasColumnName("folio").HasMaxLength(80).IsRequired();
+        builder.Property(x => x.AlmacenId).HasColumnName("almacen_id").IsRequired();
+        builder.Property(x => x.UbicacionFisica).HasColumnName("ubicacion_fisica").HasMaxLength(100);
+        builder.Property(x => x.Estado).HasColumnName("estado").HasMaxLength(20).IsRequired();
+        builder.Property(x => x.CreadoPor).HasColumnName("creado_por").HasMaxLength(100);
+        builder.Property(x => x.FechaInicio).HasColumnName("fecha_inicio").IsRequired();
+        builder.Property(x => x.FechaCierre).HasColumnName("fecha_cierre");
+        builder.HasIndex(x => x.Folio).IsUnique();
+        builder.HasOne<Almacen>().WithMany().HasForeignKey(x => x.AlmacenId);
+        builder.HasMany(x => x.Detalles).WithOne(x => x.Auditoria).HasForeignKey(x => x.AuditoriaId);
+    }
+}
+
+public sealed class DetalleAuditoriaInventarioConfiguration : IEntityTypeConfiguration<DetalleAuditoriaInventario>
+{
+    public void Configure(EntityTypeBuilder<DetalleAuditoriaInventario> builder)
+    {
+        builder.ToTable("detalles_auditoria_inventario", "inventario");
+        builder.HasKey(x => x.DetalleAuditoriaId);
+        builder.Property(x => x.DetalleAuditoriaId).HasColumnName("detalle_auditoria_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.AuditoriaId).HasColumnName("auditoria_id").IsRequired();
+        builder.Property(x => x.ExistenciaId).HasColumnName("existencia_id").IsRequired();
+        builder.Property(x => x.LoteId).HasColumnName("lote_id").IsRequired();
+        builder.Property(x => x.CantidadTeorica).HasColumnName("cantidad_teorica").IsRequired();
+        builder.Property(x => x.CantidadFisica).HasColumnName("cantidad_fisica");
+        builder.Property(x => x.Diferencia).HasColumnName("diferencia");
+        builder.Property(x => x.Justificacion).HasColumnName("justificacion");
+        builder.HasIndex(x => new { x.AuditoriaId, x.ExistenciaId }).IsUnique();
+        builder.HasOne(x => x.Lote).WithMany().HasForeignKey(x => x.LoteId);
+        builder.HasOne(x => x.Existencia).WithMany().HasForeignKey(x => x.ExistenciaId);
     }
 }
 

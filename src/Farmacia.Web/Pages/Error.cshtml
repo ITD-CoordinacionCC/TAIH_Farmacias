@@ -1,0 +1,14 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="tarjeta">
+    <h1 class="h4 text-danger">Ocurrió un error</h1>
+    <p class="mb-0">No se pudo completar la solicitud. Intenta de nuevo; si el problema sigue, avisa al equipo de Farmacia.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-body-secondary mt-3 mb-0">Identificador de la solicitud: <code>@Model.RequestId</code></p>
+    }
+</div>

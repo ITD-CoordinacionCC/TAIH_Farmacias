@@ -1,0 +1,60 @@
+@page
+@model Farmacia.Web.Pages.Dispensacion.ValesModel
+@{
+    ViewData["Title"] = "Vales por desabasto";
+}
+
+<partial name="_Encabezado" model='("Vales por desabasto y canje", "CDU-05 · CDU-06", "Busca un vale por folio o código de barras y realiza el canje en cuanto ingrese stock disponible.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <form method="get" class="tarjeta">
+            <h2>Buscar vale</h2>
+            <div class="mb-2">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-VAL-… o código de barras" aria-label="Folio o código de barras" />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Consultar vale</button>
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        @if (Model.Vale is { } v)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="mb-0">@v.FolioVale</h2>
+                        <div class="small text-body-secondary">Código: @v.CodigoBarras</div>
+                    </div>
+                    <span class="badge @Formato.ClaseEtiqueta(v.Estado) fs-6">@Formato.Texto(v.Estado)</span>
+                </div>
+
+                <dl class="row dato mb-3">
+                    <div class="col-sm-6"><dt>Medicamento</dt><dd>@v.DenominacionGenerica <span class="small text-body-secondary">(@v.ClaveMedicamento)</span></dd></div>
+                    <div class="col-sm-6"><dt>Cantidad pendiente</dt><dd><strong>@v.CantidadPendiente piezas</strong></dd></div>
+                    <div class="col-sm-6">
+                        <dt>Receta origen</dt>
+                        <dd><a asp-page="/Dispensacion/Ventanilla" asp-route-folio="@v.FolioReceta">@v.FolioReceta</a></dd>
+                    </div>
+                    <div class="col-sm-6"><dt>Vigencia límite</dt><dd>@Formato.Fecha(v.FechaVigencia) @(v.Vencido ? "(Vencido)" : "")</dd></div>
+                </dl>
+
+                @if (Model.PuedeCanjear)
+                {
+                    <form method="post" asp-page-handler="Canjear" asp-route-folio="@v.FolioVale" class="border-top pt-3 mt-2">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-sm-6">
+                                <label asp-for="Canje.CantidadAEntregar" class="form-label"></label>
+                                <input asp-for="Canje.CantidadAEntregar" type="number" min="1" max="@v.CantidadPendiente" class="form-control" />
+                            </div>
+                            <div class="col-sm-6">
+                                <button type="submit" class="btn btn-success w-100">Canjear vale contra stock</button>
+                            </div>
+                        </div>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+</div>

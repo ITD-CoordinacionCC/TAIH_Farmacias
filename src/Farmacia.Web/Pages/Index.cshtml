@@ -1,0 +1,32 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Inicio";
+}
+
+<h1 class="h3 mb-1">Hola, @User.Identity?.Name</h1>
+<p class="text-body-secondary mb-4">Estas son las operaciones disponibles para tu rol.</p>
+
+@if (Model.Grupos.Count == 0)
+{
+    <div class="alert alert-info">Tu rol todavía no tiene pantallas en esta interfaz.</div>
+}
+
+@foreach (var grupo in Model.Grupos)
+{
+    <h2 class="h6 text-uppercase text-body-secondary mt-4 mb-3">@grupo.Key</h2>
+    <div class="row g-3">
+        @foreach (var opcion in grupo)
+        {
+            <div class="col-sm-6 col-lg-4 col-xxl-3">
+                <a class="tarjeta tarjeta-modulo" asp-page="@opcion.Pagina">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="fw-semibold">@opcion.Titulo</span>
+                        <span class="badge rounded-pill text-bg-light border">@opcion.Cdu</span>
+                    </div>
+                    <div class="small text-body-secondary">@opcion.Descripcion</div>
+                </a>
+            </div>
+        }
+    </div>
+}
