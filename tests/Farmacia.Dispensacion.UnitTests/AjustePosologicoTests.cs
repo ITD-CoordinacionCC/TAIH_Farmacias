@@ -159,6 +159,16 @@ public sealed class AjustePosologicoTests
         Assert.Equal(EstadoAjustePosologico.SinDatos, caido.Estado);
         Assert.Equal(OrigenLaboratorios.NoDisponible, caido.OrigenLaboratorios);
         Assert.Empty(caido.Sugerencias);
+
+        // Expediente conoce al paciente (edad y peso) pero no tiene laboratorios: no se puede dar por buena la dosis
+        expediente.Respuesta = new LaboratoriosPacienteResult(true, true, false, 70, 60m, null, null, null, null, null, null, null);
+        var sinLaboratorios = await sender.Send(new EvaluarAjustePosologicoCommand(receta, null, null));
+        Assert.Equal(EstadoAjustePosologico.SinDatos, sinLaboratorios.Estado);
+        Assert.Equal(OrigenLaboratorios.Expediente, sinLaboratorios.OrigenLaboratorios);
+
+        var peticionVacia = await sender.Send(new EvaluarAjustePosologicoCommand(
+            receta, new LaboratoriosItem(null, null, null, null, null, null), null));
+        Assert.Equal(EstadoAjustePosologico.SinDatos, peticionVacia.Estado);
     }
 
     [Fact]
@@ -248,6 +258,32 @@ public sealed class AjustePosologicoTests
 
         Assert.False((await cliente.ObtenerLaboratoriosAsync(paciente)).ModuloDisponible);
         Assert.False((await cliente.ObtenerLaboratoriosAsync(paciente)).ModuloDisponible); // sin conexión
+    }
+
+    [Fact]
+    public async Task ExpedienteClient_LeeElResumenClinicoDeExpedienteSinInventarLaboratorios()
+    {
+        const string paciente = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";
+        var handler = new ColaHandler((HttpStatusCode.OK, """
+            { "data": { "type": "resumenClinico", "attributes": {
+                "pacienteUuid": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "edadAnios": 68, "edadAproximada": false,
+                "sexo": "F", "pesoKg": 58.5, "tallaCm": 160, "alergias": [], "ultimaAtencion": { "fecha": "2026-12-01" } } } }
+            """));
+
+        var cliente = new ExpedienteClient(
+            new HttpClient(handler),
+            Options.Create(new ModulosOptions { Expediente = new ModuloEndpointOptions { UrlBase = "http://localhost:5104", Modo = "Http" } }),
+            new JwtTokenService(Options.Create(new JwtOptions { Llave = LlaveJwtPruebas })),
+            NullLogger<ExpedienteClient>.Instance);
+
+        var datos = await cliente.ObtenerLaboratoriosAsync(paciente);
+
+        Assert.Equal($"http://localhost:5104/api/pacientes/{paciente}/resumen-clinico", handler.Urls[0]);
+        Assert.Equal(68, datos.Edad);
+        Assert.Equal(58.5m, datos.PesoKg);
+        Assert.Null(datos.Tfg);
+        Assert.Null(datos.CreatininaSerica);
+        Assert.Null(datos.FechaMuestra);
     }
 
     [Fact]

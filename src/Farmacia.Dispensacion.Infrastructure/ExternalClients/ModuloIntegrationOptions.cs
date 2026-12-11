@@ -15,6 +15,15 @@ public sealed class JwtOptions
             : Llave;
 }
 
+/// <summary>Credenciales con las que Farmacia pide su token de servicio a Seguridad Informática.</summary>
+public sealed class CuentaServicioOptions
+{
+    public const string SectionName = "CuentaServicio";
+
+    public string ClientId { get; set; } = "farmacia";
+    public string ClientSecret { get; set; } = string.Empty;
+}
+
 public sealed class ModuloEndpointOptions
 {
     public string UrlBase { get; set; } = string.Empty;
@@ -27,6 +36,9 @@ public sealed class ModuloEndpointOptions
     /// <summary>UUID que identifica a la cuenta de servicio de Farmacia en el claim sub, cuando el destino lo exige.</summary>
     public string? SolicitanteUuid { get; set; }
 
+    /// <summary>Código con el que Farmacia se identifica como origen, si el destino espera uno distinto de FAR.</summary>
+    public string? ModuloOrigen { get; set; }
+
     /// <summary>Permisos que el módulo destino valida con el claim permiso.</summary>
     public string[] Permisos { get; set; } = [];
 }
@@ -35,7 +47,7 @@ public sealed class ModulosOptions
 {
     public const string SectionName = "Modulos";
 
-    public ModuloEndpointOptions Seguridad { get; set; } = new() { UrlBase = "http://localhost:5108", Modo = "Simulado" };
+    public ModuloEndpointOptions Seguridad { get; set; } = new() { UrlBase = "http://localhost:5089", Modo = "Simulado" };
     public ModuloEndpointOptions TrabajoSocial { get; set; } = new() { UrlBase = "http://localhost:5080", Modo = "Simulado" };
     public ModuloEndpointOptions Almacen { get; set; } = new()
     {
