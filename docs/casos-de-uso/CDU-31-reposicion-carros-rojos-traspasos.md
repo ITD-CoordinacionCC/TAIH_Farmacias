@@ -15,7 +15,7 @@
 
 Realiza traspasos de inventario entre Farmacia Central y sub-almacenes, repone automáticamente carros rojos y botiquines de quirófano según consumos registrados y audita sus caducidades locales.
 
-**Implementación documentada en esta rama:** Registra transferencias de lotes entre Farmacia Central y subalmacenes, consumo de carros o botiquines, reposición automática desde Central y alertas de caducidad en subalmacenes.
+**Implementación:** Registra transferencias de lotes entre Farmacia Central y subalmacenes, consumo de carros o botiquines, reposición automática desde Central y alertas de caducidad en subalmacenes.
 
 ## Criterios de aceptación
 
@@ -44,4 +44,4 @@ Realiza traspasos de inventario entre Farmacia Central y sub-almacenes, repone a
 - [x] Consumo, reposición automática y alertas de caducidad implementados.
 - [x] Prueba unitaria de traspaso, repetición y reposición.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

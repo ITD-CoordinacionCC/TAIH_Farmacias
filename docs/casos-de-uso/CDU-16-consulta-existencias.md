@@ -18,8 +18,9 @@ Consulta concurrente de existencias y disponibilidad por clave institucional (o 
 ## Criterios de aceptación
 
 - [ ] Consulta disponibilidad por clave institucional (y claves sustitutas equivalentes) usando caché L1 (memoria) y L2 (Redis) para soportar 80,000 usuarios simultáneos.
-- [ ] Las lecturas resueltas en caché no llegan a la base de datos relacional.
-- [ ] La caché se invalida o actualiza automáticamente cuando cambia el stock disponible.
+  - Parcial: la caché es solo en memoria (L1, 15 segundos, se invalida al mover stock). No hay Redis (L2) ni prueba de carga de 80,000 usuarios.
+- [x] Las lecturas resueltas en caché no llegan a la base de datos relacional.
+- [x] La caché se invalida o actualiza automáticamente cuando cambia el stock disponible.
 
 ## Flujo principal
 
@@ -31,6 +32,6 @@ Consulta concurrente de existencias y disponibilidad por clave institucional (o 
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

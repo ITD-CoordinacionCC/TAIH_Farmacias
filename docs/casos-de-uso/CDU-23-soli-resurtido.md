@@ -15,7 +15,7 @@
 
 Al detectar existencia en cero, stock mínimo crítico o imposibilidad de surtir recetas, envía automáticamente una solicitud formal de resurtido a Almacén General con cantidad, urgencia y vales vinculados.
 
-**Implementación documentada en esta rama:** El proceso de consolidación detecta inventario disponible en cero o por debajo del mínimo y vales pendientes de surtir. Cada requerimiento incluye clave, cantidad, prioridad y las referencias de vales relacionadas en su detalle auditable. Las solicitudes a Almacén se envían automáticamente.
+**Implementación:** El proceso de consolidación detecta inventario disponible en cero o por debajo del mínimo y vales pendientes de surtir. Cada requerimiento incluye clave, cantidad, prioridad y las referencias de vales relacionadas en su detalle auditable. Las solicitudes a Almacén se envían automáticamente.
 
 ## Criterios de aceptación
 
@@ -43,4 +43,4 @@ Al detectar existencia en cero, stock mínimo crítico o imposibilidad de surtir
 - [x] Registro de cantidad, prioridad y vales vinculados en la bitácora.
 - [x] Reintento e idempotencia cubiertos por pruebas.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

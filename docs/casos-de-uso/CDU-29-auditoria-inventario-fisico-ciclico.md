@@ -15,7 +15,7 @@
 
 Programa y ejecuta conteos físicos cíclicos comparando existencia real en anaquel o bóveda contra el kardex digital para registrar ajustes justificados de diferencias o mermas.
 
-**Implementación documentada en esta rama:** Genera una hoja de conteo ciego por almacén y ubicación. Al capturar los conteos físicos, calcula diferencias, exige justificación cuando hay discrepancia y registra ajustes de kardex con una pista auditable para Seguridad.
+**Implementación:** Genera una hoja de conteo ciego por almacén y ubicación. Al capturar los conteos físicos, calcula diferencias, exige justificación cuando hay discrepancia y registra ajustes de kardex con una pista auditable para Seguridad.
 
 ## Criterios de aceptación
 
@@ -41,4 +41,4 @@ Programa y ejecuta conteos físicos cíclicos comparando existencia real en anaq
 - [x] Conteo ciego, diferencia y ajuste justificado implementados.
 - [x] Prueba unitaria de hoja ciega, ajuste y bitácora.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

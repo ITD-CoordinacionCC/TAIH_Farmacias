@@ -31,6 +31,6 @@ Valida vigencia del vale y realiza la entrega física cuando el lote arriba al h
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

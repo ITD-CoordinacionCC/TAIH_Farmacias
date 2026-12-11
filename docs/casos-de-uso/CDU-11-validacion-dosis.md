@@ -17,9 +17,9 @@ Verifica que la dosis máxima, forma farmacéutica y vía de administración sea
 
 ## Criterios de aceptación
 
-- [ ] Valida que la dosis prescrita no exceda la dosis máxima permitida según el grupo etario y las reglas del catálogo clínico.
-- [ ] Verifica la coherencia entre la forma farmacéutica (presentación) y la vía de administración indicada en la receta.
-- [ ] Emite alertas visuales críticas cuando el medicamento corresponde a fármacos de alto riesgo o con similitud visual/fonética (LASA).
+- [x] Valida que la dosis prescrita no exceda la dosis máxima permitida según el grupo etario y las reglas del catálogo clínico.
+- [x] Verifica la coherencia entre la forma farmacéutica (presentación) y la vía de administración indicada en la receta.
+- [x] Emite alertas visuales críticas cuando el medicamento corresponde a fármacos de alto riesgo o con similitud visual/fonética (LASA).
 
 ## Flujo principal
 
@@ -40,6 +40,6 @@ Verifica que la dosis máxima, forma farmacéutica y vía de administración sea
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

@@ -17,9 +17,9 @@ Registra lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de b
 
 ## Criterios de aceptación
 
-- [ ] Registra las lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de biológicos e insulinas.
-- [ ] Dispara una alarma automática cuando ocurre una excursión térmica fuera del rango de 2°C a 8°C.
-- [ ] Conserva un historial auditable de lecturas y alertas térmicas.
+- [x] Registra las lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de biológicos e insulinas.
+- [x] Dispara una alarma automática cuando ocurre una excursión térmica fuera del rango de 2°C a 8°C.
+- [x] Conserva un historial auditable de lecturas y alertas térmicas.
 
 ## Flujo principal
 
@@ -37,6 +37,6 @@ Registra lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de b
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

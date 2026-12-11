@@ -17,9 +17,10 @@ Monitorea humedad relativa, temperatura ambiente controlada, protección lumíni
 
 ## Criterios de aceptación
 
-- [ ] Registra periódicamente las lecturas de humedad relativa y temperatura ambiente controlada, alertando ante desviaciones fuera de norma.
-- [ ] Verifica y documenta la protección lumínica para medicamentos fotosensibles.
+- [x] Registra periódicamente las lecturas de humedad relativa y temperatura ambiente controlada, alertando ante desviaciones fuera de norma.
+- [x] Verifica y documenta la protección lumínica para medicamentos fotosensibles.
 - [ ] Gestiona la asignación segura en anaquel o bóveda (notificando eventos de auditoría de resguardo hacia Seguridad Informática).
+  - Parcial: el resguardo en anaquel o bóveda funciona y el evento de auditoría queda en la bitácora intermodular; se enviará a Seguridad cuando publique `SEG-1`.
 
 ## Flujo principal
 
@@ -45,6 +46,6 @@ Monitorea humedad relativa, temperatura ambiente controlada, protección lumíni
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).
