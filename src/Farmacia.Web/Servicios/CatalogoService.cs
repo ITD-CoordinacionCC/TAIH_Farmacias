@@ -33,6 +33,9 @@ public sealed class CatalogoService(FarmaciaApiClient api, IMemoryCache cache, I
         return medicamentos;
     }
 
+    /// <summary>Olvida el catálogo guardado para que la siguiente consulta traiga los cambios recientes.</summary>
+    public void InvalidarMedicamentos() => cache.Remove(LlaveMedicamentos);
+
     /// <summary>Lotes con existencia (del semáforo de caducidades). Si el rol no puede verlos, regresa una lista vacía.</summary>
     public async Task<IReadOnlyList<LoteSemaforo>> LotesAsync(CancellationToken cancelacion = default)
     {

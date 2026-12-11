@@ -18,7 +18,7 @@ public static class Formato
         ["tecnica"] = "técnica", ["informacion"] = "información", ["validacion"] = "validación", ["urgencias"] = "urgencias",
         ["hospitalizacion"] = "hospitalización", ["quirofano"] = "quirófano", ["quirurgico"] = "quirúrgico",
         ["danado"] = "dañado", ["integro"] = "íntegro", ["conciliacion"] = "conciliación", ["interaccion"] = "interacción",
-        ["medica"] = "médica", ["unica"] = "única", ["administracion"] = "administración", ["automatico"] = "automático"
+        ["medica"] = "médica", ["autorizacion"] = "autorización", ["transito"] = "tránsito", ["unica"] = "única", ["administracion"] = "administración", ["automatico"] = "automático"
     };
 
     /// <summary><c>EXCURSION_TERMICA</c> → <c>Excursión térmica</c>.</summary>
@@ -63,11 +63,11 @@ public static class Formato
     {
         "VERDE" or "CONFORME" or "EN_RANGO" or "ACEPTADA" or "ACEPTADO" or "APROBADA" or "ACTIVO" or "CONFIRMADA"
             or "ATENDIDO" or "LIBERADO" or "SIN_AJUSTE" or "AUTORIZADO" or "ENTREGADA" or "DESPACHADO"
-            or "CANJEADO" or "LISTA_PARA_RECOGER" or "LISTO_PARA_ENTREGA" or "CONCILIADA_REINGRESO" => "text-bg-success",
+            or "CANJEADO" or "LISTA_PARA_RECOGER" or "LISTO_PARA_ENTREGA" or "CONCILIADA_REINGRESO" or "ENTREGADO" or "SURTIDA" => "text-bg-success",
         "AMARILLO" or "DESVIACION" or "PENDIENTE" or "PENDIENTE_DECISION" or "EN_PROCESO" or "EN_EVALUACION" or "SOSPECHA"
             or "REQUIERE_REVISION" or "ACEPTADA_PARCIAL" or "INFORMATIVA" or "ENVIADO" or "MODERADA"
             or "PARCIAL_CON_VALE" or "PARCIAL" or "PREPARANDO" or "OBSERVADO" or "CONCILIADA_MERMA"
-            or "EN_PREPARACION" or "SOLICITADO" => "text-bg-warning",
+            or "EN_PREPARACION" or "SOLICITADO" or "PENDIENTE_AUTORIZACION_MEDICA" or "EN_TRANSITO" => "text-bg-warning",
         "ROJO" or "CADUCADO" or "EXCURSION_TERMICA" or "NO_CONFORME" or "RECHAZADA" or "RECHAZADO" or "BLOQUEADO"
             or "RETIRADO" or "CRITICA" or "CANCELADO" or "CANCELADA" or "GRAVE" or "MORTAL" or "SERIA"
             or "VENCIDO" or "VENCIDA" or "CONTRAINDICADA" or "BLOQUEADO_NEFROTOXICIDAD" => "text-bg-danger",

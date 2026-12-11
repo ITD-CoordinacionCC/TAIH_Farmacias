@@ -51,7 +51,9 @@ public abstract class PaginaFarmacia : PageModel
     protected bool FormularioValido(string prefijo)
     {
         var ajenas = ModelState.Keys
-            .Where(k => k.Length > 0 && k != prefijo && !k.StartsWith(prefijo + ".", StringComparison.Ordinal))
+            .Where(k => k.Length > 0 && k != prefijo
+                        && !k.StartsWith(prefijo + ".", StringComparison.Ordinal)
+                        && !k.StartsWith(prefijo + "[", StringComparison.Ordinal))
             .ToList();
         foreach (var clave in ajenas)
         {

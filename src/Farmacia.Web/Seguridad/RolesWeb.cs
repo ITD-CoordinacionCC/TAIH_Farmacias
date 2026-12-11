@@ -22,12 +22,17 @@ public static class RolesWeb
     // Distribución hospitalaria (CDU-07 a CDU-09)
     public const string DistribucionHospitalaria = $"{Aux},{Farm},{Sup}";
     public const string Devoluciones = Todos;
+    public const string DespachosEspecializados = $"{Aux},{Farm},{Sup}";
 
     // Validación clínica
     public const string Interacciones = Todos;
     public const string ValidacionPrescripcion = $"{Farm},{Sup}";
     public const string AjustePosologico = $"{Farm},{Sup}";
     public const string DecidirAjuste = Farm;
+    public const string AlternativasTerapeuticas = $"{Farm},{Resp}";
+    public const string ConfigurarAlternativas = Farm;
+    public const string ReglasClinicas = $"{Farm},{Resp},{Sup}";
+    public const string ConfigurarReglasClinicas = Farm;
 
     // Medicamentos controlados
     public const string LibroControl = $"{Resp},{Sup}";
@@ -44,11 +49,16 @@ public static class RolesWeb
     public const string CondicionesAmbientales = Todos;
     public const string Caducidades = $"{Aux},{Farm},{Sup}";
     public const string BajasTecnicas = Sup;
+    public const string CatalogoExistencias = Todos;
+    public const string AdministrarCatalogo = $"{Farm},{Resp}";
+    public const string AuditoriasInventario = Sup;
+    public const string Traspasos = $"{Aux},{Farm},{Sup}";
 
     // Abasto
     public const string Requerimientos = Todos;
     public const string GestionarRequerimientos = $"{Aux},{Sup}";
     public const string RecepcionLotes = $"{Aux},{Sup}";
+    public const string BitacoraEnvios = $"{Aux},{Farm},{Sup}";
 
     /// <summary>Indica si el usuario tiene alguno de los roles de la lista separada por comas.</summary>
     public static bool Tiene(ClaimsPrincipal usuario, string roles) =>
