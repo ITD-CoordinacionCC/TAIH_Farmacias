@@ -1,0 +1,76 @@
+@page
+@model Farmacia.Web.Pages.Inventario.BajasTecnicasModel
+@{
+    ViewData["Title"] = "Bajas técnicas";
+}
+
+<partial name="_Encabezado" model='("Bajas técnicas", "CDU-20", "Saca del inventario lo caducado, dañado o que perdió la cadena de frío. Cada baja genera un requerimiento de reposición a Almacén.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="post" class="tarjeta">
+            <h2>Registrar una baja</h2>
+            <div class="mb-2"><label asp-for="Formulario.ClaveMedicamento" class="form-label"></label><select asp-for="Formulario.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+            <div class="row g-2 mb-2">
+                <div class="col-7">
+                    <label asp-for="Formulario.NumeroLote" class="form-label"></label>
+                    <input asp-for="Formulario.NumeroLote" class="form-control" list="lotes-conocidos" />
+                    <datalist id="lotes-conocidos">
+                        @foreach (var l in Model.Lotes)
+                        {
+                            <option value="@l.NumeroLote">@l.NombreGenerico · caduca @Formato.Fecha(l.FechaCaducidad)</option>
+                        }
+                    </datalist>
+                </div>
+                <div class="col-5"><label asp-for="Formulario.Motivo" class="form-label"></label><select asp-for="Formulario.Motivo" asp-items="Model.Motivos" class="form-select"><option value="">—</option></select></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Formulario.Cantidad" class="form-label"></label><input asp-for="Formulario.Cantidad" class="form-control" min="1" /></div>
+                <div class="col-6"><label asp-for="Formulario.FolioReferencia" class="form-label"></label><input asp-for="Formulario.FolioReferencia" class="form-control" placeholder="Opcional" /></div>
+            </div>
+            <div class="mb-3"><label asp-for="Formulario.Observaciones" class="form-label"></label><textarea asp-for="Formulario.Observaciones" class="form-control" rows="2"></textarea></div>
+            <button type="submit" class="btn btn-danger">Dar de baja</button>
+        </form>
+    </div>
+
+    <div class="col-xl-7">
+        <form method="get" class="tarjeta">
+            <h2>Consultar una baja</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-BAJ-…" aria-label="Folio de la baja" />
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.Baja is { } b)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">@b.FolioBaja</h2>
+                    <span class="text-body-secondary small">@Formato.Fecha(b.FechaBaja)</span>
+                </div>
+                <dl class="row dato mb-0">
+                    <div class="col-sm-4"><dt>Medicamento</dt><dd>@b.ClaveMedicamento</dd></div>
+                    <div class="col-sm-4"><dt>Lote</dt><dd>@b.NumeroLote</dd></div>
+                    <div class="col-sm-4"><dt>Motivo</dt><dd>@Formato.Texto(b.Motivo)</dd></div>
+                    <div class="col-sm-4"><dt>Piezas dadas de baja</dt><dd>@b.CantidadBaja</dd></div>
+                    <div class="col-sm-4"><dt>Estado del lote</dt><dd><span class="badge @Formato.ClaseEtiqueta(b.EstadoLote)">@Formato.Texto(b.EstadoLote)</span></dd></div>
+                    <div class="col-sm-4">
+                        <dt>Requerimiento de reposición</dt>
+                        <dd>
+                            @if (b.FolioRequerimiento is { } folioReq)
+                            {
+                                <a asp-page="/Abasto/Requerimiento" asp-route-folio="@folioReq">@folioReq</a>
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        }
+    </div>
+</div>
