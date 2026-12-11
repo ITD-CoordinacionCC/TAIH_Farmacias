@@ -7,7 +7,7 @@
 | **Tipo de operación** | Escritura / Auditoría |
 | **Módulos involucrados** | Urgencias, Piso, Quirófano, Consulta, Almacén, Imagenología, Banco de Sangre |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
@@ -15,24 +15,31 @@
 
 Registra y da seguimiento en bitácora a todas las entregas programadas, kits, despachos urgentes o devoluciones físicas que Farmacia debe enviar a los otros módulos, con acuse de recibo.
 
+**Implementación documentada en esta rama:** Registra automáticamente los despachos, kits, solicitudes urgentes y devoluciones físicas vinculadas con otros módulos. Cada envío conserva su destino, tipo, estado y eventos de auditoría. Los criterios de registro, consulta de estado y acuse electrónico están implementados.
+
 ## Criterios de aceptación
 
-- [ ] Registra automáticamente en bitácora cada entrega programada, kit quirúrgico, despacho urgente o devolución física que debe enviarse desde Farmacia hacia los módulos destino.
-- [ ] Permite rastrear el estado de cada envío (`Pendiente`, `En Tránsito`, `Entregado`) e incorpora el acuse de recibo electrónico con usuario, fecha y hora de recepción en el área clínica o almacén.
-- [ ] Conserva un historial auditable de despachos y devoluciones intermodulares para conciliación operativa.
+- [x] Registra automáticamente en bitácora cada entrega programada, kit quirúrgico, despacho urgente o devolución física que debe enviarse desde Farmacia hacia los módulos destino.
+- [x] Permite rastrear el estado de cada envío (`Pendiente`, `En Tránsito`, `Entregado`) e incorpora el acuse de recibo electrónico con usuario, fecha y hora de recepción en el área clínica o almacén.
+- [x] Conserva un historial auditable de despachos y devoluciones intermodulares para conciliación operativa.
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. La creación de un despacho hospitalario, especializado o urgente agrega una entrada `PENDIENTE` en `inventario.bitacora_intermodular` dentro de la misma operación que registra el despacho.
+2. Al confirmar la salida física, Farmacia registra `EN_TRANSITO` y conserva quién hizo el cambio y cuándo.
+3. El módulo receptor registra el acuse con `POST /api/bitacora-envios/{folio}/acuse`, indicando el usuario receptor. Farmacia guarda `ENTREGADO`, la fecha y hora y el usuario que recibió.
+4. `GET /api/bitacora-envios` consulta los envíos y `GET /api/bitacora-envios/{folio}` devuelve el historial de estados.
+5. Las devoluciones físicas recibidas por Farmacia se registran con su módulo de origen, partida, usuario y acuse en la bitácora.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- El acuse no se puede registrar antes de marcar el envío `EN_TRANSITO` (`409 ENVIO_NO_EN_TRANSITO`).
+- Repetir el acuse devuelve el registro existente y no duplica el evento.
+- Los módulos consultan por `GET`; el contrato no permite notificaciones push entre módulos.
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-22-registro-bitacora-envios-despachos.md`
+- [x] Criterios de registro, estado, acuse e historial implementados.
+- [x] Pruebas unitarias del flujo de envío y acuse.
+- [x] Flujo y excepciones documentados.
+- [ ] Pull request hacia `develop` aprobado y CI en verde.

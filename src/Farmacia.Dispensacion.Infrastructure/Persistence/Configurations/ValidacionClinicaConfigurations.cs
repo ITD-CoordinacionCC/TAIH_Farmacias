@@ -130,3 +130,21 @@ public sealed class AlertaLasaConfiguration : IEntityTypeConfiguration<AlertaLas
         builder.HasOne<Medicamento>().WithMany().HasForeignKey(x => x.MedicamentoSimilarId);
     }
 }
+
+public sealed class AlternativaTerapeuticaConfiguration : IEntityTypeConfiguration<AlternativaTerapeutica>
+{
+    public void Configure(EntityTypeBuilder<AlternativaTerapeutica> builder)
+    {
+        builder.ToTable("alternativas_terapeuticas", "validacion_clinica");
+        builder.HasKey(x => x.AlternativaId);
+        builder.Property(x => x.AlternativaId).HasColumnName("alternativa_id").ValueGeneratedOnAdd();
+        builder.Property(x => x.MedicamentoOrigenId).HasColumnName("medicamento_origen_id").IsRequired();
+        builder.Property(x => x.MedicamentoAlternativoId).HasColumnName("medicamento_alternativo_id").IsRequired();
+        builder.Property(x => x.Justificacion).HasColumnName("justificacion").IsRequired();
+        builder.Property(x => x.RequiereAutorizacionMedica).HasColumnName("requiere_autorizacion_medica").IsRequired();
+        builder.Property(x => x.Activa).HasColumnName("activa").IsRequired();
+        builder.Property(x => x.FechaRegistro).HasColumnName("fecha_registro").IsRequired();
+        builder.HasOne<Medicamento>().WithMany().HasForeignKey(x => x.MedicamentoOrigenId);
+        builder.HasOne<Medicamento>().WithMany().HasForeignKey(x => x.MedicamentoAlternativoId);
+    }
+}

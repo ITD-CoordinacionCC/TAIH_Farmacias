@@ -2,6 +2,7 @@ using System.Text.Json;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Common.Services;
+using Farmacia.Dispensacion.Application.Features.CasosAsignados;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Enums;
 using Farmacia.Dispensacion.Domain.Exceptions;
@@ -208,6 +209,12 @@ public sealed class RecibirLotesHandler : IRequestHandler<RecibirLotesCommand, R
                     },
                     observaciones: ContratoNormalizer.ConstruirMarcaFolio(folioActa),
                     acuse: true));
+            }
+
+            if (aceptadas.Count > 0)
+            {
+                await ConsultarSeguimientoResurtidoHandler.AplicarRecepcionFisicaAsync(
+                    _writeDb, folioSolicitud, folioRecepcion, request.PersonalUuid, ct);
             }
 
             await _writeDb.SaveChangesAsync(ct);

@@ -12,12 +12,12 @@ body:
   - type: dropdown
     id: microservicio
     attributes:
-      label: Microservicio
+      label: Dominio dentro de Farmacia.Dispensacion.Api
       options:
-        - Farmacia.CatalogoInventario.Api
-        - Farmacia.Dispensacion.Api
-        - Farmacia.ValidacionClinica.Api
-        - Farmacia.MedicamentosControlados.Api
+        - Dispensación
+        - Validación clínica
+        - Medicamentos controlados
+        - Catálogo e inventario
     validations:
       required: true
   - type: input

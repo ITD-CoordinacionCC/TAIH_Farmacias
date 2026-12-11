@@ -70,10 +70,12 @@ public sealed class ConsolidarRequerimientosHandler
     };
 
     private readonly IWriteDbContext _writeDb;
+    private readonly IAlmacenClient _almacenClient;
 
-    public ConsolidarRequerimientosHandler(IWriteDbContext writeDb)
+    public ConsolidarRequerimientosHandler(IWriteDbContext writeDb, IAlmacenClient almacenClient)
     {
         _writeDb = writeDb;
+        _almacenClient = almacenClient;
     }
 
     public async Task<ConsolidacionRequerimientosResponse> Handle(
@@ -212,6 +214,45 @@ public sealed class ConsolidarRequerimientosHandler
             _writeDb.BitacoraIntermodular.AddRange(nuevos);
             await _writeDb.SaveChangesAsync(cancellationToken);
         }
+
+        // CDU-23: el ciclo envía las solicitudes nuevas y reintenta las que quedaron pendientes
+        // cuando Almacén estaba simulado o fuera de línea.
+        var registrosAlm = await _writeDb.BitacoraIntermodular
+            .Where(b => b.ModuloOrigen == "FAR" && b.ModuloDestino == "ALM"
+                        && RequerimientosHelper.TiposOperacion.Contains(b.TipoOperacion))
+            .ToListAsync(cancellationToken);
+        foreach (var registro in registrosAlm)
+        {
+            var detalle = RequerimientosHelper.Leer(registro);
+            if (detalle.Estado != EstadoRequerimiento.Pendiente || detalle.FolioExterno is not null
+                || detalle.Origen is not (OrigenRequerimiento.StockMinimo or OrigenRequerimiento.ValePendiente)
+                || detalle.ClaveMedicamento is null || detalle.Cantidad is not > 0)
+            {
+                continue;
+            }
+            var resurtido = await _almacenClient.SolicitarResurtidoAsync(
+                detalle.ClaveMedicamento,
+                detalle.Cantidad.Value,
+                detalle.FolioRequerimiento,
+                detalle.Prioridad == PrioridadRequerimiento.Urgente ? "URGENTE" : "NORMAL",
+                cancellationToken);
+            if (!resurtido.ModuloDisponible || string.IsNullOrWhiteSpace(resurtido.FolioRequisicion))
+            {
+                RequerimientosHelper.AgregarNota(registro, detalle, Sistema,
+                    "Solicitud automática pendiente de enlace con Almacén; se reintentará en el siguiente ciclo.");
+            }
+            else if (resurtido.Estado == "RECHAZADA")
+            {
+                RequerimientosHelper.CambiarEstado(registro, detalle, EstadoRequerimiento.Rechazado,
+                    Sistema, "Almacén rechazó la solicitud automática.");
+            }
+            else
+            {
+                RequerimientosHelper.CambiarEstado(registro, detalle, EstadoRequerimiento.Enviado,
+                    Sistema, $"Solicitud automática enviada a Almacén: {resurtido.FolioRequisicion}.", resurtido.FolioRequisicion);
+            }
+        }
+        await _writeDb.SaveChangesAsync(cancellationToken);
 
         return new ConsolidacionRequerimientosResponse(stock, vales, datos, nuevos.Select(n => n.ReferenciaId!).ToList());
     }

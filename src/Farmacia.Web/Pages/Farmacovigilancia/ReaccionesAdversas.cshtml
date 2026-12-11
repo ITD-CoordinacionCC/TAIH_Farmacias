@@ -1,0 +1,76 @@
+@page
+@model Farmacia.Web.Pages.Farmacovigilancia.ReaccionesAdversasModel
+@{
+    ViewData["Title"] = "Reacciones adversas";
+}
+
+<partial name="_Encabezado" model='("Sospechas de reacción adversa (SRAM)", "CDU-14", "Registra una sospecha, consúltala por folio y confírmala o descártala con su causalidad.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-6">
+        <form method="post" asp-page-handler="Registrar" class="tarjeta">
+            <h2>Registrar una sospecha</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-md-7"><label asp-for="Registro.PacienteUuid" class="form-label"></label><input asp-for="Registro.PacienteUuid" class="form-control" /></div>
+                <div class="col-md-5"><label asp-for="Registro.FechaIncidente" class="form-label"></label><input asp-for="Registro.FechaIncidente" type="datetime-local" class="form-control" /></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-7">
+                    <label asp-for="Registro.ClaveMedicamento" class="form-label"></label>
+                    <select asp-for="Registro.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select>
+                </div>
+                <div class="col-md-5"><label asp-for="Registro.NumeroLote" class="form-label"></label><input asp-for="Registro.NumeroLote" class="form-control" /></div>
+            </div>
+            <div class="mb-2">
+                <label asp-for="Registro.Gravedad" class="form-label"></label>
+                <select asp-for="Registro.Gravedad" asp-items="Model.Gravedades" class="form-select"><option value="">—</option></select>
+            </div>
+            <div class="mb-2"><label asp-for="Registro.DescripcionClinica" class="form-label"></label><textarea asp-for="Registro.DescripcionClinica" class="form-control" rows="3"></textarea></div>
+            <div class="mb-3"><label asp-for="Registro.Desenlace" class="form-label"></label><input asp-for="Registro.Desenlace" class="form-control" placeholder="Recuperado, en tratamiento…" /></div>
+            <button type="submit" class="btn btn-primary">Registrar SRAM</button>
+        </form>
+    </div>
+
+    <div class="col-xl-6">
+        <form method="get" class="tarjeta">
+            <h2>Consultar por folio</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-SRAM-…" aria-label="Folio de la SRAM" />
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.Sram is { } s)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">@s.FolioSram</h2>
+                    <span class="badge @Formato.ClaseEtiqueta(s.Estado) fs-6">@Formato.Texto(s.Estado)</span>
+                </div>
+                <dl class="row dato mb-0">
+                    <div class="col-sm-6"><dt>Paciente</dt><dd class="small">@s.PacienteUuid</dd></div>
+                    <div class="col-sm-6"><dt>Medicamento</dt><dd>@s.ClaveMedicamento</dd></div>
+                    <div class="col-sm-4"><dt>Lote</dt><dd>@(s.NumeroLote ?? "—")</dd></div>
+                    <div class="col-sm-4"><dt>Gravedad</dt><dd><span class="badge @Formato.ClaseEtiqueta(s.Gravedad)">@Formato.Texto(s.Gravedad)</span></dd></div>
+                    <div class="col-sm-4"><dt>Causalidad</dt><dd>@Formato.Texto(s.Causalidad)</dd></div>
+                </dl>
+
+                @if (Model.PuedeEvaluar)
+                {
+                    <form method="post" asp-page-handler="Evaluar" asp-route-folio="@s.FolioSram" class="border-top pt-3 mt-2">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label asp-for="Evaluacion.Causalidad" class="form-label"></label>
+                                <select asp-for="Evaluacion.Causalidad" asp-items="Model.Causalidades" class="form-select"><option value="">—</option></select>
+                            </div>
+                            <div class="col-md-6"><label asp-for="Evaluacion.Observaciones" class="form-label"></label><input asp-for="Evaluacion.Observaciones" class="form-control" /></div>
+                        </div>
+                        <button type="submit" name="Evaluacion.Estado" value="@EstadoReaccionAdversa.Confirmada" class="btn btn-danger">Confirmar SRAM</button>
+                        <button type="submit" name="Evaluacion.Estado" value="@EstadoReaccionAdversa.Descartada" class="btn btn-outline-secondary">Descartar</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+</div>

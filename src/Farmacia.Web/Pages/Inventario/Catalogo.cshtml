@@ -1,0 +1,94 @@
+@page
+@model Farmacia.Web.Pages.Inventario.CatalogoModel
+@{
+    ViewData["Title"] = "Catálogo y existencias";
+}
+
+<partial name="_Encabezado" model='("Catálogo y existencias", "CDU-16", "Cuadro básico institucional con la existencia disponible de cada clave y sus alternativas si no hay.")' />
+<partial name="_Mensajes" model="Model" />
+
+<form method="get" class="tarjeta">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label asp-for="Busqueda" class="form-label">Buscar</label>
+            <input asp-for="Busqueda" class="form-control" placeholder="Nombre genérico o clave" />
+        </div>
+        <div class="col-md-2 form-check ms-2">
+            <input asp-for="SoloAltoRiesgo" class="form-check-input" />
+            <label asp-for="SoloAltoRiesgo" class="form-check-label">Solo alto riesgo</label>
+        </div>
+        <div class="col-md-2 form-check">
+            <input asp-for="SoloRedFria" class="form-check-input" />
+            <label asp-for="SoloRedFria" class="form-check-label">Solo red fría</label>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">Buscar</button></div>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="tarjeta">
+            <h2>Medicamentos (@Model.Medicamentos.Count)</h2>
+            @if (Model.Medicamentos.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay medicamentos con estos filtros.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead><tr><th>Clave</th><th>Medicamento</th><th>Vías</th><th>Características</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var m in Model.Medicamentos)
+                            {
+                                <tr class="@(m.ClaveMedicamento == Model.Clave ? "table-active" : "")">
+                                    <td class="small">@m.ClaveMedicamento</td>
+                                    <td>@m.DenominacionGenerica <span class="text-body-secondary">@m.Concentracion</span><div class="small text-body-secondary">@m.Presentacion</div></td>
+                                    <td class="small">@string.Join(", ", (m.ViasAdministracion ?? []).Select(Formato.Texto))</td>
+                                    <td>
+                                        @if (m.EsControlado) { <span class="badge text-bg-dark">Controlado @m.FraccionControlado</span> }
+                                        @if (m.AltoRiesgo) { <span class="badge text-bg-danger">Alto riesgo</span> }
+                                        @if (m.RequiereRedFria) { <span class="badge text-bg-info">Red fría</span> }
+                                        @if (!m.Activo) { <span class="badge text-bg-secondary">Inactivo</span> }
+                                    </td>
+                                    <td class="text-end"><a href="@Model.RutaCon(m.ClaveMedicamento)" class="btn btn-sm btn-outline-primary">Existencia</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        @if (Model.Existencia is { } e)
+        {
+            <div class="tarjeta">
+                <h2>@(Model.Seleccionado?.DenominacionGenerica ?? e.ClaveMedicamento)</h2>
+                <p class="mb-3">
+                    <span class="badge @(e.Disponible ? "text-bg-success" : "text-bg-danger") fs-6">@(e.Disponible ? "Disponible" : "Sin existencia")</span>
+                    <span class="ms-2">@e.CantidadDisponible piezas disponibles</span>
+                </p>
+                @if (e.Alternativas is { Count: > 0 } alternativas)
+                {
+                    <p class="small text-body-secondary mb-1">Alternativas con existencia:</p>
+                    <ul class="mb-0">
+                        @foreach (var a in alternativas)
+                        {
+                            <li>@a.NombreGenerico <span class="small text-body-secondary">(@a.ClaveMedicamento)</span> · @a.CantidadDisponible piezas</li>
+                        }
+                    </ul>
+                }
+                else if (!e.Disponible)
+                {
+                    <p class="small text-body-secondary mb-0">No hay alternativas configuradas con existencia.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="tarjeta text-body-secondary">Elige un medicamento para ver su existencia disponible.</div>
+        }
+    </div>
+</div>

@@ -207,7 +207,8 @@ public sealed record ReglaInteraccionDto(
     string Severidad,
     string Descripcion,
     string? Recomendacion,
-    bool Activa);
+    bool Activa,
+    long Id = 0);
 
 public sealed record ListarReglasInteraccionesQuery : IQuery<IReadOnlyList<ReglaInteraccionDto>>;
 
@@ -246,7 +247,8 @@ public sealed class ListarReglasInteraccionesHandler
                     Severidad: r.NivelSeveridad,
                     Descripcion: r.Descripcion,
                     Recomendacion: r.Recomendacion,
-                    Activa: r.Activa);
+                    Activa: r.Activa,
+                    Id: r.ReglaInteraccionId);
             })
             .ToList();
     }

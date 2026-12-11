@@ -1,6 +1,7 @@
 using Farmacia.Dispensacion.Api.Extensions;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Features.Requerimientos;
+using Farmacia.Dispensacion.Application.Features.CasosAsignados;
 using Farmacia.Dispensacion.Domain.Enums;
 using FluentValidation;
 using FluentValidation.Results;
@@ -53,6 +54,15 @@ public sealed class RequerimientosController : ControllerBase
     {
         var result = await _sender.Send(new ConsultarRequerimientoQuery(folioRequerimiento), cancellationToken);
         return Ok(ContratoHelper.Envolver("requerimiento", ARespuestaApi(result)));
+    }
+
+    /// <summary>CDU-24: consulta el estado de Almacén y la disponibilidad local de vales después de la recepción.</summary>
+    [HttpGet("{folioRequerimiento}/seguimiento-almacen")]
+    public async Task<IActionResult> ConsultarSeguimientoAlmacen(
+        [FromRoute] string folioRequerimiento, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new ConsultarSeguimientoResurtidoQuery(folioRequerimiento), cancellationToken);
+        return Ok(ContratoHelper.Envolver("seguimientoResurtido", result));
     }
 
     /// <summary>

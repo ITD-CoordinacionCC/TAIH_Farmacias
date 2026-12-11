@@ -1,0 +1,40 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+<div class="login">
+    <div class="tarjeta p-4">
+        <h1 class="h4 mb-1">Servicio de Farmacias</h1>
+        <p class="text-body-secondary mb-4">Inicia sesión con tu cuenta de Farmacia.</p>
+
+        @if (Model.Expirada)
+        {
+            <div class="alert alert-warning" role="status">Tu sesión expiró. Vuelve a iniciar sesión.</div>
+        }
+        @if (Model.Error is not null)
+        {
+            <div class="alert alert-danger" role="alert">@Model.Error</div>
+        }
+
+        <form method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3">
+                <label asp-for="Usuario" class="form-label"></label>
+                <input asp-for="Usuario" class="form-control" autocomplete="username" autofocus />
+                <span asp-validation-for="Usuario" class="text-danger small"></span>
+            </div>
+            <div class="mb-4">
+                <label asp-for="Contrasena" class="form-label"></label>
+                <input asp-for="Contrasena" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Contrasena" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Entrar</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

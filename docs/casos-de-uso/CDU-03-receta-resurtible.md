@@ -7,7 +7,7 @@
 | **Tipo de operación** | Lectura / Escritura / Monitoreo |
 | **Módulos involucrados** | Consulta Externa, Expediente Clínico |
 | **Grupo funcional** | Derechohabiencia y receta |
-| **Microservicio** | `Farmacia.Dispensacion.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
 | **Rama de trabajo** | `feature/bolstalex` |
 | **Responsable** | @BolstAlex |
 

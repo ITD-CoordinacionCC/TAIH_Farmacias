@@ -1,5 +1,6 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Common.Models;
+using Farmacia.Dispensacion.Application.Common.Services;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Enums;
@@ -231,6 +232,22 @@ public sealed class RegistrarDevolucionHandler
                     });
                 }
             }
+
+            var registroIntermodular = BitacoraHelper.Crear(
+                modulo, "FAR", TipoOperacionBitacora.DevolucionFisicaRecibida, folioDevolucion,
+                new
+                {
+                    folioDevolucion,
+                    moduloOrigen = modulo,
+                    request.FolioReferencia,
+                    request.FolioDespachoOrigen,
+                    recibidoPor = request.PersonalUuid,
+                    partidas = partidasNorm.Select(p => new { p.ClaveMedicamento, p.CantidadDevuelta, p.NumeroLote })
+                },
+                observaciones: "Devolución física recibida y conciliada en Farmacia.", acuse: true);
+            registroIntermodular.EstadoEnvio = "ENTREGADO";
+            registroIntermodular.AcusePor = request.PersonalUuid?.Trim();
+            _writeDb.BitacoraIntermodular.Add(registroIntermodular);
 
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);

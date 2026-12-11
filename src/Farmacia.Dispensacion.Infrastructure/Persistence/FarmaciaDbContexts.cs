@@ -37,12 +37,15 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
     public DbSet<BitacoraIntermodular> BitacoraIntermodular => Set<BitacoraIntermodular>();
     public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamiento => Set<CondicionAlmacenamiento>();
+    public DbSet<AuditoriaInventario> AuditoriasInventario => Set<AuditoriaInventario>();
+    public DbSet<DetalleAuditoriaInventario> DetallesAuditoriaInventario => Set<DetalleAuditoriaInventario>();
 
     public DbSet<ReaccionAdversa> ReaccionesAdversas => Set<ReaccionAdversa>();
     public DbSet<ReglaInteraccion> ReglasInteracciones => Set<ReglaInteraccion>();
     public DbSet<EvaluacionClinica> EvaluacionesClinicas => Set<EvaluacionClinica>();
     public DbSet<ReglaDosisMaxima> ReglasDosisMaximas => Set<ReglaDosisMaxima>();
     public DbSet<AlertaLasa> AlertasLasa => Set<AlertaLasa>();
+    public DbSet<AlternativaTerapeutica> AlternativasTerapeuticas => Set<AlternativaTerapeutica>();
 
     public DbSet<LibroControlRegistro> LibroControl => Set<LibroControlRegistro>();
     public DbSet<Custodia> Custodias => Set<Custodia>();
@@ -131,11 +134,14 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public DbSet<MovimientoInventario> MovimientosInventarioSet => Set<MovimientoInventario>();
     public DbSet<BitacoraIntermodular> BitacoraIntermodularSet => Set<BitacoraIntermodular>();
     public DbSet<CondicionAlmacenamiento> CondicionesAlmacenamientoSet => Set<CondicionAlmacenamiento>();
+    public DbSet<AuditoriaInventario> AuditoriasInventarioSet => Set<AuditoriaInventario>();
+    public DbSet<DetalleAuditoriaInventario> DetallesAuditoriaInventarioSet => Set<DetalleAuditoriaInventario>();
     public DbSet<ReaccionAdversa> ReaccionesAdversasSet => Set<ReaccionAdversa>();
     public DbSet<ReglaInteraccion> ReglasInteraccionesSet => Set<ReglaInteraccion>();
     public DbSet<EvaluacionClinica> EvaluacionesClinicasSet => Set<EvaluacionClinica>();
     public DbSet<ReglaDosisMaxima> ReglasDosisMaximasSet => Set<ReglaDosisMaxima>();
     public DbSet<AlertaLasa> AlertasLasaSet => Set<AlertaLasa>();
+    public DbSet<AlternativaTerapeutica> AlternativasTerapeuticasSet => Set<AlternativaTerapeutica>();
     public DbSet<LibroControlRegistro> LibroControlSet => Set<LibroControlRegistro>();
     public DbSet<Custodia> CustodiasSet => Set<Custodia>();
 
@@ -159,12 +165,15 @@ public sealed class FarmaciaReadDbContext : DbContext, IReadDbContext
     public IQueryable<MovimientoInventario> MovimientosInventario => MovimientosInventarioSet.AsNoTracking();
     public IQueryable<BitacoraIntermodular> BitacoraIntermodular => BitacoraIntermodularSet.AsNoTracking();
     public IQueryable<CondicionAlmacenamiento> CondicionesAlmacenamiento => CondicionesAlmacenamientoSet.AsNoTracking();
+    public IQueryable<AuditoriaInventario> AuditoriasInventario => AuditoriasInventarioSet.AsNoTracking();
+    public IQueryable<DetalleAuditoriaInventario> DetallesAuditoriaInventario => DetallesAuditoriaInventarioSet.AsNoTracking();
 
     public IQueryable<ReaccionAdversa> ReaccionesAdversas => ReaccionesAdversasSet.AsNoTracking();
     public IQueryable<ReglaInteraccion> ReglasInteracciones => ReglasInteraccionesSet.AsNoTracking();
     public IQueryable<EvaluacionClinica> EvaluacionesClinicas => EvaluacionesClinicasSet.AsNoTracking();
     public IQueryable<ReglaDosisMaxima> ReglasDosisMaximas => ReglasDosisMaximasSet.AsNoTracking();
     public IQueryable<AlertaLasa> AlertasLasa => AlertasLasaSet.AsNoTracking();
+    public IQueryable<AlternativaTerapeutica> AlternativasTerapeuticas => AlternativasTerapeuticasSet.AsNoTracking();
 
     public IQueryable<LibroControlRegistro> LibroControl => LibroControlSet.AsNoTracking();
     public IQueryable<Custodia> Custodias => CustodiasSet.AsNoTracking();

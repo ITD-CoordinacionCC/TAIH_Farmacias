@@ -1,0 +1,6 @@
+@model (string Titulo, string Cdu, string Descripcion)
+<div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
+    <h1 class="h3 mb-0">@Model.Titulo</h1>
+    <span class="badge rounded-pill text-bg-light border">@Model.Cdu</span>
+</div>
+<p class="text-body-secondary mb-4">@Model.Descripcion</p>

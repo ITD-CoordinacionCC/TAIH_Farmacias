@@ -1,15 +1,15 @@
-# CDU-19 · Bloqueo y Retiro de Lote por Alerta Sanitaria
+# CDU-15 · Bloqueo y Retiro de Lote por Alerta Sanitaria
 
 | Campo | Valor |
 |-------|-------|
-| **ID** | CDU-19 |
+| **ID** | CDU-15 |
 | **Actor principal** | Supervisor de Farmacia |
 | **Tipo de operación** | Escritura (Inmovilización) |
 | **Módulos involucrados** | Almacén General, Quirófano |
 | **Grupo funcional** | Farmacovigilancia y alertas |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
-| **Rama de trabajo** | `feature/angelornelas16` |
-| **Responsable** | @AngelOrnelas16 |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
+| **Rama de trabajo** | `feature/22041153ems` |
+| **Responsable** | @22041153ems |
 
 ## Descripción y efecto
 

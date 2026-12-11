@@ -1,0 +1,99 @@
+@page
+@model Farmacia.Web.Pages.Inventario.CondicionesAmbientalesModel
+@{
+    ViewData["Title"] = "Condiciones ambientales";
+}
+
+<partial name="_Encabezado" model='("Condiciones ambientales", "CDU-18", "Temperatura, humedad e iluminación de los almacenes, y verificación de que los lotes fotosensibles estén protegidos de la luz.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <form method="post" asp-page-handler="Lectura" class="tarjeta">
+            <h2>Nueva lectura</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-7"><label asp-for="Lectura.Almacen" class="form-label"></label><select asp-for="Lectura.Almacen" asp-items="Model.Almacenes" class="form-select"><option value="">—</option></select></div>
+                <div class="col-5"><label asp-for="Lectura.OrigenSensor" class="form-label"></label><input asp-for="Lectura.OrigenSensor" class="form-control" /></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-4"><label asp-for="Lectura.Temperatura" class="form-label small"></label><input asp-for="Lectura.Temperatura" class="form-control" step="0.1" /></div>
+                <div class="col-4"><label asp-for="Lectura.Humedad" class="form-label small"></label><input asp-for="Lectura.Humedad" class="form-control" step="1" /></div>
+                <div class="col-4"><label asp-for="Lectura.Iluminacion" class="form-label small"></label><input asp-for="Lectura.Iluminacion" class="form-control" step="1" /></div>
+            </div>
+            <div class="mb-3"><label asp-for="Lectura.Observaciones" class="form-label"></label><input asp-for="Lectura.Observaciones" class="form-control" /></div>
+            <button type="submit" class="btn btn-primary">Registrar lectura</button>
+
+            @if (Model.LecturaRegistrada is { } r)
+            {
+                <div class="border-top mt-3 pt-3">
+                    <span class="badge @Formato.ClaseEtiqueta(r.Estado) fs-6">@Formato.Texto(r.Estado)</span>
+                    @if (r.Alertas is { Count: > 0 } alertas)
+                    {
+                        <ul class="small text-danger mt-2 mb-0">
+                            @foreach (var a in alertas)
+                            {
+                                <li>@Formato.Texto(a)</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </form>
+
+        <form method="post" asp-page-handler="Fotoproteccion" class="tarjeta">
+            <h2>Verificar fotoprotección</h2>
+            <div class="mb-2"><label asp-for="Fotoproteccion.ClaveMedicamento" class="form-label"></label><select asp-for="Fotoproteccion.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Fotoproteccion.NumeroLote" class="form-label"></label><input asp-for="Fotoproteccion.NumeroLote" class="form-control" /></div>
+                <div class="col-6"><label asp-for="Fotoproteccion.Almacen" class="form-label"></label><select asp-for="Fotoproteccion.Almacen" asp-items="Model.Almacenes" class="form-select"><option value="">—</option></select></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Fotoproteccion.UbicacionFisica" class="form-label"></label><input asp-for="Fotoproteccion.UbicacionFisica" class="form-control" /></div>
+                <div class="col-6"><label asp-for="Fotoproteccion.IluminacionLux" class="form-label"></label><input asp-for="Fotoproteccion.IluminacionLux" class="form-control" step="1" /></div>
+            </div>
+            <div class="form-check mb-2"><input asp-for="Fotoproteccion.ProteccionLuminica" class="form-check-input" /><label asp-for="Fotoproteccion.ProteccionLuminica" class="form-check-label"></label></div>
+            <div class="mb-3"><label asp-for="Fotoproteccion.Observaciones" class="form-label"></label><input asp-for="Fotoproteccion.Observaciones" class="form-control" /></div>
+            <button type="submit" class="btn btn-primary">Registrar verificación</button>
+
+            @if (Model.Verificacion is { } v)
+            {
+                <div class="border-top mt-3 pt-3">
+                    <span class="badge @Formato.ClaseEtiqueta(v.Resultado) fs-6">@Formato.Texto(v.Resultado)</span>
+                    <span class="small ms-2">@v.FolioVerificacion · lote @v.NumeroLote · @v.UbicacionFisica</span>
+                </div>
+            }
+        </form>
+    </div>
+
+    <div class="col-xl-8">
+        <div class="tarjeta">
+            <h2>Lecturas</h2>
+            <partial name="_FiltroLecturas" model="(Model.Filtro, Model.Almacenes)" />
+            @if (Model.Lecturas.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay lecturas con estos filtros.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Fecha</th><th>Almacén</th><th class="text-end">Temperatura</th><th class="text-end">Humedad</th><th class="text-end">Iluminación</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.Lecturas)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@Formato.Fecha(l.FechaHora)</td>
+                                    <td>@l.Almacen</td>
+                                    <td class="text-end">@Formato.Numero(l.Temperatura, " °C")</td>
+                                    <td class="text-end">@Formato.Numero(l.Humedad, " %")</td>
+                                    <td class="text-end">@Formato.Numero(l.Iluminacion, " lx")</td>
+                                    <td><span class="badge @Formato.ClaseEtiqueta(l.Estado)">@Formato.Texto(l.Estado)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

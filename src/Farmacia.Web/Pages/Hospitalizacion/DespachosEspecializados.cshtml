@@ -1,0 +1,66 @@
+@page
+@model Farmacia.Web.Pages.Hospitalizacion.DespachosEspecializadosModel
+@using Farmacia.Web.Pages.Hospitalizacion
+@{
+    ViewData["Title"] = "Medios de contraste y hemoderivados";
+}
+
+<partial name="_Encabezado" model='("Medios de contraste y hemoderivados", "CDU-27", "Despachos especializados para Imagenología y Banco de Sangre: consulta, registro y confirmación de salida.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="get" class="tarjeta">
+            <h2>Consultar un despacho</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="Folio del despacho" aria-label="Folio del despacho" />
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.Despacho is { } d)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="mb-1">@d.FolioDespacho</h2>
+                        <div class="small text-body-secondary">@Formato.Texto(d.TipoInsumo) · @d.ModuloOrigen @d.FolioReferencia</div>
+                    </div>
+                    <span class="badge @Formato.ClaseEtiqueta(d.Estado) fs-6">@Formato.Texto(d.Estado)</span>
+                </div>
+                <p class="mb-0">Lote asignado: <strong>@(d.NumeroLote ?? "—")</strong> · caduca @Formato.Fecha(d.FechaCaducidad)</p>
+
+                @if (Model.PuedeDespachar)
+                {
+                    <form method="post" asp-page-handler="Despachar" asp-route-folio="@d.FolioDespacho" class="border-top pt-3 mt-3">
+                        <div class="mb-2"><label asp-for="RecibidoPor" class="form-label">Quién recibe</label><input asp-for="RecibidoPor" class="form-control" placeholder="Opcional" /></div>
+                        <button type="submit" class="btn btn-primary">Confirmar salida</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-xl-7">
+        <form method="post" asp-page-handler="Solicitar" class="tarjeta">
+            <h2>Registrar un despacho</h2>
+            <p class="small text-body-secondary">Normalmente lo piden Imagenología o Banco de Sangre desde su módulo; úsalo si la solicitud llega por otra vía.</p>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4"><label asp-for="Solicitud.ModuloOrigen" class="form-label"></label><select asp-for="Solicitud.ModuloOrigen" asp-items="DespachosEspecializadosModel.Modulos" class="form-select"></select></div>
+                <div class="col-md-4"><label asp-for="Solicitud.FolioReferencia" class="form-label"></label><input asp-for="Solicitud.FolioReferencia" class="form-control" placeholder="IMG-…" /></div>
+                <div class="col-md-4"><label asp-for="Solicitud.PacienteUuid" class="form-label"></label><input asp-for="Solicitud.PacienteUuid" class="form-control" /></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4"><label asp-for="Solicitud.TipoInsumo" class="form-label"></label><select asp-for="Solicitud.TipoInsumo" asp-items="DespachosEspecializadosModel.TiposInsumo" class="form-select"></select></div>
+                <div class="col-md-5"><label asp-for="Solicitud.ClaveMedicamento" class="form-label"></label><select asp-for="Solicitud.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                <div class="col-md-3"><label asp-for="Solicitud.CantidadSolicitada" class="form-label"></label><input asp-for="Solicitud.CantidadSolicitada" class="form-control" min="1" /></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4"><label asp-for="Solicitud.Prioridad" class="form-label"></label><select asp-for="Solicitud.Prioridad" asp-items="DespachosEspecializadosModel.Prioridades" class="form-select"></select></div>
+                <div class="col-md-8"><label asp-for="Solicitud.Motivo" class="form-label"></label><input asp-for="Solicitud.Motivo" class="form-control" /></div>
+            </div>
+            <div class="form-check mb-3"><input asp-for="Solicitud.FuncionRenalValidada" class="form-check-input" /><label asp-for="Solicitud.FuncionRenalValidada" class="form-check-label"></label></div>
+            <button type="submit" class="btn btn-primary">Registrar despacho</button>
+        </form>
+    </div>
+</div>
