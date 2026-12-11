@@ -74,6 +74,27 @@ public sealed class AlmacenCadenaFrioRecepcionTests
             new JwtTokenService(Options.Create(new JwtOptions { Llave = LlaveJwtPruebas })),
             NullLogger<AlmacenClient>.Instance);
 
+    [Theory]
+    [InlineData(null, "FAR")]
+    [InlineData("FARMACIA", "FARMACIA")]
+    public async Task AlmacenClient_ModuloOrigen_EsFarSalvoQueSeConfigureOtro(string? configurado, string esperado)
+    {
+        var handler = new ColaRespuestasHandler((HttpStatusCode.Created, """{ "folio": "SOL1" }"""));
+        var cliente = new AlmacenClient(
+            new HttpClient(handler),
+            Options.Create(new ModulosOptions
+            {
+                Almacen = new ModuloEndpointOptions { UrlBase = "http://localhost:5101", Modo = "Http", ModuloOrigen = configurado }
+            }),
+            new JwtTokenService(Options.Create(new JwtOptions { Llave = LlaveJwtPruebas })),
+            NullLogger<AlmacenClient>.Instance);
+
+        await cliente.SolicitarResurtidoAsync("010000415000", 5, "FAR-VAL-1", "NORMAL");
+
+        using var cuerpo = JsonDocument.Parse(handler.Peticiones[0].Cuerpo!);
+        Assert.Equal(esperado, cuerpo.RootElement.GetProperty("moduloOrigen").GetString());
+    }
+
     [Fact]
     public async Task AlmacenClient_ModoHttp_SolicitudesInsumos_CuerpoPlanoTokenConPermisosYReintento401()
     {

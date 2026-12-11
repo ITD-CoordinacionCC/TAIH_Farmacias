@@ -36,6 +36,9 @@ public sealed class ModuloEndpointOptions
     /// <summary>UUID que identifica a la cuenta de servicio de Farmacia en el claim sub, cuando el destino lo exige.</summary>
     public string? SolicitanteUuid { get; set; }
 
+    /// <summary>Código con el que Farmacia se identifica como origen, si el destino espera uno distinto de FAR.</summary>
+    public string? ModuloOrigen { get; set; }
+
     /// <summary>Permisos que el módulo destino valida con el claim permiso.</summary>
     public string[] Permisos { get; set; } = [];
 }

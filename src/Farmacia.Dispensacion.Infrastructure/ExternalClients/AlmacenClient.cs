@@ -67,7 +67,7 @@ public sealed class AlmacenClient : IAlmacenClient
             // Mismo borrador para el mismo folio y clave: Almacén responde 200 con el folio previo si se reintenta.
             borradorId = GenerarBorradorId(folioReferencia, claveMedicamento),
             areaSolicitanteId = Guid.Parse(AreaId),
-            moduloOrigen = "FAR",
+            moduloOrigen = string.IsNullOrWhiteSpace(_almacen.ModuloOrigen) ? "FAR" : _almacen.ModuloOrigen.Trim(),
             prioridad = prioridad is PrioridadUrgente.Stat or "URGENTE" ? "URGENTE" : "NORMAL",
             partidas = new[] { new { clave = claveMedicamento, cantidad = (decimal)cantidadSolicitada } }
         };
