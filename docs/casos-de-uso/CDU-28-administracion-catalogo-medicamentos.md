@@ -15,7 +15,7 @@
 
 Gestiona altas y actualizaciones de claves del Cuadro Básico (12 a 14 dígitos), denominación genérica, concentración, presentación, vías, grupo terapéutico, fracción controlada, red fría y alto riesgo; publica cambios por evento.
 
-**Implementación documentada en esta rama:** Permite administrar claves institucionales, datos clínicos y regulatorios, y propagar los cambios para que los módulos consumidores los consulten mediante el contrato GET.
+**Implementación:** Permite administrar claves institucionales, datos clínicos y regulatorios, y propagar los cambios para que los módulos consumidores los consulten mediante el contrato GET.
 
 ## Criterios de aceptación
 
@@ -41,4 +41,4 @@ Gestiona altas y actualizaciones de claves del Cuadro Básico (12 a 14 dígitos)
 - [x] Alta y actualización de los atributos institucionales implementadas.
 - [x] Consulta de cambios de catálogo con prueba unitaria.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

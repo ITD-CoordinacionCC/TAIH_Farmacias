@@ -18,8 +18,9 @@ Sugiere ajuste de dosis si la tasa de filtración glomerular o enzimas hepática
 ## Criterios de aceptación
 
 - [ ] Obtiene la TFG / creatinina y las enzimas hepáticas del expediente.
-- [ ] Sugiere un ajuste de dosis cuando hay disfunción.
-- [ ] Registra si la sugerencia se aceptó o se rechazó.
+  - Pendiente de Expediente: su resumen clínico todavía no incluye laboratorios. Farmacia los pide y, si no vienen, se capturan en la petición.
+- [x] Sugiere un ajuste de dosis cuando hay disfunción.
+- [x] Registra si la sugerencia se aceptó o se rechazó.
 
 ## Flujo principal
 
@@ -48,6 +49,6 @@ Sugiere ajuste de dosis si la tasa de filtración glomerular o enzimas hepática
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

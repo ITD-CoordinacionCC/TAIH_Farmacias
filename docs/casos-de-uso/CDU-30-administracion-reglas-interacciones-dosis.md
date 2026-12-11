@@ -15,7 +15,7 @@
 
 Mantiene actualizado el catálogo de pares de interacción farmacológica (con nivel de severidad), rangos de dosis máximas permitidas por grupo etario y etiquetas LASA empleadas por el motor de validación.
 
-**Implementación documentada en esta rama:** El farmacéutico administra pares de interacciones y severidad, máximos de dosis por medicamento y grupo etario, y pares LASA. Las reglas activas se usan al ejecutar la validación clínica.
+**Implementación:** El farmacéutico administra pares de interacciones y severidad, máximos de dosis por medicamento y grupo etario, y pares LASA. Las reglas activas se usan al ejecutar la validación clínica.
 
 ## Criterios de aceptación
 
@@ -41,4 +41,4 @@ Mantiene actualizado el catálogo de pares de interacción farmacológica (con n
 - [x] Administración y lectura de interacciones, dosis máximas y alertas LASA implementadas.
 - [x] Prueba unitaria de aplicación inmediata en la validación clínica.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

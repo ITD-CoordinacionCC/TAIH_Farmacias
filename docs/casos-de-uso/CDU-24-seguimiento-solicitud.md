@@ -15,7 +15,7 @@
 
 Monitorea el estatus de la solicitud en Almacén (Enviada, Autorizada, En Tránsito, Surtida) y activa automáticamente la alerta de disponibilidad para canjear vales pendientes al recibir el lote.
 
-**Implementación documentada en esta rama:** Permite consultar el avance de una solicitud de resurtido con Almacén, diferenciar el estado `SURTIDA` de la recepción física y exponer los vales pendientes para canje cuando los lotes aceptados ya ingresaron al inventario.
+**Implementación:** Permite consultar el avance de una solicitud de resurtido con Almacén, diferenciar el estado `SURTIDA` de la recepción física y exponer los vales pendientes para canje cuando los lotes aceptados ya ingresaron al inventario.
 
 ## Criterios de aceptación
 
@@ -44,4 +44,4 @@ Monitorea el estatus de la solicitud en Almacén (Enviada, Autorizada, En Tráns
 - [x] Habilitación de consulta de vales tras recepción técnica implementada.
 - [x] Pruebas de seguimiento y recepción física.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

@@ -17,9 +17,9 @@ Descuenta del inventario disponible los lotes vencidos o dañados por excursione
 
 ## Criterios de aceptación
 
-- [ ] Descuenta transaccionalmente (ACID) del inventario disponible los lotes con caducidad vencida o afectados por pérdida de cadena de frío.
-- [ ] Genera el folio y acta de baja técnica / merma registrando clave, lote, cantidad, motivo y responsable que autoriza.
-- [ ] Publica el evento hacia la Bitácora de Requerimientos Intermodulares (`CDU-21`) para detonar la solicitud de reposición a Almacén General.
+- [x] Descuenta transaccionalmente (ACID) del inventario disponible los lotes con caducidad vencida o afectados por pérdida de cadena de frío.
+- [x] Genera el folio y acta de baja técnica / merma registrando clave, lote, cantidad, motivo y responsable que autoriza.
+- [x] Publica el evento hacia la Bitácora de Requerimientos Intermodulares (`CDU-21`) para detonar la solicitud de reposición a Almacén General.
 
 ## Flujo principal
 
@@ -37,6 +37,6 @@ Descuenta del inventario disponible los lotes vencidos o dañados por excursione
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

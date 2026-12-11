@@ -17,9 +17,9 @@ Verifica físicamente contra la remisión de Almacén: número de lote, caducida
 
 ## Criterios de aceptación
 
-- [ ] Verifica lote, caducidad, empaque, registro sanitario y temperatura contra la remisión.
-- [ ] Un rechazo genera un acta de rechazo técnico.
-- [ ] Los lotes aceptados entran al inventario activo.
+- [x] Verifica lote, caducidad, empaque, registro sanitario y temperatura contra la remisión.
+- [x] Un rechazo genera un acta de rechazo técnico.
+- [x] Los lotes aceptados entran al inventario activo.
 
 ## Flujo principal
 
@@ -39,6 +39,6 @@ Verifica físicamente contra la remisión de Almacén: número de lote, caducida
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).
