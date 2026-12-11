@@ -1,0 +1,48 @@
+@page
+@model Farmacia.Web.Pages.Abasto.RequerimientosModel
+@{
+    ViewData["Title"] = "Requerimientos";
+}
+
+<partial name="_Encabezado" model='("Requerimientos (qué pedir)", "CDU-21", "Lo que Farmacia necesita pedir: reposiciones a Almacén por bajas, stock mínimo o vales pendientes, y datos clínicos a otros módulos. Se consolidan de forma automática.")' />
+<partial name="_Mensajes" model="Model" />
+
+<form method="get" class="tarjeta">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label asp-for="Estado" class="form-label small">Estado</label><select asp-for="Estado" asp-items="Model.Estados" class="form-select form-select-sm"><option value="">Todos</option></select></div>
+        <div class="col-md-2"><label asp-for="Prioridad" class="form-label small">Prioridad</label><select asp-for="Prioridad" asp-items="Model.Prioridades" class="form-select form-select-sm"><option value="">Todas</option></select></div>
+        <div class="col-md-3"><label asp-for="Origen" class="form-label small">Origen</label><select asp-for="Origen" asp-items="Model.Origenes" class="form-select form-select-sm"><option value="">Todos</option></select></div>
+        <div class="col-md-2"><label asp-for="Destino" class="form-label small">Módulo destino</label><select asp-for="Destino" asp-items="Model.Destinos" class="form-select form-select-sm"><option value="">Todos</option></select></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Filtrar</button></div>
+    </div>
+</form>
+
+<div class="tarjeta">
+    @if (Model.Requerimientos.Count == 0)
+    {
+        <p class="text-body-secondary mb-0">No hay requerimientos con estos filtros.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Folio</th><th>Registro</th><th>Origen</th><th>Destino</th><th>Medicamento</th><th class="text-end">Cantidad</th><th>Prioridad</th><th>Estado</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Requerimientos)
+                    {
+                        <tr>
+                            <td><a asp-page="/Abasto/Requerimiento" asp-route-folio="@r.FolioRequerimiento">@r.FolioRequerimiento</a></td>
+                            <td class="text-nowrap">@Formato.Fecha(r.FechaRegistro)</td>
+                            <td>@Formato.Texto(r.Origen)</td>
+                            <td>@r.ModuloDestino</td>
+                            <td>@(r.ClaveMedicamento ?? "—")</td>
+                            <td class="text-end">@(r.Cantidad?.ToString() ?? "—")</td>
+                            <td>@Formato.Texto(r.Prioridad)</td>
+                            <td><span class="badge @Formato.ClaseEtiqueta(r.Estado)">@Formato.Texto(r.Estado)</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
