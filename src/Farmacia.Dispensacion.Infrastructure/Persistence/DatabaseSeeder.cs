@@ -338,6 +338,107 @@ public static class DatabaseSeeder
     }
 
     /// <summary>
+    /// Datos extra para la demostración, solo al arrancar la API (las pruebas no los usan):
+    /// una insulina NPH con existencia, alternativa de la glargina que no tiene, y dos lotes por caducar
+    /// para que el semáforo muestre rojo y amarillo. Se puede llamar varias veces sin duplicar nada.
+    /// </summary>
+    public static async Task SembrarEscenarioDemoAsync(IWriteDbContext db, CancellationToken cancellationToken = default)
+    {
+        var almacen = await db.Almacenes.FirstOrDefaultAsync(a => a.Nombre == "Farmacia Central", cancellationToken);
+        if (almacen is null || await db.Lotes.AnyAsync(l => l.NumeroLote == "LOT-NPH-2026A", cancellationToken))
+        {
+            return;
+        }
+
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var insulinaNph = await db.Medicamentos.FirstOrDefaultAsync(m => m.ClaveInstitucional == "010000105000", cancellationToken);
+        if (insulinaNph is null)
+        {
+            insulinaNph = new Medicamento
+            {
+                ClaveInstitucional = "010000105000",
+                DenominacionGenerica = "Insulina Humana NPH",
+                Concentracion = "100 UI / mL",
+                Presentacion = "Frasco ámpula 10 mL",
+                ViasAdministracion = ["SUBCUTANEA"],
+                GrupoTerapeutico = "Endocrinología",
+                RequiereRedFria = true,
+                AltoRiesgo = true,
+                Activo = true
+            };
+            db.Medicamentos.Add(insulinaNph);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        var claves = new[] { "010000010400", "010000104200", "010000061100" };
+        var medicamentos = await db.Medicamentos
+            .Where(m => claves.Contains(m.ClaveInstitucional))
+            .ToDictionaryAsync(m => m.ClaveInstitucional, m => m.MedicamentoId, cancellationToken);
+
+        var lotes = new List<(Lote Lote, int Cantidad, string Ubicacion)>
+        {
+            (new Lote
+            {
+                MedicamentoId = insulinaNph.MedicamentoId,
+                NumeroLote = "LOT-NPH-2026A",
+                FechaFabricacion = hoy.AddMonths(-2),
+                FechaCaducidad = hoy.AddMonths(10),
+                Estado = EstadoLote.Activo
+            }, 25, "Refrigerador RF-01")
+        };
+
+        if (medicamentos.TryGetValue("010000010400", out var paracetamolId))
+        {
+            lotes.Add((new Lote
+            {
+                MedicamentoId = paracetamolId,
+                NumeroLote = "LOT-PAR-2025R",
+                FechaFabricacion = hoy.AddMonths(-22),
+                FechaCaducidad = hoy.AddMonths(2),
+                Estado = EstadoLote.Activo
+            }, 30, "Anaquel A-02"));
+        }
+
+        if (medicamentos.TryGetValue("010000104200", out var metforminaId))
+        {
+            lotes.Add((new Lote
+            {
+                MedicamentoId = metforminaId,
+                NumeroLote = "LOT-MET-2025Y",
+                FechaFabricacion = hoy.AddMonths(-19),
+                FechaCaducidad = hoy.AddMonths(5),
+                Estado = EstadoLote.Activo
+            }, 40, "Anaquel A-01"));
+        }
+
+        db.Lotes.AddRange(lotes.Select(l => l.Lote));
+        await db.SaveChangesAsync(cancellationToken);
+
+        // Epinefrina también en Farmacia Central, para reponer el carro rojo y hacer traspasos a Urgencias.
+        if (medicamentos.TryGetValue("010000061100", out var epinefrinaId))
+        {
+            var loteEpinefrina = await db.Lotes.FirstOrDefaultAsync(
+                l => l.MedicamentoId == epinefrinaId && l.NumeroLote == "LOT-EPI-2026A", cancellationToken);
+            if (loteEpinefrina is not null && !await db.Existencias.AnyAsync(
+                    e => e.LoteId == loteEpinefrina.LoteId && e.AlmacenId == almacen.AlmacenId, cancellationToken))
+            {
+                lotes.Add((loteEpinefrina, 30, "Anaquel C-01"));
+            }
+        }
+
+        db.Existencias.AddRange(lotes.Select(l => new Existencia
+        {
+            LoteId = l.Lote.LoteId,
+            AlmacenId = almacen.AlmacenId,
+            CantidadExistente = l.Cantidad,
+            CantidadReservada = 0,
+            CantidadMinima = 5,
+            UbicacionFisica = l.Ubicacion
+        }));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Reglas de ejemplo de dosis máxima y LASA para la validación de prescripción (CDU-11).
     /// </summary>
     private static async Task SeedReglasPrescripcionAsync(IWriteDbContext db, CancellationToken cancellationToken)

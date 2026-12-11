@@ -2,10 +2,13 @@ using System.Text.Json;
 using Farmacia.Dispensacion.Api.BackgroundJobs;
 using Farmacia.Dispensacion.Api.Middleware;
 using Farmacia.Dispensacion.Api.Security;
+using Farmacia.Dispensacion.Api.Swagger;
 using Farmacia.Dispensacion.Application;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Infrastructure;
 using Farmacia.Dispensacion.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,7 +51,30 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<RegistroFoliosDemo>();
+builder.Services.AddSingleton<EjemplosSwagger>();
+builder.Services.AddSwaggerGen(opciones =>
+{
+    opciones.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "API de Farmacia (FAR)",
+        Version = "v1",
+        Description = DocumentacionSwagger.Descripcion
+    });
+    opciones.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Pega solo el accessToken que regresa POST /api/auth/token, sin la palabra Bearer."
+    });
+    opciones.AddSecurityRequirement(documento => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", documento)] = []
+    });
+    opciones.OperationFilter<EjemplosOperationFilter>();
+});
 
 builder.Services.AddCors(options =>
 {
@@ -67,7 +93,27 @@ app.UseStatusCodePages(ErroresContrato.SinCuerpoAsync);
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(ui =>
+    {
+        ui.DocumentTitle = "Farmacia · Swagger";
+        ui.EnablePersistAuthorization();
+        ui.EnableTryItOutByDefault();
+        ui.DisplayRequestDuration();
+        ui.DefaultModelsExpandDepth(-1);
+    });
+
+    // Recuerda los folios que regresa la API para proponerlos en Swagger y en la web.
+    app.UseMiddleware<RegistroFoliosMiddleware>();
+    app.MapGet("/api/demo/ultimos-folios", (RegistroFoliosDemo registro) => Results.Ok(new
+        {
+            data = new
+            {
+                type = "ultimosFolios",
+                attributes = registro.Valores.ToDictionary(v => v.Key, v => v.Value)
+            }
+        }))
+        .RequireAuthorization()
+        .ExcludeFromDescription();
 }
 
 // Regla Sección 5 CONTRATO-HOSPITAL.md: ningún módulo redirige a HTTPS.
@@ -84,6 +130,7 @@ if (app.Configuration.GetValue<bool>("UseInMemoryDatabase") || app.Configuration
     using var scope = app.Services.CreateScope();
     var writeDb = scope.ServiceProvider.GetRequiredService<IWriteDbContext>();
     await DatabaseSeeder.SeedAsync(writeDb);
+    await DatabaseSeeder.SembrarEscenarioDemoAsync(writeDb);
 }
 
 app.Run();
