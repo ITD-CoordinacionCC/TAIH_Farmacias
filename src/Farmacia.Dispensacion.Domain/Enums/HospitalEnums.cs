@@ -137,6 +137,10 @@ public static class RolesFarmacia
     public const string ResponsableSanitario = "FAR_RESPONSABLE_SANITARIO";
     public const string Supervisor = "FAR_SUPERVISOR";
     public const string Servicio = "SERVICIO";
+
+    // Nombres con los que Seguridad Informática dio de alta estos dos roles.
+    public const string AuxiliarEnSeguridad = "FAR_AUXILIAR_FARMACIA";
+    public const string SupervisorEnSeguridad = "FAR_SUPERVISOR_FARMACIA";
 }
 
 /// <summary>
