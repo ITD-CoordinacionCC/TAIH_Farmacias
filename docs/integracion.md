@@ -84,6 +84,10 @@ Respuesta observada:
 }
 ```
 
+`alternativas` lista las equivalencias activas del catálogo de alternativas terapéuticas que tienen existencia
+(`claveMedicamento`, `nombreGenerico`, `cantidadDisponible`). Con los datos de demostración llega vacía hasta que un
+farmacéutico registra una equivalencia.
+
 ## FAR-3 — Enviar receta
 
 ```http

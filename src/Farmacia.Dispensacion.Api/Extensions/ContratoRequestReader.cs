@@ -1,4 +1,6 @@
 using System.Text.Json;
+using FluentValidation;
+using FluentValidation.Results;
 
 namespace Farmacia.Dispensacion.Api.Extensions;
 
@@ -29,17 +31,32 @@ public static class ContratoRequestReader
             return null;
         }
 
-        using var doc = JsonDocument.Parse(raw);
-        var root = doc.RootElement;
-
-        if (root.ValueKind == JsonValueKind.Object &&
-            root.TryGetProperty("data", out var dataProp) &&
-            dataProp.ValueKind == JsonValueKind.Object &&
-            dataProp.TryGetProperty("attributes", out var attrsProp))
+        try
         {
-            return attrsProp.Deserialize<T>(JsonOpts);
-        }
+            using var doc = JsonDocument.Parse(raw);
+            var root = doc.RootElement;
 
-        return root.Deserialize<T>(JsonOpts);
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("data", out var dataProp) &&
+                dataProp.ValueKind == JsonValueKind.Object &&
+                dataProp.TryGetProperty("attributes", out var attrsProp))
+            {
+                return attrsProp.Deserialize<T>(JsonOpts);
+            }
+
+            return root.Deserialize<T>(JsonOpts);
+        }
+        catch (JsonException ex)
+        {
+            // Un cuerpo mal formado es un error de quien llama (400), no de Farmacia (500).
+            var campo = ex.Path?.TrimStart('$').TrimStart('.');
+            throw new ValidationException([
+                new ValidationFailure(
+                    string.IsNullOrEmpty(campo) ? "data" : campo,
+                    string.IsNullOrEmpty(campo)
+                        ? "El cuerpo de la petición no es un JSON válido."
+                        : $"El campo '{campo}' tiene un formato inválido.")
+            ]);
+        }
     }
 }
