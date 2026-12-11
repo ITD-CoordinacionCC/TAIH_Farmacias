@@ -33,8 +33,11 @@ En modo Development hay un usuario de prueba por rol (`appsettings.Development.j
 
 Las contraseñas se guardan con PBKDF2 (`PBKDF2$iteraciones$sal$hash`). Para generar un hash nuevo se usa
 `HashContrasena.Generar("contraseña")`. Fuera de Development, los usuarios y el `ClientSecret` se configuran con
-variables de entorno (por ejemplo `Api__ClientSecret`). Cuando Seguridad Informática publique su API, el inicio de
-sesión se mueve a `AutenticacionService.PedirTokenAsync`.
+variables de entorno (por ejemplo `Api__ClientSecret`). Si `Api:ClientSecret` va vacío, la API responde 401 y nadie
+puede entrar.
+
+El inicio de sesión usa estas cuentas locales. Seguridad Informática ya publicó su inicio de sesión único
+(OpenID Connect); conectarlo está pendiente.
 
 ## Cómo está organizada
 
@@ -48,15 +51,11 @@ sesión se mueve a `AutenticacionService.PedirTokenAsync`.
 | `Seguridad/` | Inicio de sesión, hash de contraseñas y roles de cada pantalla (`RolesWeb`) |
 | `Navegacion/Menu.cs` | Menú y tarjetas de inicio por rol |
 
-## Agregar la pantalla de un caso de uso
+## Agregar una pantalla
 
-1. Agrega los roles de la pantalla en `Seguridad/RolesWeb.cs`, con los mismos que pide el controlador de la API.
-2. Agrega el modelo de la respuesta en `Modelos/ModelosApi.cs`, solo con los campos que vas a mostrar.
-3. Crea `Pages/<Área>/<Pantalla>.cshtml(.cs)`:
-   - el `PageModel` hereda de `PaginaFarmacia` y lleva `[Authorize(Roles = RolesWeb.TuPantalla)]`;
-   - usa `FarmaciaApiClient` (`GetAsync`, `PostAsync`, `PutAsync`) y `Correcto(resultado)` para mostrar los errores de la API;
-   - tras guardar algo, pon el mensaje en `Exito` y redirige a la consulta por folio.
-4. Agrega la opción en `Navegacion/Menu.cs`.
-5. Agrega sus pruebas en `tests/Farmacia.Web.Tests` con `FabricaWeb` y `ApiFalsa`.
+1. Define sus roles en `Seguridad/RolesWeb.cs`, iguales a los del controlador de la API.
+2. Agrega el modelo de la respuesta en `Modelos/ModelosApi.cs` y crea `Pages/<Área>/<Pantalla>.cshtml(.cs)`, con un
+   `PageModel` que herede de `PaginaFarmacia` y use `FarmaciaApiClient`.
+3. Agrega la opción en `Navegacion/Menu.cs` y sus pruebas en `tests/Farmacia.Web.Tests` (`FabricaWeb` y `ApiFalsa`).
 
-Las pantallas de `ValidacionClinica/Prescripcion` y `Inventario/BajasTecnicas` son buenos ejemplos para empezar.
+`ValidacionClinica/Prescripcion` e `Inventario/BajasTecnicas` sirven de ejemplo.
