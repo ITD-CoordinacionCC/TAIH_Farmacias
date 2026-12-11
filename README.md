@@ -59,6 +59,20 @@ dotnet run --project src/Farmacia.Web
 
 En modo Development hay un usuario de prueba por rol: ver el [README de la web](src/Farmacia.Web/README.md).
 
+### Ejemplos listos para la demostración
+
+Solo en modo Development:
+
+- **Swagger** trae cada endpoint con un ejemplo que funciona contra los datos de demostración, el botón
+  **Authorize** para pegar el token y, en las rutas con folio, el último folio que regresó la API (recarga la página
+  después de crear algo). Las instrucciones están arriba de la lista de endpoints. Los ejemplos viven en
+  `src/Farmacia.Dispensacion.Api/Swagger/ejemplos-swagger.json`.
+- **La web** muestra un botón **Ejemplos** abajo a la derecha. Llena el formulario de la pantalla, dice qué botón
+  pulsar y qué resultado esperar; los que necesitan un folio (entregar la última receta, canjear el último vale…)
+  abren solos ese folio. Se apaga con `Demo:Ejemplos=false`; los ejemplos están en `wwwroot/js/ejemplos-demo.js`.
+- **Datos extra:** al arrancar la API se agregan una insulina NPH con existencia (alternativa de la glargina, que no
+  tiene), epinefrina en Farmacia Central y dos lotes por caducar, para que el semáforo muestre rojo y amarillo.
+
 ## Usar la API desde otro módulo
 
 Los servicios para otros módulos van de `FAR-1` a `FAR-12`. La lista completa, con quién usa cada uno, está en la

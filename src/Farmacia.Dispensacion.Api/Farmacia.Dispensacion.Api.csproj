@@ -13,6 +13,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Swagger\ejemplos-swagger.json" LogicalName="Farmacia.Dispensacion.Api.Swagger.ejemplos-swagger.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Farmacia.Dispensacion.Application\Farmacia.Dispensacion.Application.csproj" />
     <ProjectReference Include="..\Farmacia.Dispensacion.Infrastructure\Farmacia.Dispensacion.Infrastructure.csproj" />
   </ItemGroup>
