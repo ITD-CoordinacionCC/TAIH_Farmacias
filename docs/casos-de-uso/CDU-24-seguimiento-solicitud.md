@@ -1,16 +1,27 @@
-# CDU-24 · Seguimiento de resurtido y canje de vales
+# CDU-24 · Seguimiento de Solicitud de Resurtido y Activación de Canje
 
 | Campo | Valor |
-|---|---|
+|-------|-------|
 | **ID** | CDU-24 |
-| **Actor principal** | Encargado de Farmacia / personal de ventanilla |
+| **Actor principal** | Encargado de Farmacia / Sistema |
+| **Tipo de operación** | Lectura / Notificación |
 | **Módulos involucrados** | Almacén General, Consulta Externa |
+| **Grupo funcional** | Inventario, red fría y abasto |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
-## Descripción y criterios
+## Descripción y efecto
 
-Permite consultar el avance de una solicitud de resurtido con Almacén, diferenciar el estado `SURTIDA` de la recepción física y exponer los vales pendientes para canje cuando los lotes aceptados ya ingresaron al inventario.
+Monitorea el estatus de la solicitud en Almacén (Enviada, Autorizada, En Tránsito, Surtida) y activa automáticamente la alerta de disponibilidad para canjear vales pendientes al recibir el lote.
+
+**Implementación documentada en esta rama:** Permite consultar el avance de una solicitud de resurtido con Almacén, diferenciar el estado `SURTIDA` de la recepción física y exponer los vales pendientes para canje cuando los lotes aceptados ya ingresaron al inventario.
+
+## Criterios de aceptación
+
+- [x] Monitorea en tiempo real las transiciones de estatus de la solicitud de resurtido en Almacén General (`Enviada`, `Autorizada`, `En Tránsito`, `Surtida`).
+- [x] Al confirmarse la recepción física del lote (`Surtida`), actualiza la bitácora intermodular y activa automáticamente la alerta de disponibilidad para los vales pendientes vinculados.
+- [x] Notifica a ventanilla para habilitar el canje de los vales asociados al lote recibido.
 
 ## Flujo principal
 
@@ -20,7 +31,7 @@ Permite consultar el avance de una solicitud de resurtido con Almacén, diferenc
 4. Tras la recepción aceptada, Farmacia marca atendido el requerimiento, registra el acuse del responsable y agrega un evento `ValesDisponiblesCanje` consultable por el módulo de ventanilla.
 5. El módulo consumidor vuelve a consultar el seguimiento para comprobar recepción física y disponibilidad local antes del canje.
 
-## Flujos alternos
+## Flujos alternos / excepciones
 
 - Si no hay folio externo todavía, no se puede consultar el seguimiento del requerimiento.
 - Si Almacén no responde, el resultado marca la consulta como simulada o pendiente y conserva el estado previo.

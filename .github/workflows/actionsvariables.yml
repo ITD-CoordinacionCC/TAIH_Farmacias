@@ -1,0 +1,114 @@
+name: Artefacto de despliegue
+
+# Publica la API y la interfaz web de Farmacia y sube el paquete que se lleva al servidor.
+#
+# La configuración del ambiente sale de las variables del repositorio
+# (Settings → Secrets and variables → Actions → Variables). Si una variable no existe se usa el
+# valor local del contrato del hospital:
+#
+#   FAR_URL_API              URL con la que la interfaz web llega a la API     (http://localhost:5109)
+#   FAR_URL_SEGURIDAD        Seguridad Informática                              (http://localhost:5108)
+#   FAR_URL_EXPEDIENTE       Expediente Clínico                                 (http://localhost:5104)
+#   FAR_URL_ALMACEN          Almacén General                                    (http://localhost:5101)
+#   FAR_URL_TRABAJO_SOCIAL   Trabajo Social                                     (http://localhost:5080)
+#   FAR_MODO_INTEGRACION     Modo de todos los clientes: Simulado o Http        (Simulado)
+#   FAR_MODO_<MODULO>        Modo de un solo módulo (SEGURIDAD, EXPEDIENTE, ALMACEN, TRABAJO_SOCIAL)
+#
+# Los secretos (conexión a la base de datos y llave JWT) no van en el paquete: en el servidor se
+# ponen como variables de entorno (ConnectionStrings__WriteDatabase, ConnectionStrings__ReadDatabase,
+# Jwt__Llave).
+
+on:
+  push:
+    branches: [develop, staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artefacto-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    name: Publicar artefacto
+    runs-on: ubuntu-latest
+    env:
+      FAR_URL_API: ${{ vars.FAR_URL_API || 'http://localhost:5109' }}
+      FAR_URL_SEGURIDAD: ${{ vars.FAR_URL_SEGURIDAD || 'http://localhost:5108' }}
+      FAR_URL_EXPEDIENTE: ${{ vars.FAR_URL_EXPEDIENTE || 'http://localhost:5104' }}
+      FAR_URL_ALMACEN: ${{ vars.FAR_URL_ALMACEN || 'http://localhost:5101' }}
+      FAR_URL_TRABAJO_SOCIAL: ${{ vars.FAR_URL_TRABAJO_SOCIAL || 'http://localhost:5080' }}
+      FAR_MODO_SEGURIDAD: ${{ vars.FAR_MODO_SEGURIDAD || vars.FAR_MODO_INTEGRACION || 'Simulado' }}
+      FAR_MODO_EXPEDIENTE: ${{ vars.FAR_MODO_EXPEDIENTE || vars.FAR_MODO_INTEGRACION || 'Simulado' }}
+      FAR_MODO_ALMACEN: ${{ vars.FAR_MODO_ALMACEN || vars.FAR_MODO_INTEGRACION || 'Simulado' }}
+      FAR_MODO_TRABAJO_SOCIAL: ${{ vars.FAR_MODO_TRABAJO_SOCIAL || vars.FAR_MODO_INTEGRACION || 'Simulado' }}
+    steps:
+      - name: Revision de codigo
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restaurar dependencias
+        run: dotnet restore TAIH_Farmacias.sln
+
+      - name: Compilar
+        run: dotnet build TAIH_Farmacias.sln --configuration Release --no-restore
+
+      - name: Publicar los proyectos web
+        run: |
+          set -euo pipefail
+          proyectos=$(grep -l 'Sdk="Microsoft.NET.Sdk.Web"' src/*/*.csproj)
+          for csproj in $proyectos; do
+            nombre=$(basename "$csproj" .csproj)
+            echo "::group::$nombre"
+            dotnet publish "$csproj" --configuration Release --no-build -o "paquete/$nombre"
+            echo "::endgroup::"
+          done
+
+      - name: Generar appsettings.Production.json
+        run: |
+          set -euo pipefail
+          api=paquete/Farmacia.Dispensacion.Api
+          jq -n \
+            --arg seg "$FAR_URL_SEGURIDAD" --arg segModo "$FAR_MODO_SEGURIDAD" \
+            --arg exp "$FAR_URL_EXPEDIENTE" --arg expModo "$FAR_MODO_EXPEDIENTE" \
+            --arg alm "$FAR_URL_ALMACEN" --arg almModo "$FAR_MODO_ALMACEN" \
+            --arg ts "$FAR_URL_TRABAJO_SOCIAL" --arg tsModo "$FAR_MODO_TRABAJO_SOCIAL" \
+            '{
+              UseInMemoryDatabase: false,
+              Modulos: {
+                Seguridad: { UrlBase: $seg, Modo: $segModo },
+                Expediente: { UrlBase: $exp, Modo: $expModo },
+                Almacen: { UrlBase: $alm, Modo: $almModo },
+                TrabajoSocial: { UrlBase: $ts, Modo: $tsModo }
+              }
+            }' > "$api/appsettings.Production.json"
+          echo "API:"; cat "$api/appsettings.Production.json"
+
+          web=paquete/Farmacia.Web
+          if [ -d "$web" ]; then
+            jq -n --arg api "$FAR_URL_API" '{ Api: { UrlBase: $api } }' > "$web/appsettings.Production.json"
+            echo "Web:"; cat "$web/appsettings.Production.json"
+          fi
+
+      - name: Agregar la estructura de la base de datos
+        run: cp Hospitalin.sql paquete/
+
+      - name: Nombrar el artefacto
+        run: echo "ARTEFACTO=farmacia-${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Subir el paquete
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTEFACTO }}
+          path: paquete/
+          retention-days: 14
+          if-no-files-found: error
+
+  # El despliegue al servidor se agrega cuando el equipo tenga uno: descargar este artefacto,
+  # copiarlo por SSH con una deploy key (secret del repositorio) y levantar la API y la Web.

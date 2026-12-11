@@ -7,9 +7,9 @@
 | **Tipo de operación** | Lectura Masiva (High QPS) |
 | **Módulos involucrados** | Consulta Externa, Urgencias, Piso, Quirófano |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
-| **Rama de trabajo** | `feature/angelornelas16` |
-| **Responsable** | @AngelOrnelas16 |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
+| **Rama de trabajo** | `feature/22041153ems` |
+| **Responsable** | @22041153ems |
 
 ## Descripción y efecto
 

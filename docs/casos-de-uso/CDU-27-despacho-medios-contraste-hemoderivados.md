@@ -1,34 +1,36 @@
-# CDU-27 · Despacho especializado de medios de contraste y hemoderivados
+# CDU-27 · Despacho Especializado de Medios de Contraste y Hemoderivados
 
 | Campo | Valor |
-|---|---|
+|-------|-------|
 | **ID** | CDU-27 |
-| **Actor principal** | Farmacéutico clínico / técnico |
+| **Actor principal** | Farmacéutico Clínico / Técnico |
+| **Tipo de operación** | Escritura / Validación |
 | **Módulos involucrados** | Imagenología, Banco de Sangre, Expediente Clínico |
+| **Grupo funcional** | Dispensación hospitalaria y unidosis |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
-## Descripción y criterios
+## Descripción y efecto
 
-Registra despachos especializados con paciente o estudio, medicamento, lote y caducidad. Para medios de contraste verifica la función renal antes de autorizar el despacho y deja el movimiento trazable en la bitácora intermodular.
+Gestiona el surtido con trazabilidad de lote para medios de contraste solicitados por Imagenología (validando función renal) y hemoderivados industriales coordinados con Banco de Sangre.
+
+## Criterios de aceptación
+
+- [ ] Valida función renal previa en Expediente Clínico antes de autorizar medios de contraste.
+- [ ] Registra trazabilidad exacta de lote y caducidad por estudio o paciente.
+- [ ] Genera el registro correspondiente en la bitácora intermodular de envíos.
 
 ## Flujo principal
 
-1. El área solicitante registra el despacho con `POST /api/despachos-especializados` y especifica tipo, destino, paciente o estudio y partidas.
-2. Farmacia valida la prescripción, existencia y lote; para contraste requiere la evaluación de función renal disponible.
-3. El despacho autorizado reserva las partidas y queda consultable con `GET /api/despachos-especializados/{folioDespacho}`.
-4. Al confirmar la salida con `POST /api/despachos-especializados/{folioDespacho}/despachar`, Farmacia registra el estado en tránsito y su evento de bitácora.
+1. _Por definir por el responsable del CDU._
 
-## Flujos alternos
+## Flujos alternos / excepciones
 
-- Si la función renal está alterada, el despacho de contraste queda bloqueado por nefrotoxicidad.
-- Si falta el dato de función renal, el despacho de contraste queda pendiente de validación y no se autoriza la salida.
-- Si el lote no tiene saldo disponible o está inactivo/vencido, no se reserva esa partida.
-- El receptor consulta el estado del envío; no se envían notificaciones push entre módulos.
+- _Por definir._
 
 ## Definición de terminado
 
-- [x] Validación de contraste, trazabilidad de despacho y bitácora intermodular implementadas.
-- [x] Pruebas de los criterios clínicos existentes.
-- [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [ ] Código en la rama del CDU con pruebas unitarias.
+- [ ] Pull request hacia `develop` aprobado y con CI en verde.
+- [ ] Documento del CDU actualizado (flujo principal y alternos).

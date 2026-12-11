@@ -7,9 +7,9 @@
 | **Tipo de operación** | Lectura / Escritura (Bitácora) |
 | **Módulos involucrados** | Almacén General, Consulta Externa, Piso Hospitalario, Quirófano, Urgencias |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
-| **Rama de trabajo** | `feature/angelornelas16` |
-| **Responsable** | @AngelOrnelas16 |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
+| **Rama de trabajo** | `feature/22041153ems` |
+| **Responsable** | @22041153ems |
 
 ## Descripción y efecto
 
@@ -44,5 +44,3 @@ Consolida en una bitácora operativa qué insumos, reposiciones por baja técnic
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-21-bitacora-requerimientos-intermodulares.md`

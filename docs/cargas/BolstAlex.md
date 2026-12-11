@@ -2,28 +2,39 @@
 
 Rama: `feature/bolstalex`
 
-| CDU | Caso de uso | Microservicio | Issue |
-|-----|-------------|---------------|-------|
-| CDU-01 | Validar Vigencia de Derechos (IMSS) | `Farmacia.Dispensacion.Api` | #1 |
-| CDU-02 | Validar Autenticidad y Estado de Receta | `Farmacia.Dispensacion.Api` | #2 |
-| CDU-03 | Procesar Receta Resurtible (Crónicos) | `Farmacia.Dispensacion.Api` | #3 |
-| CDU-04 | Dispensación y Surtimiento Completo | `Farmacia.Dispensacion.Api` | #4 |
-| CDU-05 | Emisión de Vale de Medicamento por Desabasto | `Farmacia.Dispensacion.Api` | #5 |
-| CDU-06 | Canje y Surtimiento de Vale Pendiente | `Farmacia.Dispensacion.Api` | #6 |
-| CDU-07 | Suministro Urgente a Carro de Paro / Shock | `Farmacia.Dispensacion.Api` | #7 |
-| CDU-08 | Preparación de Dosis Unitaria (SDU) | `Farmacia.Dispensacion.Api` | #8 |
-| CDU-09 | Despacho de Kits Quirúrgicos y Anestesia | `Farmacia.Dispensacion.Api` | #9 |
+La numeración sigue el título de los issues (catálogo v3.0), que es la que usa el workflow **Seguimiento de CDU**.
+
+| CDU | Caso de uso | Issue | PR |
+|-----|-------------|-------|----|
+| CDU-01 | Validar Vigencia de Derechos y Cédula (IMSS / Trabajo Social) | #1 | #39 |
+| CDU-02 | Validar Autenticidad y Estado de Receta | #2 | #39 |
+| CDU-03 | Procesar y Monitorear Receta Resurtible (Crónicos) | #3 | #39 |
+| CDU-04 | Dispensación Automatizada y Entrega en Ventanilla (Solo Recoger) | #4 | #39 |
+| CDU-05 | Emisión de Vale de Medicamento por Desabasto | #5 | #39 |
+| CDU-06 | Canje y Surtimiento de Vale Pendiente | #6 | #39 |
+| CDU-07 | Suministro Urgente a Carro de Paro / Shock | #7 | #39 |
+| CDU-08 | Preparación y Despacho Unificado de Dosis Unitaria (SDU) y Kits Quirúrgicos | #8 | #39 |
+| CDU-09 | Conciliación y Devolución de Medicación | #10 | #39 |
+| CDU-10 | Detección de Interacciones y Duplicidades | #11 | #43 |
+
+También aportó:
+
+- La base de la solución: .NET 10, CQRS con MediatR, contextos de escritura y lectura, y los contratos `FAR-1` a `FAR-10` (PR #39).
+- CDU-16 (consulta de existencias y catálogo, `FAR-1` y `FAR-2`) y CDU-27 (despacho de medios de contraste y hemoderivados, `FAR-8` y `FAR-9`).
+- La conexión real con Trabajo Social (puerto 5080) y el catálogo de casos de uso v3.0 (PR #37).
 
 ## Avance
 
-- [ ] CDU-01 · Validar Vigencia de Derechos (IMSS)
-- [ ] CDU-02 · Validar Autenticidad y Estado de Receta
-- [ ] CDU-03 · Procesar Receta Resurtible (Crónicos)
-- [ ] CDU-04 · Dispensación y Surtimiento Completo
-- [ ] CDU-05 · Emisión de Vale de Medicamento por Desabasto
-- [ ] CDU-06 · Canje y Surtimiento de Vale Pendiente
-- [ ] CDU-07 · Suministro Urgente a Carro de Paro / Shock
-- [ ] CDU-08 · Preparación de Dosis Unitaria (SDU)
-- [ ] CDU-09 · Despacho de Kits Quirúrgicos y Anestesia
+- [x] CDU-01 · Validar Vigencia de Derechos y Cédula
+- [x] CDU-02 · Validar Autenticidad y Estado de Receta
+- [x] CDU-03 · Procesar y Monitorear Receta Resurtible
+- [x] CDU-04 · Dispensación Automatizada y Entrega en Ventanilla
+- [x] CDU-05 · Emisión de Vale de Medicamento por Desabasto
+- [x] CDU-06 · Canje y Surtimiento de Vale Pendiente
+- [x] CDU-07 · Suministro Urgente a Carro de Paro / Shock
+- [x] CDU-08 · Dosis Unitaria (SDU) y Kits Quirúrgicos
+- [x] CDU-09 · Conciliación y Devolución de Medicación
+- [x] CDU-10 · Detección de Interacciones y Duplicidades
+- [ ] Pantallas de sus CDU en `src/Farmacia.Web` (siguiendo el patrón de las pantallas existentes)
 
 Ver el flujo de trabajo en [docs/flujo-de-ramas.md](../flujo-de-ramas.md).

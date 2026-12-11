@@ -1,16 +1,27 @@
-# CDU-25 · Gestión de alternativa terapéutica ante desabasto
+# CDU-25 · Gestión de Alternativa Terapéutica ante Desabasto en Almacén
 
 | Campo | Valor |
-|---|---|
+|-------|-------|
 | **ID** | CDU-25 |
-| **Actor principal** | Farmacéutico clínico / médico prescriptor |
+| **Actor principal** | Farmacéutico / Médico Prescriptor |
+| **Tipo de operación** | Lectura / Coordinación |
 | **Módulos involucrados** | Almacén General, Consulta Externa, Urgencias, Piso Hospitalario |
+| **Grupo funcional** | Seguridad clínica y farmacovigilancia |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: validación clínica) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
-## Descripción y criterios
+## Descripción y efecto
 
-Farmacia mantiene un catálogo de equivalencias terapéuticas y propone alternativas con existencia local. La propuesta queda pendiente de autorización clínica; solo la aprobación actualiza la receta.
+Cuando Almacén General notifica desabasto temporal del insumo, el sistema sugiere claves equivalentes disponibles del Cuadro Básico al médico tratante para autorizar sustitución.
+
+**Implementación documentada en esta rama:** Farmacia mantiene un catálogo de equivalencias terapéuticas y propone alternativas con existencia local. La propuesta queda pendiente de autorización clínica; solo la aprobación actualiza la receta.
+
+## Criterios de aceptación
+
+- [x] Al recibir notificación de desabasto temporal desde Almacén General, identifica y sugiere claves terapéuticas equivalentes con existencia disponible en el Cuadro Básico.
+- [x] Envía la propuesta de sustitución al médico prescriptor (Consulta Externa, Urgencias o Piso Hospitalario) para su validación y autorización clínica.
+- [x] Al autorizarse la sustitución, actualiza la prescripción y habilita el surtimiento con la clave equivalente aprobada.
 
 ## Flujo principal
 
@@ -20,7 +31,7 @@ Farmacia mantiene un catálogo de equivalencias terapéuticas y propone alternat
 4. El médico prescriptor revisa el folio de propuesta y autoriza mediante `POST /api/alternativas-terapeuticas/propuestas/{folioPropuesta}/autorizar`.
 5. Antes de modificar la receta, Farmacia vuelve a comprobar la equivalencia, existencia, dosis y vía; registra quién autorizó y deja trazabilidad.
 
-## Flujos alternos
+## Flujos alternos / excepciones
 
 - Si la alternativa no pertenece al catálogo o no tiene existencia disponible, no se puede proponer ni aprobar.
 - Si la receta ya tiene dispensación o vales emitidos, no se sustituye desde este flujo.
