@@ -43,6 +43,10 @@ export ConnectionStrings__ReadDatabase="$ConnectionStrings__WriteDatabase"
 dotnet run --project src/Farmacia.Dispensacion.Api
 ```
 
+`Hospitalin.sql` es un volcado de PostgreSQL 18. En la versión 16, `psql` muestra errores por
+`transaction_timeout` y, si no existe el rol `postgres`, por cada `OWNER TO postgres`. No impiden la carga:
+las tablas se crean igual.
+
 **Interfaz web** (con la API ya levantada):
 
 ```bash
