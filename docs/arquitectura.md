@@ -79,6 +79,19 @@ Cada petición pasa por dos *pipeline behaviors* antes de llegar a su handler:
 1. `ValidationBehavior`: corre los validadores de FluentValidation y responde `400 DATOS_INVALIDOS` si algo falla.
 2. `LoggingBehavior`: registra qué command o query se ejecutó y cuánto tardó.
 
+Todos los errores salen como una lista `errors` con `code`, `title`, `detail` y `status` (sección 3 del contrato),
+también los que ASP.NET genera antes de llegar al handler:
+
+| Situación | Respuesta |
+|-----------|-----------|
+| JSON mal formado, campo con tipo equivocado, falta el cuerpo o un parámetro obligatorio | `400 DATOS_INVALIDOS`, un error por campo |
+| Ruta que no existe | `404 RECURSO_NO_ENCONTRADO` |
+| Método que la ruta no acepta | `405 METODO_NO_PERMITIDO` |
+| Cuerpo que no es `application/json` | `415 TIPO_CONTENIDO_NO_SOPORTADO` |
+| Excepción no controlada | `500 ERROR_INTERNO` |
+
+Los escriben `GlobalExceptionHandler` y `ErroresContrato` (`Api/Middleware`).
+
 ## 4. Base de datos
 
 La estructura está en [`Hospitalin.sql`](../Hospitalin.sql): 4 esquemas y 33 tablas. El modelo de EF Core
