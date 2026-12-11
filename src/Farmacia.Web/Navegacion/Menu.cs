@@ -10,6 +10,22 @@ public static class Menu
 {
     public static readonly IReadOnlyList<OpcionMenu> Opciones =
     [
+        new("Dispensación", "Vigencia de derechos", "/Dispensacion/Derechos", "CDU-01",
+            "Valida cobertura IMSS o estudio socioeconómico (72h / definitiva).", RolesWeb.DispensacionVentanilla),
+        new("Dispensación", "Recetas y ventanilla", "/Dispensacion/Ventanilla", "CDU-02 · CDU-04",
+            "Consulta recetas, verifica existencias, recibe órdenes y confirma entregas.", RolesWeb.DispensacionVentanilla),
+        new("Dispensación", "Recetas resurtibles", "/Dispensacion/Resurtibles", "CDU-03",
+            "Seguimiento de entregas periódicas para tratamientos crónicos.", RolesWeb.DispensacionVentanilla),
+        new("Dispensación", "Vales por desabasto", "/Dispensacion/Vales", "CDU-05 · CDU-06",
+            "Consulta por folio o código de barras y canje cuando ingresa stock.", RolesWeb.DispensacionVentanilla),
+        new("Distribución", "Urgencias (Carro rojo)", "/Hospitalizacion/UrgenciasStat", "CDU-07",
+            "Suministro STAT inmediato para sala de choque y carros de paro.", RolesWeb.DistribucionHospitalaria),
+        new("Distribución", "SDU y kits quirúrgicos", "/Hospitalizacion/DespachosHospitalarios", "CDU-08",
+            "Unidosis hospitalarias, kits anestésicos y confirmación de salida.", RolesWeb.DistribucionHospitalaria),
+        new("Distribución", "Devoluciones", "/Hospitalizacion/Devoluciones", "CDU-09",
+            "Conciliación de sobrantes con reingreso íntegro o registro de merma.", RolesWeb.Devoluciones),
+        new("Validación clínica", "Interacciones y duplicidades", "/ValidacionClinica/Interacciones", "CDU-10",
+            "Detección no bloqueante de interacciones y tratamientos duplicados.", RolesWeb.Interacciones),
         new("Validación clínica", "Validar prescripción", "/ValidacionClinica/Prescripcion", "CDU-11",
             "Dosis máxima, vía de administración, alto riesgo y LASA.", RolesWeb.ValidacionPrescripcion),
         new("Validación clínica", "Ajuste posológico", "/ValidacionClinica/AjustePosologico", "CDU-12",

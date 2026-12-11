@@ -160,7 +160,7 @@ public sealed class FormularioResguardo
 
     [Required]
     [Display(Name = "Tipo de resguardo")]
-    public string TipoResguardo { get; set; } = Dispensacion.Domain.Enums.TipoResguardo.Boveda;
+    public string TipoResguardo { get; set; } = global::Farmacia.Dispensacion.Domain.Enums.TipoResguardo.Boveda;
 
     [StringLength(500)]
     [Display(Name = "Observaciones")]
