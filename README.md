@@ -14,6 +14,7 @@ Los 31 casos de uso tienen API e interfaz web.
 ## Documentación
 
 - [Arquitectura](docs/arquitectura.md): capas, CQRS, base de datos, qué datos sirve y recibe el módulo, seguridad, logs y configuración.
+- [Integración](docs/integracion.md): ejemplos observados en la API para FAR-1, FAR-2, FAR-3, FAR-4 y FAR-6, y variables de integración local.
 - [Casos de uso](docs/casos-de-uso/README.md): los 31 CDU con su responsable, issue y estado.
 - [Flujo de ramas](docs/flujo-de-ramas.md): ramas, pull requests, commits y workflows.
 - Carga de trabajo de cada integrante en [docs/cargas](docs/cargas).
@@ -152,7 +153,7 @@ Todas las llamadas salientes vienen **simuladas**. Cada módulo se activa en `Mo
 | Expediente (`Expediente`) | Resumen clínico para el ajuste de dosis (no incluye laboratorios) | Sin probar |
 | Almacén (`Almacen`) | Solicitar resurtido, seguirlo y confirmar la recepción | Sin probar. Almacén espera `Modulos__Almacen__ModuloOrigen=FARMACIA` |
 
-Pendiente de nuestro lado: el inicio de sesión único de Seguridad en la interfaz web.
+El SSO OIDC de Seguridad está disponible en la Web, apagado por defecto para conservar el acceso local de Development.
 
 ## Fuera de desarrollo
 
