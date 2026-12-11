@@ -15,7 +15,7 @@
 
 Cuando Almacén General notifica desabasto temporal del insumo, el sistema sugiere claves equivalentes disponibles del Cuadro Básico al médico tratante para autorizar sustitución.
 
-**Implementación documentada en esta rama:** Farmacia mantiene un catálogo de equivalencias terapéuticas y propone alternativas con existencia local. La propuesta queda pendiente de autorización clínica; solo la aprobación actualiza la receta.
+**Implementación:** Farmacia mantiene un catálogo de equivalencias terapéuticas y propone alternativas con existencia local. La propuesta queda pendiente de autorización clínica; solo la aprobación actualiza la receta.
 
 ## Criterios de aceptación
 
@@ -43,4 +43,4 @@ Cuando Almacén General notifica desabasto temporal del insumo, el sistema sugie
 - [x] Catálogo, propuesta y autorización implementados con controles de disponibilidad y seguridad.
 - [x] Prueba unitaria de autorización clínica.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.
