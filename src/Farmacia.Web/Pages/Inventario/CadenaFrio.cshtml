@@ -1,0 +1,77 @@
+@page
+@model Farmacia.Web.Pages.Inventario.CadenaFrioModel
+@{
+    ViewData["Title"] = "Cadena de frío";
+}
+
+<partial name="_Encabezado" model='("Cadena de frío", "CDU-17", "Registra la temperatura de los refrigeradores. Una lectura fuera de 2 a 8 °C marca excursión térmica y señala los lotes en riesgo.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <form method="post" class="tarjeta">
+            <h2>Nueva lectura</h2>
+            <div class="mb-2"><label asp-for="Formulario.Almacen" class="form-label"></label><select asp-for="Formulario.Almacen" asp-items="Model.Almacenes" class="form-select"><option value="">—</option></select></div>
+            <div class="mb-2"><label asp-for="Formulario.OrigenSensor" class="form-label"></label><input asp-for="Formulario.OrigenSensor" class="form-control" placeholder="RF-02" /></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Formulario.Temperatura" class="form-label"></label><input asp-for="Formulario.Temperatura" class="form-control" step="0.1" /></div>
+                <div class="col-6"><label asp-for="Formulario.Humedad" class="form-label"></label><input asp-for="Formulario.Humedad" class="form-control" step="1" /></div>
+            </div>
+            <div class="mb-3"><label asp-for="Formulario.Observaciones" class="form-label"></label><input asp-for="Formulario.Observaciones" class="form-control" /></div>
+            <button type="submit" class="btn btn-primary">Registrar lectura</button>
+        </form>
+
+        @if (Model.Registrada is { } r)
+        {
+            <div class="tarjeta @(r.Alerta ? "border-danger" : "")">
+                <h2>Lectura registrada</h2>
+                <p class="mb-2">
+                    <span class="badge @Formato.ClaseEtiqueta(r.Estado) fs-6">@Formato.Texto(r.Estado)</span>
+                    <span class="ms-2">@Formato.Numero(r.Temperatura, " °C") (rango @Formato.Numero(r.RangoMinimo) a @Formato.Numero(r.RangoMaximo, " °C"))</span>
+                </p>
+                @if (r.LotesEnRiesgo is { Count: > 0 } lotes)
+                {
+                    <p class="small text-danger mb-1">Lotes de red fría en riesgo:</p>
+                    <ul class="small mb-0">
+                        @foreach (var l in lotes)
+                        {
+                            <li>@l.NombreGenerico · lote @l.NumeroLote · @l.UbicacionFisica (@l.CantidadExistente piezas)</li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-xl-8">
+        <div class="tarjeta">
+            <h2>Lecturas</h2>
+            <partial name="_FiltroLecturas" model="(Model.Filtro, Model.Almacenes)" />
+            @if (Model.Lecturas.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay lecturas con estos filtros.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Fecha</th><th>Almacén</th><th>Sensor</th><th class="text-end">Temperatura</th><th class="text-end">Humedad</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.Lecturas)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@Formato.Fecha(l.FechaHora)</td>
+                                    <td>@l.Almacen</td>
+                                    <td>@(l.OrigenSensor ?? "—")</td>
+                                    <td class="text-end">@Formato.Numero(l.Temperatura, " °C")</td>
+                                    <td class="text-end">@Formato.Numero(l.Humedad, " %")</td>
+                                    <td><span class="badge @Formato.ClaseEtiqueta(l.Estado)">@Formato.Texto(l.Estado)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

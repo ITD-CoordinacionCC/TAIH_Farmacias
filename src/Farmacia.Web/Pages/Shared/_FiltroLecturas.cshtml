@@ -1,0 +1,28 @@
+@model (Farmacia.Web.Pages.Inventario.FiltroLecturas Filtro, List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Almacenes)
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+        <label for="filtro-almacen" class="form-label small">Almacén</label>
+        <select id="filtro-almacen" name="Filtro.Almacen" class="form-select form-select-sm">
+            <option value="">Todos</option>
+            @foreach (var a in Model.Almacenes)
+            {
+                <option value="@a.Value" selected="@(a.Value == Model.Filtro.Almacen)">@a.Text</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="filtro-desde" class="form-label small">Desde</label>
+        <input id="filtro-desde" type="date" name="Filtro.Desde" value="@Model.Filtro.Desde?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-md-2">
+        <label for="filtro-hasta" class="form-label small">Hasta</label>
+        <input id="filtro-hasta" type="date" name="Filtro.Hasta" value="@Model.Filtro.Hasta?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-md-2">
+        <div class="form-check mb-1">
+            <input id="filtro-alertas" type="checkbox" name="Filtro.SoloAlertas" value="true" class="form-check-input" checked="@Model.Filtro.SoloAlertas" />
+            <label for="filtro-alertas" class="form-check-label small">Solo alertas</label>
+        </div>
+    </div>
+    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Filtrar</button></div>
+</form>

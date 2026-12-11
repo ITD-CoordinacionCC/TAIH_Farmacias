@@ -1,0 +1,60 @@
+﻿<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Farmacia · Hospitalin TAI</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark barra-farmacia mb-4">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-semibold" asp-page="/Index">Farmacia <span class="fw-normal opacity-75">· Hospitalin TAI</span></a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principal"
+                            aria-controls="menu-principal" aria-expanded="false" aria-label="Mostrar menú">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="menu-principal">
+                        <ul class="navbar-nav me-auto">
+                            @foreach (var grupo in Menu.Para(User).GroupBy(o => o.Grupo))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">@grupo.Key</a>
+                                    <ul class="dropdown-menu">
+                                        @foreach (var opcion in grupo)
+                                        {
+                                            <li><a class="dropdown-item" asp-page="@opcion.Pagina">@opcion.Titulo <span class="text-body-secondary small">@opcion.Cdu</span></a></li>
+                                        }
+                                    </ul>
+                                </li>
+                            }
+                        </ul>
+                        <div class="d-flex align-items-center gap-3 text-white">
+                            <div class="text-end lh-sm">
+                                <div class="small fw-semibold">@User.Identity.Name</div>
+                                <div class="small opacity-75">@RolesWeb.Nombre(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</div>
+                            </div>
+                            <form method="post" asp-page="/Login" asp-page-handler="Salir">
+                                <button type="submit" class="btn btn-sm btn-outline-light">Salir</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid px-4 pb-5" role="main">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
