@@ -34,18 +34,7 @@ builder.Services.AddHttpClient<FarmaciaApiClient>(ConfigurarApi).AddHttpMessageH
 builder.Services.AddHttpClient<AutenticacionService>(ConfigurarApi);
 builder.Services.AddScoped<CatalogoService>();
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(opciones =>
-    {
-        opciones.LoginPath = "/Login";
-        opciones.AccessDeniedPath = "/AccesoDenegado";
-        opciones.Cookie.Name = ".Farmacia.Sesion";
-        opciones.Cookie.HttpOnly = true;
-        opciones.Cookie.SameSite = SameSiteMode.Strict;
-        opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        opciones.ExpireTimeSpan = TimeSpan.FromHours(1);
-        opciones.SlidingExpiration = false;
-    });
+builder.Services.AddFarmaciaAuthentication(builder.Configuration, builder.Environment);
 
 // Todas las páginas piden sesión, salvo las marcadas con [AllowAnonymous] (login y error).
 builder.Services.AddAuthorizationBuilder()

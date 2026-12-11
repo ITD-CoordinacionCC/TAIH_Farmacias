@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -20,8 +21,13 @@ public sealed partial class FabricaWeb : WebApplicationFactory<Program>
         // Development carga los usuarios de prueba de appsettings.Development.json.
         builder.UseEnvironment("Development");
         builder.ConfigureTestServices(servicios =>
+        {
+            // No depender del llavero DPAPI del perfil Windows que ejecuta las pruebas.
+            var carpetaLlaves = Path.Combine(Path.GetTempPath(), "Hospitalin", "Farmacia.Web.Tests", Guid.NewGuid().ToString("N"));
+            servicios.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(carpetaLlaves));
             servicios.ConfigureAll<HttpClientFactoryOptions>(opciones =>
-                opciones.HttpMessageHandlerBuilderActions.Add(b => b.PrimaryHandler = Api)));
+                opciones.HttpMessageHandlerBuilderActions.Add(b => b.PrimaryHandler = Api));
+        });
     }
 
     public HttpClient NuevoCliente() =>

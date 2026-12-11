@@ -1,5 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Farmacia.Web.Seguridad;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -7,7 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Farmacia.Web.Pages;
 
 [AllowAnonymous]
-public sealed class LoginModel(AutenticacionService autenticacion) : PageModel
+public sealed class LoginModel(AutenticacionService autenticacion, Microsoft.Extensions.Options.IOptions<SsoOptions> sso) : PageModel
 {
     [BindProperty]
     [Required(ErrorMessage = "Escribe tu usuario.")]
@@ -30,6 +33,8 @@ public sealed class LoginModel(AutenticacionService autenticacion) : PageModel
 
     public string? Error { get; private set; }
 
+    public bool SsoHabilitado => sso.Value.Habilitado;
+
     public IActionResult OnGet()
     {
         if (User.Identity?.IsAuthenticated == true && !Expirada)
@@ -37,11 +42,21 @@ public sealed class LoginModel(AutenticacionService autenticacion) : PageModel
             return RedirectToPage("/Index");
         }
 
+        if (SsoHabilitado)
+        {
+            return IniciarSso();
+        }
+
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancelacion)
     {
+        if (SsoHabilitado)
+        {
+            return IniciarSso();
+        }
+
         if (!ModelState.IsValid)
         {
             return Page();
@@ -62,7 +77,28 @@ public sealed class LoginModel(AutenticacionService autenticacion) : PageModel
 
     public async Task<IActionResult> OnPostSalirAsync()
     {
+        if (SsoHabilitado)
+        {
+            var sesion = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            var propiedades = new AuthenticationProperties { RedirectUri = "/Login" };
+            var idToken = sesion.Properties?.GetTokenValue("id_token");
+            if (!string.IsNullOrWhiteSpace(idToken))
+            {
+                propiedades.StoreTokens([new AuthenticationToken { Name = "id_token", Value = idToken }]);
+            }
+
+            return new SignOutResult(
+                [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme],
+                propiedades);
+        }
+
         await autenticacion.CerrarSesionAsync(HttpContext);
         return RedirectToPage("/Login");
+    }
+
+    private IActionResult IniciarSso()
+    {
+        var destino = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
+        return Challenge(new AuthenticationProperties { RedirectUri = destino }, OpenIdConnectDefaults.AuthenticationScheme);
     }
 }

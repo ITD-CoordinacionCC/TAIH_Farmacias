@@ -18,7 +18,8 @@ public enum EstadoLogin
 {
     Exitoso,
     CredencialesInvalidas,
-    ServicioNoDisponible
+    ServicioNoDisponible,
+    SsoHabilitado
 }
 
 /// <summary>Nombres de los claims que guarda la cookie de sesión.</summary>
@@ -30,14 +31,15 @@ public static class ClaimsFarmacia
 }
 
 /// <summary>
-/// Valida al usuario contra la configuración, pide su token a la API (<c>POST /api/auth/token</c>) y abre la
-/// sesión con una cookie cifrada que guarda el token. Cuando Seguridad Informática publique su API, solo cambia
-/// <see cref="PedirTokenAsync"/>.
+/// Abre una sesión de demo con cuentas locales cuando el SSO está apagado. Si OIDC está activo,
+/// rechaza este flujo y la Web autentica contra Seguridad Informática.
+///
 /// </summary>
 public sealed class AutenticacionService(
     HttpClient http,
     IOptionsMonitor<OpcionesAutenticacion> autenticacion,
     IOptions<OpcionesApi> api,
+    IOptionsMonitor<SsoOptions> sso,
     ILogger<AutenticacionService> logger)
 {
     // Se usa cuando el usuario no existe, para que la respuesta tarde lo mismo y no revele qué cuentas existen.
@@ -45,6 +47,11 @@ public sealed class AutenticacionService(
 
     public async Task<EstadoLogin> IniciarSesionAsync(HttpContext contexto, string usuario, string contrasena, CancellationToken cancelacion)
     {
+        if (sso.CurrentValue.Habilitado)
+        {
+            return EstadoLogin.SsoHabilitado;
+        }
+
         var cuenta = autenticacion.CurrentValue.Usuarios
             .FirstOrDefault(u => string.Equals(u.Usuario, usuario.Trim(), StringComparison.OrdinalIgnoreCase));
 

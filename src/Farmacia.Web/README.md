@@ -30,14 +30,20 @@ En modo Development hay un usuario de prueba por rol (`appsettings.Development.j
 | `Api:ClientId` / `Api:ClientSecret` | Cuenta con la que la Web pide los tokens a `POST /api/auth/token` |
 | `Autenticacion:Usuarios` | Cuentas que pueden entrar: usuario, nombre, rol, `personalUuid` y `ContrasenaHash` |
 | `Catalogos:Almacenes` | Nombres de los almacenes de Farmacia |
+| `Seguridad:Sso:Habilitado` | Activa el acceso OIDC con Seguridad Informática; apagado por defecto |
+| `Seguridad:Sso:Authority`, `ClientId`, `ClientSecret` | URL y credenciales de la aplicación web confidencial registrada en Seguridad |
 
 Las contraseñas se guardan con PBKDF2 (`PBKDF2$iteraciones$sal$hash`). Para generar un hash nuevo se usa
 `HashContrasena.Generar("contraseña")`. Fuera de Development, los usuarios y el `ClientSecret` se configuran con
 variables de entorno (por ejemplo `Api__ClientSecret`). Si `Api:ClientSecret` va vacío, la API responde 401 y nadie
 puede entrar.
 
-El inicio de sesión usa estas cuentas locales. Seguridad Informática ya publicó su inicio de sesión único
-(OpenID Connect); conectarlo está pendiente.
+Por defecto, el inicio de sesión usa las cuentas locales de Development para no interrumpir la demo. Para habilitar
+OIDC cambia `Seguridad:Sso:Habilitado=true` y configura `Seguridad:Sso:Authority`, `ClientId` y `ClientSecret`
+con los valores entregados por Seguridad Informática. Registra exactamente `http://<ip-de-farmacia>:5209/signin-oidc
+y `http://<ip-de-farmacia>:5209/signout-callback-oidc` como URIs de retorno. Usa una aplicación CONFIDENCIAL:
+la Web valida el token RS256 y los roles FAR del módulo, conserva los tokens en el servidor y entrega al navegador solo
+una cookie de sesión protegida. Al activar OIDC se deshabilita el login local.
 
 ## Cómo está organizada
 

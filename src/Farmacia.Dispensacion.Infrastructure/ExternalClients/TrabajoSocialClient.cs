@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Domain.Enums;
+using Farmacia.Dispensacion.Infrastructure.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -16,17 +18,20 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
     private readonly ModulosOptions _modulos;
     private readonly ITokenService _tokenService;
     private readonly ILogger<TrabajoSocialClient> _logger;
+    private readonly ProveedorTokenSeguridad? _seguridad;
 
     public TrabajoSocialClient(
         HttpClient httpClient,
         IOptions<ModulosOptions> modulos,
         ITokenService tokenService,
-        ILogger<TrabajoSocialClient> logger)
+        ILogger<TrabajoSocialClient> logger,
+        ProveedorTokenSeguridad? seguridad = null)
     {
         _httpClient = httpClient;
         _modulos = modulos.Value;
         _tokenService = tokenService;
         _logger = logger;
+        _seguridad = seguridad;
     }
 
     public async Task<ValidacionDerechoExternaResult> ValidarDerechosAsync(
@@ -67,13 +72,8 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
 
         try
         {
-            var (token, _) = _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio);
             var url = ConstruirUrlConsulta(numeroCedula, nssCurp, pacienteUuid);
-
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            using var resp = await _httpClient.SendAsync(req, cancellationToken);
+            using var resp = await EnviarConTokenAsync(url, cancellationToken);
             if (!resp.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Trabajo Social respondió HTTP {StatusCode}", (int)resp.StatusCode);
@@ -143,13 +143,8 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
 
         try
         {
-            var (token, _) = _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio);
             var url = $"{_modulos.TrabajoSocial.UrlBase.TrimEnd('/')}/api/personal/{Uri.EscapeDataString(personalUuid)}";
-
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            using var resp = await _httpClient.SendAsync(req, cancellationToken);
+            using var resp = await EnviarConTokenAsync(url, cancellationToken);
             if (!resp.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Trabajo Social /api/personal respondió HTTP {StatusCode}", (int)resp.StatusCode);
@@ -171,6 +166,30 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
         {
             _logger.LogWarning(ex, "No fue posible consultar personal {PersonalUuid} en Trabajo Social.", personalUuid);
             return new PersonalSaludResult(personalUuid, null, null, false);
+        }
+    }
+
+    private async Task<HttpResponseMessage> EnviarConTokenAsync(string url, CancellationToken cancellationToken)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            var tokenSeguridad = _seguridad is null
+                ? null
+                : await _seguridad.ObtenerAsync(intento > 1, cancellationToken);
+            var token = tokenSeguridad
+                ?? _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio).AccessToken;
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var resp = await _httpClient.SendAsync(req, cancellationToken);
+            if (resp.StatusCode == HttpStatusCode.Unauthorized && intento == 1 && _seguridad is not null)
+            {
+                resp.Dispose();
+                continue;
+            }
+
+            return resp;
         }
     }
 
