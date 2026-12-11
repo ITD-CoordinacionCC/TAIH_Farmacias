@@ -1,0 +1,105 @@
+@page
+@model Farmacia.Web.Pages.ValidacionClinica.AlternativasModel
+@{
+    ViewData["Title"] = "Alternativas terapéuticas";
+}
+
+<partial name="_Encabezado" model='("Alternativas terapéuticas", "CDU-25", "Equivalencias del cuadro básico para cuando Almacén no surte un medicamento. Farmacia propone la sustitución y el médico tratante la autoriza desde su módulo.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form method="get" class="tarjeta">
+            <h2>Consultar alternativas</h2>
+            <div class="input-group">
+                <select asp-for="Clave" asp-items="Model.Medicamentos" class="form-select" aria-label="Medicamento"><option value="">Todas las equivalencias</option></select>
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.Disponibles is { } disponibles)
+        {
+            <div class="tarjeta">
+                <h2>Alternativas con existencia para @Model.Nombre(Model.Clave!)</h2>
+                @if (disponibles.Count == 0)
+                {
+                    <p class="text-body-secondary mb-0">No hay alternativas con existencia.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Medicamento</th><th class="text-end">Disponible</th><th>Justificación</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in disponibles)
+                            {
+                                <tr>
+                                    <td>@a.Nombre <span class="text-body-secondary">@a.Concentracion</span><div class="small text-body-secondary">@a.ClaveMedicamento</div></td>
+                                    <td class="text-end">@a.CantidadDisponible</td>
+                                    <td class="small">@a.Justificacion @if (a.RequiereAutorizacionMedica) { <span class="badge text-bg-warning">Requiere autorización</span> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        }
+
+        <div class="tarjeta">
+            <h2>Equivalencias configuradas</h2>
+            @if (Model.Equivalencias.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay equivalencias configuradas.</p>
+            }
+            else
+            {
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Origen</th><th>Alternativa</th><th>Justificación</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.Equivalencias)
+                        {
+                            <tr>
+                                <td>@Model.Nombre(e.ClaveOrigen)</td>
+                                <td>@Model.Nombre(e.ClaveAlternativa)</td>
+                                <td class="small">@e.Justificacion</td>
+                                <td><span class="badge @(e.Activa ? "text-bg-success" : "text-bg-secondary")">@(e.Activa ? "Activa" : "Inactiva")</span></td>
+                                <td>@if (Model.PuedeConfigurar) { <a asp-route-clave="@Model.Clave" asp-route-editar="@e.Id" class="btn btn-sm btn-outline-primary">Editar</a> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    @if (Model.PuedeConfigurar)
+    {
+        <div class="col-xl-5">
+            <form method="post" asp-page-handler="Equivalencia" asp-route-clave="@Model.Clave" class="tarjeta">
+                <h2>@(Model.Equivalencia.Id is null ? "Nueva equivalencia" : "Editar equivalencia")</h2>
+                <input type="hidden" asp-for="Equivalencia.Id" />
+                <div class="mb-2"><label asp-for="Equivalencia.ClaveOrigen" class="form-label"></label><select asp-for="Equivalencia.ClaveOrigen" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                <div class="mb-2"><label asp-for="Equivalencia.ClaveAlternativa" class="form-label"></label><select asp-for="Equivalencia.ClaveAlternativa" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                <div class="mb-2"><label asp-for="Equivalencia.Justificacion" class="form-label"></label><textarea asp-for="Equivalencia.Justificacion" class="form-control" rows="2"></textarea></div>
+                <div class="form-check"><input asp-for="Equivalencia.RequiereAutorizacionMedica" class="form-check-input" /><label asp-for="Equivalencia.RequiereAutorizacionMedica" class="form-check-label"></label></div>
+                <div class="form-check mb-3"><input asp-for="Equivalencia.Activa" class="form-check-input" /><label asp-for="Equivalencia.Activa" class="form-check-label"></label></div>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </form>
+
+            <form method="post" asp-page-handler="Proponer" asp-route-clave="@Model.Clave" class="tarjeta">
+                <h2>Proponer sustitución en una receta</h2>
+                <div class="mb-2"><label asp-for="Propuesta.FolioReceta" class="form-label"></label><input asp-for="Propuesta.FolioReceta" class="form-control" placeholder="FAR-REC-…" /></div>
+                <div class="mb-2"><label asp-for="Propuesta.ClaveOrigen" class="form-label"></label><select asp-for="Propuesta.ClaveOrigen" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                <div class="mb-3"><label asp-for="Propuesta.ClaveAlternativa" class="form-label"></label><select asp-for="Propuesta.ClaveAlternativa" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select></div>
+                <button type="submit" class="btn btn-outline-primary">Proponer al médico</button>
+
+                @if (Model.PropuestaRegistrada is { } p)
+                {
+                    <div class="border-top mt-3 pt-3">
+                        <span class="badge @Formato.ClaseEtiqueta(p.Estado) fs-6">@Formato.Texto(p.Estado)</span>
+                        <span class="small ms-2">Propuesta @p.FolioPropuesta para la receta @p.FolioReceta. El médico la autoriza desde su módulo.</span>
+                    </div>
+                }
+            </form>
+        </div>
+    }
+</div>

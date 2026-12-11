@@ -120,8 +120,14 @@ Todos usan el formato del contrato: `{ "data": { "type", "attributes" } }` y, en
 | `FAR-12` `GET /api/reacciones-adversas/{folioSram}` | Resultado de la evaluación de la SRAM | CE, URG, HOS, QX, IMG, EXP |
 
 Además, la API tiene endpoints internos que solo usa nuestra interfaz web: validación clínica, libro de
-narcóticos, cadena de frío, condiciones ambientales, caducidades, bajas técnicas, recepción de lotes y
-requerimientos. Se pueden consultar en Swagger (`/swagger`) en modo Development.
+narcóticos, cadena de frío, condiciones ambientales, caducidades, bajas técnicas, recepción de lotes,
+requerimientos, bitácora de envíos, auditoría física, traspasos, reglas clínicas, alternativas y administración del
+catálogo. Se pueden consultar en Swagger (`/swagger`) en modo Development.
+
+Como pide el contrato, los endpoints no reciben IDs de la base: la auditoría física y los traspasos aceptan el nombre
+del almacén y la clave + número de lote (siguen aceptando los IDs por compatibilidad). Las únicas consultas que
+regresan IDs son las de administración interna (`/api/medicamentos/administracion`, `/api/alternativas-terapeuticas/catalogo`
+y las reglas clínicas), que solo usa Farmacia para editar sus propios registros.
 
 ## 6. Datos que recibe Farmacia
 

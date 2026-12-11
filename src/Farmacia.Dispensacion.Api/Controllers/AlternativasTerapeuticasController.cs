@@ -32,6 +32,14 @@ public sealed class AlternativasTerapeuticasController : ControllerBase
         return Ok(ContratoHelper.Envolver("alternativasTerapeuticas", result));
     }
 
+    /// <summary>Uso interno de Farmacia (CDU-25): equivalencias configuradas, activas e inactivas, con su identificador.</summary>
+    [HttpGet("catalogo")]
+    public async Task<IActionResult> ListarCatalogo([FromQuery] string? claveOrigen, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new ListarAlternativasCatalogoQuery(claveOrigen), cancellationToken);
+        return Ok(ContratoHelper.Envolver("alternativasCatalogo", result));
+    }
+
     [HttpPost("catalogo")]
     [Authorize(Roles = RolesFarmacia.Farmaceutico)]
     public async Task<IActionResult> CrearEquivalencia(CancellationToken cancellationToken)

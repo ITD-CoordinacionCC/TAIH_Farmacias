@@ -31,6 +31,6 @@ También aportó la estructura de la base de datos PostgreSQL (`Hospitalin.sql`,
 - [x] CDU-29 · Auditoría e Inventario Físico Cíclico
 - [x] CDU-30 · Administración de Reglas de Interacciones y Dosis Máximas
 - [x] CDU-31 · Reposición de Carros Rojos, Botiquines y Traspasos
-- [ ] Pantallas de sus CDU en `src/Farmacia.Web` (ver [cómo agregar una pantalla](../../src/Farmacia.Web/README.md#agregar-la-pantalla-de-un-caso-de-uso))
+- [x] Pantallas de sus CDU en `src/Farmacia.Web` (las hizo @22041153ems)
 
 Ver el flujo de trabajo en [docs/flujo-de-ramas.md](../flujo-de-ramas.md).

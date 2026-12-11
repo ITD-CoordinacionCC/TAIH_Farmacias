@@ -1,0 +1,100 @@
+@page
+@model Farmacia.Web.Pages.Inventario.AdministrarCatalogoModel
+@{
+    ViewData["Title"] = "Administrar catálogo";
+    var editando = Model.Formulario.Id is not null;
+}
+
+<partial name="_Encabezado" model='("Administrar catálogo", "CDU-28", "Altas y cambios de claves del cuadro básico. Cada cambio queda en la bitácora que consultan los otros módulos.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form method="get" class="tarjeta">
+            <div class="input-group">
+                <input asp-for="Busqueda" class="form-control" placeholder="Nombre genérico o clave" aria-label="Buscar" />
+                <button type="submit" class="btn btn-outline-primary">Buscar</button>
+            </div>
+        </form>
+
+        <div class="tarjeta">
+            <h2>Claves (@Model.Medicamentos.Count)</h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Clave</th><th>Medicamento</th><th>Grupo</th><th>Características</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model.Medicamentos)
+                        {
+                            <tr class="@(m.Id == Model.Formulario.Id ? "table-active" : "")">
+                                <td class="small">@m.ClaveInstitucional</td>
+                                <td>@m.DenominacionGenerica <span class="text-body-secondary">@m.Concentracion</span><div class="small text-body-secondary">@m.Presentacion</div></td>
+                                <td class="small">@m.GrupoTerapeutico</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(m.FraccionControlada)) { <span class="badge text-bg-dark">Fracción @m.FraccionControlada</span> }
+                                    @if (m.AltoRiesgo) { <span class="badge text-bg-danger">Alto riesgo</span> }
+                                    @if (m.RequiereRedFria) { <span class="badge text-bg-info">Red fría</span> }
+                                    @if (!m.Activo) { <span class="badge text-bg-secondary">Inactivo</span> }
+                                </td>
+                                <td class="text-end"><a asp-route-editar="@m.Id" asp-route-busqueda="@Model.Busqueda" class="btn btn-sm btn-outline-primary">Editar</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tarjeta">
+            <h2>Cambios de los últimos 30 días</h2>
+            @if (Model.Cambios.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">Sin cambios recientes.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var c in Model.Cambios)
+                    {
+                        <li class="mb-1"><span class="text-body-secondary">@Formato.Fecha(c.Fecha)</span> · @Formato.Texto(c.Tipo) · @c.ClaveMedicamento @(c.Detalle is null ? "" : $"· {c.Detalle}")</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <form method="post" asp-route-busqueda="@Model.Busqueda" class="tarjeta">
+            <h2>@(editando ? "Editar clave" : "Alta de clave")</h2>
+            <input type="hidden" asp-for="Formulario.Id" />
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Formulario.ClaveInstitucional" class="form-label"></label><input asp-for="Formulario.ClaveInstitucional" class="form-control" /></div>
+                <div class="col-6"><label asp-for="Formulario.FraccionControlada" class="form-label"></label><select asp-for="Formulario.FraccionControlada" asp-items="Model.Fracciones" class="form-select"></select></div>
+            </div>
+            <div class="mb-2"><label asp-for="Formulario.DenominacionGenerica" class="form-label"></label><input asp-for="Formulario.DenominacionGenerica" class="form-control" /></div>
+            <div class="row g-2 mb-2">
+                <div class="col-5"><label asp-for="Formulario.Concentracion" class="form-label"></label><input asp-for="Formulario.Concentracion" class="form-control" placeholder="500 mg" /></div>
+                <div class="col-7"><label asp-for="Formulario.Presentacion" class="form-label"></label><input asp-for="Formulario.Presentacion" class="form-control" placeholder="Caja con 10 tabletas" /></div>
+            </div>
+            <div class="mb-2"><label asp-for="Formulario.GrupoTerapeutico" class="form-label"></label><input asp-for="Formulario.GrupoTerapeutico" class="form-control" /></div>
+            <fieldset class="mb-2">
+                <legend class="form-label fs-6">Vías de administración</legend>
+                @foreach (var via in Model.ViasDisponibles)
+                {
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" id="via-@via" name="Formulario.Vias" value="@via" checked="@Model.Formulario.Vias.Contains(via)" />
+                        <label class="form-check-label small" for="via-@via">@Formato.Texto(via)</label>
+                    </div>
+                }
+            </fieldset>
+            <div class="mb-3">
+                <div class="form-check form-check-inline"><input asp-for="Formulario.RequiereRedFria" class="form-check-input" /><label asp-for="Formulario.RequiereRedFria" class="form-check-label"></label></div>
+                <div class="form-check form-check-inline"><input asp-for="Formulario.AltoRiesgo" class="form-check-input" /><label asp-for="Formulario.AltoRiesgo" class="form-check-label"></label></div>
+                <div class="form-check form-check-inline"><input asp-for="Formulario.Activo" class="form-check-input" /><label asp-for="Formulario.Activo" class="form-check-label"></label></div>
+            </div>
+            <button type="submit" class="btn btn-primary">@(editando ? "Guardar cambios" : "Dar de alta")</button>
+            @if (editando)
+            {
+                <a asp-route-busqueda="@Model.Busqueda" class="btn btn-link">Cancelar</a>
+            }
+        </form>
+    </div>
+</div>
