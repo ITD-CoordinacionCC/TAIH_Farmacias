@@ -58,7 +58,8 @@ public static partial class ContratoNormalizer
         {
             "CE" or "CONSULTA_EXTERNA" or "CONSULTAEXTERNA" => "CE",
             "URG" or "URGENCIAS" => "URG",
-            "HOS" or "HOSPITALIZACION" or "PISO" or "PISO_HOSPITALARIO" => "HOS",
+            // Piso Hospitalario se identifica como PH; el contrato y Seguridad usan HOS. Se aceptan los dos.
+            "HOS" or "PH" or "HOSPITALIZACION" or "PISO" or "PISO_HOSPITALARIO" => "HOS",
             "QX" or "QUIROFANO" => "QX",
             "IMG" or "IMAGENOLOGIA" => "IMG",
             "BS" or "BANCO_SANGRE" or "BANCO_DE_SANGRE" or "BANCOSANGRE" => "BS",
