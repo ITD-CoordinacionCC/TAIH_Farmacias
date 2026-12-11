@@ -1,0 +1,763 @@
+{
+  "comentario": "Ejemplos que Swagger muestra ya llenos en Development. Marcadores: {{hhmmss}}, {{ahora}}, {{hoy}}, {{hoy+12m}}, {{hoy-2m}}, {{claveNueva}} y {{ultimo:nombre|valor por defecto}}, que toma el último folio o id que regresó la API. Un endpoint puede traer varios ejemplos con nombre dentro de \"ejemplos\".",
+  "cuerpos": {
+    "POST /api/auth/token": {
+      "client_id": "farmacia",
+      "client_secret": "demo",
+      "rol": "FAR_FARMACEUTICO"
+    },
+    "POST /api/derechos/validar": {
+      "data": {
+        "type": "validacionDerecho",
+        "attributes": {
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "numeroCedulaTrabajoSocial": "TS-2026-00412"
+        }
+      }
+    },
+    "POST /api/recetas": {
+      "ejemplos": {
+        "Receta ordinaria": {
+          "data": {
+            "type": "receta",
+            "attributes": {
+              "moduloOrigen": "CE",
+              "folioReferencia": "CE-DEMO-{{hhmmss}}",
+              "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "cedulaMedico": "12345678",
+              "tipoReceta": "ORDINARIA",
+              "alergiasValidadasExpediente": true,
+              "fechaEmision": "{{ahora}}",
+              "partidas": [
+                {
+                  "claveMedicamento": "010000010400",
+                  "dosis": "500 mg",
+                  "viaAdministracion": "ORAL",
+                  "frecuenciaHoras": 8,
+                  "duracionDias": 3,
+                  "cantidadSolicitada": 2
+                }
+              ]
+            }
+          }
+        },
+        "Receta resurtible (3 entregas)": {
+          "data": {
+            "type": "receta",
+            "attributes": {
+              "moduloOrigen": "CE",
+              "folioReferencia": "CE-RES-{{hhmmss}}",
+              "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "cedulaMedico": "12345678",
+              "tipoReceta": "RESURTIBLE",
+              "alergiasValidadasExpediente": true,
+              "fechaEmision": "{{ahora}}",
+              "partidas": [
+                {
+                  "claveMedicamento": "010000104200",
+                  "dosis": "850 mg",
+                  "viaAdministracion": "ORAL",
+                  "frecuenciaHoras": 12,
+                  "duracionDias": 30,
+                  "cantidadSolicitada": 2
+                }
+              ],
+              "entregasAutorizadas": 3
+            }
+          }
+        },
+        "Receta con vale (insulina sin existencia)": {
+          "data": {
+            "type": "receta",
+            "attributes": {
+              "moduloOrigen": "CE",
+              "folioReferencia": "CE-VAL-{{hhmmss}}",
+              "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "cedulaMedico": "12345678",
+              "tipoReceta": "ORDINARIA",
+              "alergiasValidadasExpediente": true,
+              "fechaEmision": "{{ahora}}",
+              "partidas": [
+                {
+                  "claveMedicamento": "010000415000",
+                  "dosis": "10 UI",
+                  "viaAdministracion": "SUBCUTANEA",
+                  "frecuenciaHoras": 24,
+                  "duracionDias": 30,
+                  "cantidadSolicitada": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "POST /api/recetas/{folioReceta}/entregar": {
+      "data": {
+        "type": "entrega",
+        "attributes": {
+          "observaciones": "Recoge el paciente con identificación oficial"
+        }
+      }
+    },
+    "POST /api/dispensaciones/{folioReceta}/entregar": {
+      "data": {
+        "type": "entrega",
+        "attributes": {
+          "observaciones": "Recoge el paciente con identificación oficial"
+        }
+      }
+    },
+    "POST /api/resurtibles/{folioReceta}/entregas": {
+      "data": {
+        "type": "entregaResurtible",
+        "attributes": {
+          "folioReferenciaEntrega": "ENT-DEMO-{{hhmmss}}"
+        }
+      }
+    },
+    "POST /api/vales/{folioVale}/canjear": {
+      "data": {
+        "type": "canjeVale",
+        "attributes": {
+          "cantidadAEntregar": 1
+        }
+      }
+    },
+    "POST /api/solicitudes-urgentes": {
+      "data": {
+        "type": "solicitudUrgente",
+        "attributes": {
+          "moduloOrigen": "URG",
+          "folioReferencia": "URG-STAT-{{hhmmss}}",
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "ubicacionDestino": "CARRO_ROJO_URG_01",
+          "prioridad": "STAT",
+          "motivo": "Reposición urgente de la sala de choque",
+          "partidas": [
+            {
+              "claveMedicamento": "010000061100",
+              "cantidadSolicitada": 2
+            }
+          ]
+        }
+      }
+    },
+    "POST /api/despachos-hospitalarios": {
+      "data": {
+        "type": "despachoHospitalario",
+        "attributes": {
+          "moduloOrigen": "QX",
+          "folioReferencia": "QX-DEMO-{{hhmmss}}",
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "tipoDespacho": "KIT_QUIRURGICO",
+          "camaOSala": "SALA-QX-02",
+          "alergiasValidadasExpediente": true,
+          "partidas": [
+            {
+              "claveMedicamento": "010000024200",
+              "dosis": "200 mg",
+              "viaAdministracion": "INTRAVENOSA",
+              "cantidadSolicitada": 1
+            }
+          ]
+        }
+      }
+    },
+    "POST /api/despachos-hospitalarios/{folioDespacho}/despachar": {
+      "data": {
+        "type": "salidaDespacho",
+        "attributes": {
+          "recibidoPor": "Enf. Laura Gómez"
+        }
+      }
+    },
+    "POST /api/despachos-especializados": {
+      "data": {
+        "type": "despachoEspecializado",
+        "attributes": {
+          "moduloOrigen": "IMG",
+          "folioReferencia": "IMG-DEMO-{{hhmmss}}",
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "tipoInsumo": "MEDIO_CONTRASTE",
+          "claveMedicamento": "010000412200",
+          "cantidadSolicitada": 1,
+          "funcionRenalValidada": true,
+          "motivo": "Tomografía contrastada de abdomen"
+        }
+      }
+    },
+    "POST /api/despachos-especializados/{folioDespacho}/despachar": {
+      "data": {
+        "type": "salidaDespacho",
+        "attributes": {
+          "recibidoPor": "Téc. Radiólogo Carlos Ruiz"
+        }
+      }
+    },
+    "POST /api/devoluciones": {
+      "data": {
+        "type": "devolucion",
+        "attributes": {
+          "moduloOrigen": "HOS",
+          "folioReferencia": "DEV-DEMO-{{hhmmss}}",
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "motivo": "Alta hospitalaria anticipada, empaque sellado",
+          "partidas": [
+            {
+              "claveMedicamento": "010000010400",
+              "numeroLote": "LOT-PAR-2026A",
+              "cantidadDevuelta": 1,
+              "empaqueIntegro": true,
+              "condicion": "INTEGRO"
+            }
+          ]
+        }
+      }
+    },
+    "POST /api/reacciones-adversas": {
+      "data": {
+        "type": "reaccionAdversa",
+        "attributes": {
+          "moduloOrigen": "CE",
+          "folioReferencia": "SRAM-DEMO-{{hhmmss}}",
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "claveMedicamento": "010000104200",
+          "numeroLote": "LOT-MET-2026A",
+          "gravedad": "MODERADA",
+          "descripcionClinica": "Náusea intensa y malestar gastrointestinal después de la toma",
+          "fechaIncidente": "{{ahora}}",
+          "desenlace": "En recuperación"
+        }
+      }
+    },
+    "PUT /api/reacciones-adversas/{folioSram}/evaluacion": {
+      "data": {
+        "type": "evaluacionSram",
+        "attributes": {
+          "estado": "CONFIRMADA",
+          "causalidad": "PROBABLE",
+          "observaciones": "Relación temporal compatible; mejora al suspender el medicamento"
+        }
+      }
+    },
+    "POST /api/validacion-clinica/interacciones": {
+      "data": {
+        "type": "evaluacionInteracciones",
+        "attributes": {
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "folioReceta": "VAL-DEMO-{{hhmmss}}",
+          "partidas": [
+            {
+              "claveMedicamento": "010000104200"
+            },
+            {
+              "claveMedicamento": "010000412200"
+            }
+          ]
+        }
+      }
+    },
+    "POST /api/validacion-clinica/prescripcion": {
+      "data": {
+        "type": "validacionPrescripcion",
+        "attributes": {
+          "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "folioReceta": "{{ultimo:folioReceta|FAR-REC-...}}",
+          "grupoEtario": "ADULTO",
+          "partidas": [
+            {
+              "claveMedicamento": "010000210200",
+              "dosis": "120 mg",
+              "viaAdministracion": "ORAL",
+              "frecuenciaHoras": 8
+            }
+          ]
+        }
+      }
+    },
+    "POST /api/validacion-clinica/ajuste-posologico": {
+      "data": {
+        "type": "ajustePosologico",
+        "attributes": {
+          "folioReceta": "{{ultimo:folioReceta|FAR-REC-...}}",
+          "laboratorios": {
+            "tfg": 25,
+            "creatininaSerica": 2.8
+          }
+        }
+      }
+    },
+    "PUT /api/validacion-clinica/ajuste-posologico/{folioAjuste}/decision": {
+      "data": {
+        "type": "decisionAjuste",
+        "attributes": {
+          "decision": "ACEPTADA",
+          "motivo": "Se reduce la dosis por TFG menor a 30 mL/min",
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/libro-control/asientos": {
+      "ejemplos": {
+        "Entrada (saldo inicial)": {
+          "data": {
+            "type": "asientoLibro",
+            "attributes": {
+              "claveMedicamento": "010000210200",
+              "numeroLote": "LOT-MOR-2026A",
+              "tipoRegistro": "ENTRADA",
+              "cantidad": 20,
+              "folioReceta": "REM-DEMO-{{hhmmss}}",
+              "almacen": "Farmacia Central",
+              "observaciones": "Saldo inicial del lote en el libro",
+              "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+            }
+          }
+        },
+        "Salida por receta": {
+          "data": {
+            "type": "asientoLibro",
+            "attributes": {
+              "claveMedicamento": "010000210200",
+              "numeroLote": "LOT-MOR-2026A",
+              "tipoRegistro": "SALIDA",
+              "cantidad": 2,
+              "folioReceta": "NAR-DEMO-{{hhmmss}}",
+              "cedulaMedico": "12345678",
+              "almacen": "Farmacia Central",
+              "observaciones": "Salida por receta de dolor postoperatorio",
+              "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+            }
+          }
+        }
+      }
+    },
+    "POST /api/lotes/bloqueos": {
+      "ejemplos": {
+        "Bloquear lote": {
+          "data": {
+            "type": "bloqueoLote",
+            "attributes": {
+              "claveMedicamento": "010000382000",
+              "numeroLote": "LOT-ALB-2026A",
+              "accion": "BLOQUEAR",
+              "motivo": "Alerta preventiva de COFEPRIS por revisión de etiqueta",
+              "folioAlertaSanitaria": "COFEPRIS-2026-015",
+              "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+            }
+          }
+        },
+        "Liberar lote": {
+          "data": {
+            "type": "bloqueoLote",
+            "attributes": {
+              "claveMedicamento": "010000382000",
+              "numeroLote": "LOT-ALB-2026A",
+              "accion": "LIBERAR",
+              "motivo": "COFEPRIS levanta la alerta preventiva",
+              "folioAlertaSanitaria": "COFEPRIS-2026-015",
+              "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+            }
+          }
+        }
+      }
+    },
+    "POST /api/bajas-tecnicas": {
+      "data": {
+        "type": "bajaTecnica",
+        "attributes": {
+          "claveMedicamento": "010000412200",
+          "numeroLote": "LOT-IOH-2026A",
+          "motivo": "DANO_FISICO",
+          "cantidad": 1,
+          "folioReferencia": "BAJ-DEMO-{{hhmmss}}",
+          "observaciones": "Frasco roto durante el acomodo",
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/cadena-frio/lecturas": {
+      "data": {
+        "type": "lecturaFrio",
+        "attributes": {
+          "almacen": "Farmacia Central",
+          "origenSensor": "RF-02",
+          "temperatura": 10.5,
+          "humedad": 40,
+          "fechaHora": "{{ahora}}",
+          "observaciones": "Puerta del refrigerador abierta"
+        }
+      }
+    },
+    "POST /api/condiciones-ambientales/lecturas": {
+      "data": {
+        "type": "lecturaAmbiental",
+        "attributes": {
+          "almacen": "Farmacia Central",
+          "origenSensor": "AMB-01",
+          "temperatura": 22,
+          "humedad": 45,
+          "iluminacion": 300,
+          "fechaHora": "{{ahora}}",
+          "observaciones": "Lectura de rutina"
+        }
+      }
+    },
+    "POST /api/condiciones-ambientales/fotoproteccion": {
+      "data": {
+        "type": "fotoproteccion",
+        "attributes": {
+          "claveMedicamento": "010000412200",
+          "numeroLote": "LOT-IOH-2026A",
+          "almacen": "Farmacia Central",
+          "ubicacionFisica": "Anaquel A-03",
+          "proteccionLuminica": true,
+          "iluminacionLux": 150,
+          "observaciones": "Caja ámbar cerrada",
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/custodias": {
+      "data": {
+        "type": "custodia",
+        "attributes": {
+          "almacen": "Farmacia Central",
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b",
+          "cargo": "Responsable sanitario",
+          "observaciones": "Custodia del turno matutino"
+        }
+      }
+    },
+    "POST /api/resguardos": {
+      "data": {
+        "type": "resguardo",
+        "attributes": {
+          "claveMedicamento": "010000210200",
+          "numeroLote": "LOT-MOR-2026A",
+          "almacen": "Farmacia Central",
+          "ubicacionFisica": "Bóveda B-01",
+          "tipoResguardo": "BOVEDA",
+          "observaciones": "Resguardo bajo llave doble",
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/recepciones-lotes": {
+      "data": {
+        "type": "recepcionLotes",
+        "attributes": {
+          "folioSolicitud": "SOL-DEMO-{{hhmmss}}",
+          "folioSalida": "REM-DEMO-{{hhmmss}}",
+          "partidas": [
+            {
+              "claveMedicamento": "010000415000",
+              "numeroLote": "LOT-INS-{{hhmmss}}",
+              "fechaCaducidad": "{{hoy+12m}}",
+              "fechaFabricacion": "{{hoy-2m}}",
+              "cantidad": 15,
+              "empaqueIntegro": true,
+              "registroSanitarioVigente": true,
+              "temperaturaArriboC": 4.5
+            }
+          ]
+        }
+      }
+    },
+    "POST /api/medicamentos": {
+      "data": {
+        "type": "medicamento",
+        "attributes": {
+          "claveInstitucional": "{{claveNueva}}",
+          "denominacionGenerica": "Ibuprofeno",
+          "concentracion": "400 mg",
+          "presentacion": "Tableta",
+          "viasAdministracion": [
+            "ORAL"
+          ],
+          "grupoTerapeutico": "Analgesia",
+          "requiereRedFria": false,
+          "altoRiesgo": false,
+          "activo": true
+        }
+      }
+    },
+    "PUT /api/medicamentos/{id}": {
+      "data": {
+        "type": "medicamento",
+        "attributes": {
+          "claveInstitucional": "{{ultimo:claveInstitucional|010000010400}}",
+          "denominacionGenerica": "Ibuprofeno",
+          "concentracion": "400 mg",
+          "presentacion": "Tableta recubierta",
+          "viasAdministracion": [
+            "ORAL"
+          ],
+          "grupoTerapeutico": "Analgesia",
+          "requiereRedFria": false,
+          "altoRiesgo": false,
+          "activo": true
+        }
+      }
+    },
+    "POST /api/validacion-clinica/reglas-interacciones": {
+      "data": {
+        "type": "reglaInteraccion",
+        "attributes": {
+          "claveA": "010000210200",
+          "claveB": "010000024200",
+          "severidad": "GRAVE",
+          "descripcion": "Depresión respiratoria aditiva entre opioide y sedante",
+          "recomendacion": "Vigilar saturación y frecuencia respiratoria",
+          "activa": true
+        }
+      }
+    },
+    "PUT /api/validacion-clinica/reglas-interacciones/{id}": {
+      "data": {
+        "type": "reglaInteraccion",
+        "attributes": {
+          "claveA": "010000210200",
+          "claveB": "010000024200",
+          "severidad": "GRAVE",
+          "descripcion": "Depresión respiratoria aditiva entre opioide y sedante",
+          "recomendacion": "Vigilar saturación y frecuencia respiratoria cada hora",
+          "activa": true
+        }
+      }
+    },
+    "POST /api/validacion-clinica/reglas-dosis-maximas": {
+      "data": {
+        "type": "reglaDosis",
+        "attributes": {
+          "claveMedicamento": "010000010400",
+          "grupoEtario": "PEDIATRICO",
+          "dosisMaxima": 60,
+          "unidadMedida": "mg/kg",
+          "periodoReferencia": "DIA",
+          "observaciones": "Máximo diario en pediatría",
+          "activa": true
+        }
+      }
+    },
+    "PUT /api/validacion-clinica/reglas-dosis-maximas/{id}": {
+      "data": {
+        "type": "reglaDosis",
+        "attributes": {
+          "claveMedicamento": "010000010400",
+          "grupoEtario": "PEDIATRICO",
+          "dosisMaxima": 75,
+          "unidadMedida": "mg/kg",
+          "periodoReferencia": "DIA",
+          "observaciones": "Máximo diario en pediatría (revisado)",
+          "activa": true
+        }
+      }
+    },
+    "POST /api/validacion-clinica/alertas-lasa": {
+      "data": {
+        "type": "alertaLasa",
+        "attributes": {
+          "claveA": "010000415000",
+          "claveB": "010000105000",
+          "tipoSimilitud": "NOMBRE",
+          "descripcion": "Dos insulinas con nombre y presentación parecidos",
+          "medidaPrevencion": "Separar en el refrigerador y verificar el nombre en voz alta",
+          "activa": true
+        }
+      }
+    },
+    "PUT /api/validacion-clinica/alertas-lasa/{id}": {
+      "data": {
+        "type": "alertaLasa",
+        "attributes": {
+          "claveA": "010000415000",
+          "claveB": "010000105000",
+          "tipoSimilitud": "MIXTA",
+          "descripcion": "Dos insulinas con nombre y presentación parecidos",
+          "medidaPrevencion": "Separar en el refrigerador y doble verificación",
+          "activa": true
+        }
+      }
+    },
+    "POST /api/alternativas-terapeuticas/catalogo": {
+      "data": {
+        "type": "alternativaTerapeutica",
+        "attributes": {
+          "claveOrigen": "010000415000",
+          "claveAlternativa": "010000105000",
+          "justificacion": "Insulina basal alternativa ante desabasto; el médico ajusta la dosis",
+          "requiereAutorizacionMedica": true,
+          "activa": true
+        }
+      }
+    },
+    "PUT /api/alternativas-terapeuticas/catalogo/{id}": {
+      "data": {
+        "type": "alternativaTerapeutica",
+        "attributes": {
+          "claveOrigen": "010000415000",
+          "claveAlternativa": "010000105000",
+          "justificacion": "Insulina basal alternativa ante desabasto; requiere ajuste y vigilancia de glucosa",
+          "requiereAutorizacionMedica": true,
+          "activa": true
+        }
+      }
+    },
+    "POST /api/alternativas-terapeuticas/propuestas": {
+      "data": {
+        "type": "propuestaAlternativa",
+        "attributes": {
+          "folioReceta": "{{ultimo:folioReceta|FAR-REC-...}}",
+          "claveOrigen": "010000415000",
+          "claveAlternativa": "010000105000",
+          "solicitadoPor": "Q.F.B. María López"
+        }
+      }
+    },
+    "POST /api/alternativas-terapeuticas/propuestas/{folioPropuesta}/autorizar": {
+      "data": {
+        "type": "autorizacionAlternativa",
+        "attributes": {
+          "autorizadoPor": "Dr. Juan Pérez, cédula 12345678"
+        }
+      }
+    },
+    "POST /api/auditorias-inventario": {
+      "data": {
+        "type": "auditoriaInventario",
+        "attributes": {
+          "almacenId": 0,
+          "almacen": "Farmacia Central",
+          "ubicacionFisica": "Anaquel C-01",
+          "creadoPor": "supervisor"
+        }
+      }
+    },
+    "POST /api/auditorias-inventario/{folio}/conteos": {
+      "data": {
+        "type": "conteoInventario",
+        "attributes": {
+          "conteos": [
+            {
+              "detalleId": "{{ultimo:detalleId|1}}",
+              "cantidadFisica": 29,
+              "justificacion": "Conteo cíclico semanal: falta 1 ampolleta"
+            }
+          ],
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/traspasos-internos": {
+      "data": {
+        "type": "traspasoInterno",
+        "attributes": {
+          "loteId": 0,
+          "almacenOrigenId": 0,
+          "almacenDestinoId": 0,
+          "cantidad": 2,
+          "referenciaUnica": "TRP-DEMO-{{hhmmss}}",
+          "claveMedicamento": "010000061100",
+          "numeroLote": "LOT-EPI-2026A",
+          "almacenOrigen": "Farmacia Central",
+          "almacenDestino": "Subalmacén Urgencias",
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/traspasos-internos/consumos-carro": {
+      "data": {
+        "type": "consumoCarro",
+        "attributes": {
+          "almacenDestinoId": 0,
+          "almacenDestino": "Subalmacén Urgencias",
+          "referenciaConsumo": "CARRO-DEMO-{{hhmmss}}",
+          "partidas": [
+            {
+              "claveMedicamento": "010000061100",
+              "cantidad": 1
+            }
+          ],
+          "personalUuid": "9a12b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b"
+        }
+      }
+    },
+    "POST /api/bitacora-envios/{folio}/transito": {
+      "data": {
+        "type": "estadoEnvio",
+        "attributes": {
+          "usuario": "auxiliar",
+          "observaciones": "Sale con el camillero"
+        }
+      }
+    },
+    "POST /api/bitacora-envios/{folio}/acuse": {
+      "data": {
+        "type": "estadoEnvio",
+        "attributes": {
+          "usuario": "Enf. Laura Gómez",
+          "observaciones": "Recibido completo"
+        }
+      }
+    },
+    "PUT /api/requerimientos/{folioRequerimiento}/estado": {
+      "data": {
+        "type": "estadoRequerimiento",
+        "attributes": {
+          "estado": "EN_PROCESO",
+          "observaciones": "Se revisa con Almacén"
+        }
+      }
+    },
+    "POST /api/requerimientos/{folioRequerimiento}/envio": {
+      "data": {
+        "type": "envioRequerimiento",
+        "attributes": {}
+      }
+    }
+  },
+  "consultas": {
+    "GET /api/medicamentos": {
+      "busqueda": "Metformina"
+    },
+    "GET /api/medicamentos/administracion": {
+      "busqueda": "Insulina"
+    },
+    "GET /api/existencias": {
+      "claveMedicamento": "010000415000"
+    },
+    "GET /api/alternativas-terapeuticas": {
+      "claveOrigen": "010000415000"
+    },
+    "GET /api/alternativas-terapeuticas/catalogo": {
+      "claveOrigen": "010000415000"
+    },
+    "GET /api/libro-control": {
+      "claveMedicamento": "010000210200",
+      "numeroLote": "LOT-MOR-2026A"
+    },
+    "GET /api/caducidades/semaforo": {
+      "color": "ROJO"
+    },
+    "GET /api/cadena-frio/lecturas": {
+      "almacen": "Farmacia Central"
+    },
+    "GET /api/condiciones-ambientales/lecturas": {
+      "almacen": "Farmacia Central"
+    },
+    "GET /api/custodias": {
+      "almacen": "Farmacia Central"
+    },
+    "GET /api/requerimientos": {
+      "estado": "PENDIENTE"
+    },
+    "GET /api/bitacora-envios": {
+      "estado": "EN_TRANSITO"
+    },
+    "GET /api/traspasos-internos/alertas-caducidad": {
+      "dias": 90
+    }
+  }
+}
