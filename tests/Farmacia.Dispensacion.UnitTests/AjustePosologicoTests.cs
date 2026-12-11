@@ -261,6 +261,32 @@ public sealed class AjustePosologicoTests
     }
 
     [Fact]
+    public async Task ExpedienteClient_LeeElResumenClinicoDeExpedienteSinInventarLaboratorios()
+    {
+        const string paciente = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";
+        var handler = new ColaHandler((HttpStatusCode.OK, """
+            { "data": { "type": "resumenClinico", "attributes": {
+                "pacienteUuid": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "edadAnios": 68, "edadAproximada": false,
+                "sexo": "F", "pesoKg": 58.5, "tallaCm": 160, "alergias": [], "ultimaAtencion": { "fecha": "2026-12-01" } } } }
+            """));
+
+        var cliente = new ExpedienteClient(
+            new HttpClient(handler),
+            Options.Create(new ModulosOptions { Expediente = new ModuloEndpointOptions { UrlBase = "http://localhost:5104", Modo = "Http" } }),
+            new JwtTokenService(Options.Create(new JwtOptions { Llave = LlaveJwtPruebas })),
+            NullLogger<ExpedienteClient>.Instance);
+
+        var datos = await cliente.ObtenerLaboratoriosAsync(paciente);
+
+        Assert.Equal($"http://localhost:5104/api/pacientes/{paciente}/resumen-clinico", handler.Urls[0]);
+        Assert.Equal(68, datos.Edad);
+        Assert.Equal(58.5m, datos.PesoKg);
+        Assert.Null(datos.Tfg);
+        Assert.Null(datos.CreatininaSerica);
+        Assert.Null(datos.FechaMuestra);
+    }
+
+    [Fact]
     public async Task EndpointsAjustePosologico_RespetanRolesYFormatoContrato()
     {
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>

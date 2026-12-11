@@ -12,11 +12,12 @@ namespace Farmacia.Dispensacion.Infrastructure.ExternalClients;
 
 /// <summary>
 /// Implementación híbrida (Simulado / Http) para Expediente Clínico conforme a la sección 7 de CONTRATO-HOSPITAL.md.
-/// EXP-1 sigue como propuesta de FAR: la ruta es configurable en Modulos:Expediente:RutaConsulta.
+/// Usa el resumen clínico que publica Expediente (edad y peso; hoy no incluye laboratorios). La ruta es configurable en
+/// Modulos:Expediente:RutaConsulta.
 /// </summary>
 public sealed class ExpedienteClient : IExpedienteClient
 {
-    private const string RutaPorDefecto = "/api/pacientes/{pacienteUuid}/laboratorios";
+    private const string RutaPorDefecto = "/api/pacientes/{pacienteUuid}/resumen-clinico";
 
     private readonly HttpClient _httpClient;
     private readonly ModuloEndpointOptions _expediente;
@@ -137,7 +138,7 @@ public sealed class ExpedienteClient : IExpedienteClient
             return null;
         }
 
-        var edad = Numero("edad");
+        var edad = Numero("edadAnios", "edad");
         return new LaboratoriosPacienteResult(
             true,
             true,
