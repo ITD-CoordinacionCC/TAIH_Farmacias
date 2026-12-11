@@ -135,9 +135,9 @@ y las reglas clínicas), que solo usa Farmacia para editar sus propios registros
 |----|------------|----------|
 | Módulos clínicos (CE, URG, HOS, QX, IMG, BS) | Recetas, solicitudes urgentes, despachos, devoluciones y SRAM (a través de `FAR-3`, `FAR-5`, `FAR-6`, `FAR-8`, `FAR-10` y `FAR-11`) | Dispensar, validar y registrar |
 | Trabajo Social (`TS`) | Vigencia de derechos del paciente y datos del personal (cédula del médico) | Validar al paciente y al prescriptor |
-| Expediente Clínico (`EXP`) | Edad, peso y laboratorios renales y hepáticos del paciente | Ajuste posológico y grupo etario de la dosis máxima |
+| Expediente Clínico (`EXP`) | Resumen clínico del paciente: edad y peso. Hoy no incluye laboratorios renales ni hepáticos | Ajuste posológico (los laboratorios se capturan en la petición) |
 | Almacén General (`ALM`) | Seguimiento de solicitudes de insumos, comprobantes de salida y lotes remitidos | Pedir resurtido y recibir lotes |
-| Seguridad Informática (`SEG`) | Tokens JWT (llave común) y, cuando exista, el registro de auditoría `SEG-1` | Autenticación y pista de auditoría |
+| Seguridad Informática (`SEG`) | Tokens JWT (RS256 propios de Seguridad, o con la llave común) y, cuando exista, el registro de auditoría `SEG-1` | Autenticación y pista de auditoría |
 
 **Integraciones.** Cada llamada a otro módulo está detrás de una interfaz (`IExternalClients`) con dos versiones:
 una **simulada**, que responde los ejemplos del contrato, y una **HTTP**, que hace la llamada real. Cuál se usa
