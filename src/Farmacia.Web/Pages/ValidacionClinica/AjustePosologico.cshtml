@@ -97,6 +97,10 @@
                         </table>
                     </div>
                 }
+                else if (a.Estado == EstadoAjustePosologico.SinDatos)
+                {
+                    <div class="alert alert-warning">No hay laboratorios para evaluar la dosis. Captúralos y evalúa de nuevo.</div>
+                }
                 else
                 {
                     <div class="alert alert-success">No hace falta ajustar la dosis.</div>

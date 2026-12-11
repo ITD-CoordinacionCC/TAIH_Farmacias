@@ -159,6 +159,16 @@ public sealed class AjustePosologicoTests
         Assert.Equal(EstadoAjustePosologico.SinDatos, caido.Estado);
         Assert.Equal(OrigenLaboratorios.NoDisponible, caido.OrigenLaboratorios);
         Assert.Empty(caido.Sugerencias);
+
+        // Expediente conoce al paciente (edad y peso) pero no tiene laboratorios: no se puede dar por buena la dosis
+        expediente.Respuesta = new LaboratoriosPacienteResult(true, true, false, 70, 60m, null, null, null, null, null, null, null);
+        var sinLaboratorios = await sender.Send(new EvaluarAjustePosologicoCommand(receta, null, null));
+        Assert.Equal(EstadoAjustePosologico.SinDatos, sinLaboratorios.Estado);
+        Assert.Equal(OrigenLaboratorios.Expediente, sinLaboratorios.OrigenLaboratorios);
+
+        var peticionVacia = await sender.Send(new EvaluarAjustePosologicoCommand(
+            receta, new LaboratoriosItem(null, null, null, null, null, null), null));
+        Assert.Equal(EstadoAjustePosologico.SinDatos, peticionVacia.Estado);
     }
 
     [Fact]
