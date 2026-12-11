@@ -21,22 +21,22 @@ para mover las etiquetas `estado:*`. Todo el código vive en `Farmacia.Dispensac
 | [CDU-13](CDU-13-libro-narcoticos.md) | Asiento en Libro Oficial de Narcóticos | @22041153ems | #15 | En main | En develop |
 | [CDU-14](CDU-14-registro-sram.md) | Registro de Sospecha de Reacción Adversa (SRAM) | @22041153ems | #17 | En main | En develop |
 | [CDU-15](CDU-15-bloqueo-lote.md) | Validación, Bloqueo y Retiro de Lote por Alerta Sanitaria | @22041153ems | #19 | En main | En develop |
-| [CDU-16](CDU-16-consulta-existencias.md) | Consulta Masiva de Existencias y Catálogo | @22041153ems | #20 | En main | Dentro de Ventanilla |
+| [CDU-16](CDU-16-consulta-existencias.md) | Consulta Masiva de Existencias y Catálogo | @22041153ems | #20 | En main | En develop |
 | [CDU-17](CDU-17-cadena-frio.md) | Monitoreo y Registro de Cadena de Frío | @22041153ems | #21 | En main | En develop |
 | [CDU-18](CDU-18-control-condiciones.md) | Control de Condiciones Ambientales (Humedad, Iluminación y Resguardo Físico) | @22041153ems | #33 | En main | En develop |
 | [CDU-19](CDU-19-semaforo-caducidades.md) | Semaforización y Gestión de Caducidades | @22041153ems | #22 | En main | En develop |
 | [CDU-20](CDU-20-baja-farmaco.md) | Baja Técnica por Caducidad o Pérdida de Frío | @22041153ems | #34 | En main | En develop |
 | [CDU-21](CDU-21-bitacora-pedir.md) | Bitácora de Requerimientos Intermodulares (Qué Pedir) | @22041153ems | #35 | En main | En develop |
-| [CDU-22](CDU-22-bitacora-envios.md) | Registro en Bitácora de Envíos y Despachos Intermodulares (Qué Enviar) | @AngelOrnelas16 | #36 | En develop | Falta |
-| [CDU-23](CDU-23-soli-resurtido.md) | Detección de Desabasto y Solicitud de Resurtido a Almacén General | @AngelOrnelas16 | #23 | En develop | Falta |
-| [CDU-24](CDU-24-seguimiento-solicitud.md) | Seguimiento de Solicitud de Resurtido y Activación de Canje | @AngelOrnelas16 | #24 | En develop | Falta |
-| [CDU-25](CDU-25-gestion-alternativa.md) | Gestión de Alternativa Terapéutica ante Desabasto en Almacén | @AngelOrnelas16 | #25 | En develop | Falta |
+| [CDU-22](CDU-22-bitacora-envios.md) | Registro en Bitácora de Envíos y Despachos Intermodulares (Qué Enviar) | @AngelOrnelas16 | #36 | En develop | En develop |
+| [CDU-23](CDU-23-soli-resurtido.md) | Detección de Desabasto y Solicitud de Resurtido a Almacén General | @AngelOrnelas16 | #23 | En develop | En develop |
+| [CDU-24](CDU-24-seguimiento-solicitud.md) | Seguimiento de Solicitud de Resurtido y Activación de Canje | @AngelOrnelas16 | #24 | En develop | En develop |
+| [CDU-25](CDU-25-gestion-alternativa.md) | Gestión de Alternativa Terapéutica ante Desabasto en Almacén | @AngelOrnelas16 | #25 | En develop | En develop |
 | [CDU-26](CDU-26-recepcion-lotes.md) | Recepción Técnica de Lotes desde Almacén | @AngelOrnelas16 | #26 | En main | En develop |
-| [CDU-27](CDU-27-despacho-medios-contraste-hemoderivados.md) | Despacho Especializado de Medios de Contraste y Hemoderivados | @AngelOrnelas16 | #27 | En main | Falta |
-| [CDU-28](CDU-28-administracion-catalogo-medicamentos.md) | Administración del Catálogo Institucional de Medicamentos | @AngelOrnelas16 | #28 | En develop | Falta |
-| [CDU-29](CDU-29-auditoria-inventario-fisico-ciclico.md) | Auditoría e Inventario Físico Cíclico (Conciliación de Kardex) | @AngelOrnelas16 | #29 | En develop | Falta |
-| [CDU-30](CDU-30-administracion-reglas-interacciones-dosis.md) | Administración de Reglas de Interacciones Medicamentosas y Dosis Máximas | @AngelOrnelas16 | #30 | En develop | Falta |
-| [CDU-31](CDU-31-reposicion-carros-rojos-traspasos.md) | Reposición Periódica de Carros Rojos, Botiquines y Traspasos Internos | @AngelOrnelas16 | #31 | En develop | Falta |
+| [CDU-27](CDU-27-despacho-medios-contraste-hemoderivados.md) | Despacho Especializado de Medios de Contraste y Hemoderivados | @AngelOrnelas16 | #27 | En main | En develop |
+| [CDU-28](CDU-28-administracion-catalogo-medicamentos.md) | Administración del Catálogo Institucional de Medicamentos | @AngelOrnelas16 | #28 | En develop | En develop |
+| [CDU-29](CDU-29-auditoria-inventario-fisico-ciclico.md) | Auditoría e Inventario Físico Cíclico (Conciliación de Kardex) | @AngelOrnelas16 | #29 | En develop | En develop |
+| [CDU-30](CDU-30-administracion-reglas-interacciones-dosis.md) | Administración de Reglas de Interacciones Medicamentosas y Dosis Máximas | @AngelOrnelas16 | #30 | En develop | En develop |
+| [CDU-31](CDU-31-reposicion-carros-rojos-traspasos.md) | Reposición Periódica de Carros Rojos, Botiquines y Traspasos Internos | @AngelOrnelas16 | #31 | En develop | En develop |
 
 **En main** significa que ya se promovió a `main` (su issue se cierra al llegar ahí). **En develop** significa que está integrado y falta promoverlo a `staging` y `main`. **Falta** significa que todavía no tiene pantalla en `src/Farmacia.Web`.
 
@@ -45,7 +45,8 @@ Notas:
 - CDU-26 lo implementó @22041153ems (PR #41) y CDU-27 lo implementó @BolstAlex (PR #39), aunque los issues están asignados a @AngelOrnelas16.
 - CDU-16 está asignado a @22041153ems y lo cubrió el trabajo de @BolstAlex (PR #39 y #43).
 - CDU-22 a CDU-25 y CDU-28 a CDU-31 los implementó @AngelOrnelas16 (PR #50).
-- Interfaz web: CDU-01 a CDU-10 las hizo @BolstAlex (PR #54); CDU-11 a CDU-15, CDU-17 a CDU-21 y CDU-26, @22041153ems (PR #53).
+- Interfaz web: CDU-01 a CDU-10 las hizo @BolstAlex (PR #54); el resto, @22041153ems (PR #53 y el PR de las pantallas de CDU-16,
+  CDU-22 a CDU-25 y CDU-27 a CDU-31). CDU-23 y CDU-24 se trabajan desde la pantalla de requerimientos.
 
 ## Histórico
 
