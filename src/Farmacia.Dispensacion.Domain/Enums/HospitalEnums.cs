@@ -213,6 +213,7 @@ public static class TipoOperacionBitacora
     public const string AlertaCondicionesAmbientales = "ALERTA_CONDICIONES_AMBIENTALES";
     public const string VerificacionFotoproteccion = "VERIFICACION_FOTOPROTECCION";
     public const string AuditoriaResguardo = "AUDITORIA_RESGUARDO";
+    public const string AjustePosologico = "AJUSTE_POSOLOGICO";
     public const string EnvioIntermodular = "ENVIO_INTERMODULAR";
     public const string EstadoEnvioIntermodular = "ESTADO_ENVIO_INTERMODULAR";
     public const string AcuseEnvioIntermodular = "ACUSE_ENVIO_INTERMODULAR";
@@ -489,4 +490,45 @@ public static class PeriodoDosis
 {
     public const string Dosis = "DOSIS";
     public const string Dia = "DIA";
+}
+
+/// <summary>
+/// Clasificación de la función renal o hepática para el ajuste posológico (CDU-12).
+/// </summary>
+public static class FuncionOrganica
+{
+    public const string Normal = "NORMAL";
+    public const string DisfuncionModerada = "DISFUNCION_MODERADA";
+    public const string DisfuncionGrave = "DISFUNCION_GRAVE";
+    public const string SinDatos = "SIN_DATOS";
+}
+
+public static class TipoAjustePosologico
+{
+    public const string Renal = "RENAL";
+    public const string Hepatico = "HEPATICO";
+}
+
+public static class EstadoAjustePosologico
+{
+    public const string PendienteDecision = "PENDIENTE_DECISION";
+    public const string SinAjuste = "SIN_AJUSTE";
+    public const string SinDatos = "SIN_DATOS";
+    public const string Aceptado = "ACEPTADO";
+    public const string Rechazado = "RECHAZADO";
+}
+
+public static class DecisionAjustePosologico
+{
+    public const string Aceptada = "ACEPTADA";
+    public const string Rechazada = "RECHAZADA";
+}
+
+/// <summary>De dónde salieron los laboratorios usados en el ajuste.</summary>
+public static class OrigenLaboratorios
+{
+    public const string Expediente = "EXPEDIENTE";
+    public const string Simulado = "SIMULADO";
+    public const string Peticion = "PETICION";
+    public const string NoDisponible = "NO_DISPONIBLE";
 }

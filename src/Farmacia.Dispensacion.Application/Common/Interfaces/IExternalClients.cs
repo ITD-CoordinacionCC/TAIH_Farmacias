@@ -112,6 +112,33 @@ public interface IAlmacenClient
 }
 
 /// <summary>
+/// Datos clínicos del paciente para ajuste posológico (EXP-1, propuesta de FAR): edad, peso y laboratorios renales y hepáticos.
+/// </summary>
+public sealed record LaboratoriosPacienteResult(
+    bool ModuloDisponible,
+    bool Encontrado,
+    bool Simulado,
+    int? Edad,
+    decimal? PesoKg,
+    decimal? Tfg,
+    decimal? CreatininaSerica,
+    decimal? Alt,
+    decimal? Ast,
+    decimal? BilirrubinaTotal,
+    string? ChildPugh,
+    string? FechaMuestra);
+
+/// <summary>
+/// Cliente intermodular para Expediente Clínico (sección 7 de CONTRATO-HOSPITAL.md: Simulado o Http).
+/// </summary>
+public interface IExpedienteClient
+{
+    Task<LaboratoriosPacienteResult> ObtenerLaboratoriosAsync(
+        string pacienteUuid,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// Servicio emisor de tokens JWT compatibles con Seguridad Informática (Sección 4 de CONTRATO-HOSPITAL.md).
 /// </summary>
 public interface ITokenService
