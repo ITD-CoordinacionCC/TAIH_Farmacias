@@ -1,9 +1,13 @@
 # Responsables de revisión por área
 /.github/ @22041153ems
-/src/Farmacia.CatalogoInventario.Api/ @AngelOrnelas16
 /src/Farmacia.Dispensacion.Api/ @BolstAlex @22041153ems
-/src/Farmacia.ValidacionClinica.Api/ @22041153ems @AngelOrnelas16
-/src/Farmacia.MedicamentosControlados.Api/ @22041153ems
+/src/Farmacia.Dispensacion.Application/ @BolstAlex @22041153ems
+/src/Farmacia.Dispensacion.Domain/ @BolstAlex @22041153ems
+/src/Farmacia.Dispensacion.Infrastructure/ @BolstAlex @22041153ems @AngelOrnelas16
+/src/Farmacia.Web/ @22041153ems @BolstAlex
+/Hospitalin.sql @AngelOrnelas16
+
+# Documento de cada caso de uso (según el responsable de su issue)
 /docs/casos-de-uso/CDU-01-validar-vigencia-derechos.md @BolstAlex
 /docs/casos-de-uso/CDU-02-validar-receta.md @BolstAlex
 /docs/casos-de-uso/CDU-03-receta-resurtible.md @BolstAlex
@@ -12,20 +16,26 @@
 /docs/casos-de-uso/CDU-06-canje-vale.md @BolstAlex
 /docs/casos-de-uso/CDU-07-carro-de-paro.md @BolstAlex
 /docs/casos-de-uso/CDU-08-dosis-unitaria.md @BolstAlex
-/docs/casos-de-uso/CDU-09-kits-quirurgicos.md @BolstAlex
-/docs/casos-de-uso/CDU-10-devolucion-medicacion.md @22041153ems
-/docs/casos-de-uso/CDU-11-interacciones-duplicidades.md @22041153ems
-/docs/casos-de-uso/CDU-12-validacion-alergias.md @22041153ems
-/docs/casos-de-uso/CDU-13-ajuste-posologico.md @22041153ems
-/docs/casos-de-uso/CDU-14-receta-especial-controlados.md @22041153ems
-/docs/casos-de-uso/CDU-15-libro-narcoticos.md @22041153ems
-/docs/casos-de-uso/CDU-16-desecho-envases.md @22041153ems
-/docs/casos-de-uso/CDU-17-registro-sram.md @22041153ems
-/docs/casos-de-uso/CDU-18-reporte-farmacovigilancia.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-19-bloqueo-lote.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-20-consulta-existencias.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-21-cadena-frio.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-22-semaforo-caducidades.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-23-baja-tecnica.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-24-requisicion-reorden.md @AngelOrnelas16
-/docs/casos-de-uso/CDU-25-recepcion-lotes.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-09-devolucion-medicacion.md @BolstAlex
+/docs/casos-de-uso/CDU-10-interacciones-duplicidades.md @BolstAlex
+/docs/casos-de-uso/CDU-11-validacion-dosis.md @22041153ems
+/docs/casos-de-uso/CDU-12-ajuste-posologico.md @22041153ems
+/docs/casos-de-uso/CDU-13-libro-narcoticos.md @22041153ems
+/docs/casos-de-uso/CDU-14-registro-sram.md @22041153ems
+/docs/casos-de-uso/CDU-15-bloqueo-lote.md @22041153ems
+/docs/casos-de-uso/CDU-16-consulta-existencias.md @22041153ems
+/docs/casos-de-uso/CDU-17-cadena-frio.md @22041153ems
+/docs/casos-de-uso/CDU-18-control-condiciones.md @22041153ems
+/docs/casos-de-uso/CDU-19-semaforo-caducidades.md @22041153ems
+/docs/casos-de-uso/CDU-20-baja-farmaco.md @22041153ems
+/docs/casos-de-uso/CDU-21-bitacora-pedir.md @22041153ems
+/docs/casos-de-uso/CDU-22-bitacora-envios.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-23-soli-resurtido.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-24-seguimiento-solicitud.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-25-gestion-alternativa.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-26-recepcion-lotes.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-27-despacho-medios-contraste-hemoderivados.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-28-administracion-catalogo-medicamentos.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-29-auditoria-inventario-fisico-ciclico.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-30-administracion-reglas-interacciones-dosis.md @AngelOrnelas16
+/docs/casos-de-uso/CDU-31-reposicion-carros-rojos-traspasos.md @AngelOrnelas16

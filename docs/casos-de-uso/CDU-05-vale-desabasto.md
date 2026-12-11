@@ -7,7 +7,7 @@
 | **Tipo de operación** | Escritura (Compensación) |
 | **Módulos involucrados** | Consulta Externa, Almacén |
 | **Grupo funcional** | Dispensación ambulatoria y vales |
-| **Microservicio** | `Farmacia.Dispensacion.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
 | **Rama de trabajo** | `feature/bolstalex` |
 | **Responsable** | @BolstAlex |
 

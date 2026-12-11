@@ -7,9 +7,9 @@
 | **Tipo de operación** | Escritura (Movimiento Interno) |
 | **Módulos involucrados** | Urgencias, Piso Hospitalario, Quirófano |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
-| **Rama de trabajo** | `feature/bolstalex` |
-| **Responsable** | @BolstAlex |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
+| **Rama de trabajo** | `feature/angelornelas16` |
+| **Responsable** | @AngelOrnelas16 |
 
 ## Descripción y efecto
 
@@ -34,10 +34,3 @@ Realiza traspasos de inventario entre Farmacia Central y sub-almacenes, repone a
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-31-reposicion-carros-rojos-traspasos.md`gh issue edit NUMERO_ISSUE `
-  --repo ITD-CoordinacionCC/TAIH_Farmacias `
-  --title "CDU-26 · Recepción Técnica de Lotes desde Almacén" `
-  --body-file "docs/casos-de-uso/CDU-26-recepcion-tecnica-lotes.md" `
-  --add-label "caso-de-uso,grupo:inventario-red-frio-abasto,ms:catalogo-inventario" `
-  --milestone "Farmacia.CatalogoInventario.Api"

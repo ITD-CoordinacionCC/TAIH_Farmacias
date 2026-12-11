@@ -7,7 +7,7 @@
 | **Tipo de operación** | Lectura / Escritura (Auditoría) |
 | **Módulos involucrados** | Seguridad Informática, Almacén General |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
@@ -34,5 +34,3 @@ Programa y ejecuta conteos físicos cíclicos comparando existencia real en anaq
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-29-auditoria-inventario-fisico-ciclico.md`

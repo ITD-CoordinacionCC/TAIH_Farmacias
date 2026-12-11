@@ -7,7 +7,7 @@
 | **Tipo de operación** | Lectura / Notificación |
 | **Módulos involucrados** | Almacén General, Consulta Externa |
 | **Grupo funcional** | Inventario, red fría y abasto |
-| **Microservicio** | `Farmacia.CatalogoInventario.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: catálogo e inventario) |
 | **Rama de trabajo** | `feature/angelornelas16` |
 | **Responsable** | @AngelOrnelas16 |
 
@@ -34,5 +34,3 @@ Monitorea el estatus de la solicitud en Almacén (Enviada, Autorizada, En Tráns
 - [ ] Código en la rama del CDU con pruebas unitarias.
 - [ ] Pull request hacia `develop` aprobado y con CI en verde.
 - [ ] Documento del CDU actualizado (flujo principal y alternos).
-
-Documento: `docs/casos-de-uso/CDU-24-seguimiento-resurtido-activacion-canje.md`

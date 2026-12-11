@@ -1,15 +1,15 @@
-# CDU-10 · Conciliación y Devolución de Medicación
+# CDU-09 · Conciliación y Devolución de Medicación
 
 | Campo | Valor |
 |-------|-------|
-| **ID** | CDU-10 |
+| **ID** | CDU-09 |
 | **Actor principal** | Enfermería de Piso / Quirófano |
 | **Tipo de operación** | Escritura (Reingreso) |
 | **Módulos involucrados** | Piso Hospitalario, Quirófano |
 | **Grupo funcional** | Distribución hospitalaria |
-| **Microservicio** | `Farmacia.Dispensacion.Api` |
-| **Rama de trabajo** | `feature/22041153ems` |
-| **Responsable** | @22041153ems |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
+| **Rama de trabajo** | `feature/bolstalex` |
+| **Responsable** | @BolstAlex |
 
 ## Descripción y efecto
 

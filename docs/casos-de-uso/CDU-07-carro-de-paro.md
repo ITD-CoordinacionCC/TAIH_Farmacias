@@ -7,7 +7,7 @@
 | **Tipo de operación** | Escritura (Prioridad Alta) |
 | **Módulos involucrados** | Urgencias |
 | **Grupo funcional** | Distribución hospitalaria |
-| **Microservicio** | `Farmacia.Dispensacion.Api` |
+| **Microservicio** | `Farmacia.Dispensacion.Api` (dominio: dispensación) |
 | **Rama de trabajo** | `feature/bolstalex` |
 | **Responsable** | @BolstAlex |
 
