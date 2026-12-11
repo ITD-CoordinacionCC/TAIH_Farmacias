@@ -1,10 +1,11 @@
 # Responsables de revisión por área
 /.github/ @22041153ems
-/src/Farmacia.Dispensacion.Api/ @BolstAlex @22041153ems
-/src/Farmacia.Dispensacion.Application/ @BolstAlex @22041153ems
-/src/Farmacia.Dispensacion.Domain/ @BolstAlex @22041153ems
+/src/Farmacia.Dispensacion.Api/ @BolstAlex @22041153ems @AngelOrnelas16
+/src/Farmacia.Dispensacion.Application/ @BolstAlex @22041153ems @AngelOrnelas16
+/src/Farmacia.Dispensacion.Domain/ @BolstAlex @22041153ems @AngelOrnelas16
 /src/Farmacia.Dispensacion.Infrastructure/ @BolstAlex @22041153ems @AngelOrnelas16
-/src/Farmacia.Web/ @22041153ems @BolstAlex
+/src/Farmacia.Web/ @22041153ems @BolstAlex @AngelOrnelas16
+/tests/ @BolstAlex @22041153ems @AngelOrnelas16
 /Hospitalin.sql @AngelOrnelas16
 
 # Documento de cada caso de uso (según el responsable de su issue)
