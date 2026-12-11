@@ -1,4 +1,6 @@
-﻿<!DOCTYPE html>
+﻿@inject IConfiguration Configuracion
+@{ var ejemplosDemo = Configuracion.GetValue<bool>("Demo:Ejemplos") && User.Identity?.IsAuthenticated == true; }
+<!DOCTYPE html>
 <html lang="es-MX">
 <head>
     <meta charset="utf-8" />
@@ -52,9 +54,21 @@
         @RenderBody()
     </main>
 
+    @if (ejemplosDemo)
+    {
+        <div id="ejemplos-demo" class="dropup position-fixed bottom-0 end-0 m-4" hidden>
+            <button type="button" class="btn btn-warning shadow dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Ejemplos</button>
+            <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Llenar el formulario con datos de prueba</h6></li></ul>
+        </div>
+    }
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (ejemplosDemo)
+    {
+        <script src="~/js/ejemplos-demo.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
