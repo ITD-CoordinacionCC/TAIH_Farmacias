@@ -1,8 +1,8 @@
 # Casos de Uso - Servicio de Farmacias (Hospitalin TAI)
 
 Catálogo v3.0. La numeración es la del título de cada issue, que es la que usa el workflow **Seguimiento de CDU**
-para mover las etiquetas `estado:*`. Todo el código vive en `Farmacia.Dispensacion.Api`
-(ver [arquitectura](../arquitectura.md)).
+para mover las etiquetas `estado:*`. La lógica vive en `Farmacia.Dispensacion.Api` y sus capas, y las pantallas en
+`Farmacia.Web` (ver [arquitectura](../arquitectura.md)).
 
 | CDU | Caso de uso | Responsable | Issue | API | Interfaz web |
 |-----|-------------|-------------|-------|-----|--------------|
