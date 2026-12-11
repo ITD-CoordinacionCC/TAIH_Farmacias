@@ -38,6 +38,13 @@ builder.Services.AddControllers()
     .AddJsonOptions(opt =>
     {
         opt.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    })
+    .ConfigureApiBehaviorOptions(opciones =>
+    {
+        // Sección 3 del contrato: los errores que ASP.NET genera antes del controlador también van en errors[].
+        opciones.InvalidModelStateResponseFactory = ErroresContrato.ModeloInvalido;
+        // Sin ProblemDetails automáticos; UseStatusCodePages escribe el cuerpo del contrato (404, 405, 415).
+        opciones.SuppressMapClientErrors = true;
     });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -55,6 +62,7 @@ builder.Services.AddAuthorization();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseStatusCodePages(ErroresContrato.SinCuerpoAsync);
 
 if (app.Environment.IsDevelopment())
 {

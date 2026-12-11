@@ -5,7 +5,7 @@ using System.Text;
 namespace Farmacia.Web.Tests.Infraestructura;
 
 /// <summary>Petición que la interfaz web le hizo a la API falsa.</summary>
-public sealed record PeticionRecibida(HttpMethod Metodo, string Ruta, string? Autorizacion, string? Cuerpo);
+public sealed record PeticionRecibida(HttpMethod Metodo, string Ruta, string? Autorizacion, string? Cuerpo, string Consulta = "");
 
 /// <summary>
 /// Sustituye a Farmacia.Dispensacion.Api en las pruebas: responde según el método y la ruta, y guarda cada
@@ -44,7 +44,8 @@ public sealed class ApiFalsa : HttpMessageHandler
     {
         var ruta = request.RequestUri!.AbsolutePath;
         var cuerpo = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-        Peticiones.Enqueue(new PeticionRecibida(request.Method, ruta, request.Headers.Authorization?.ToString(), cuerpo));
+        Peticiones.Enqueue(new PeticionRecibida(request.Method, ruta, request.Headers.Authorization?.ToString(), cuerpo,
+            Uri.UnescapeDataString(request.RequestUri.Query)));
 
         return _respuestas.TryGetValue(Llave(request.Method, ruta), out var respuesta)
             ? respuesta()
