@@ -1,6 +1,7 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Common.Services;
+using Farmacia.Dispensacion.Application.Features.CasosAsignados;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Enums;
 using Farmacia.Dispensacion.Domain.Exceptions;
@@ -168,6 +169,11 @@ public sealed class CrearDespachoHospitalarioHandler
             _writeDb.Despachos.Add(despacho);
             await _writeDb.SaveChangesAsync(ct);
 
+            _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
+                modulo, folioDespacho, tipoApi,
+                new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, tipoDespacho = tipoApi,
+                    partidas = partidasNorm.Select(p => new { p.ClaveMedicamento, p.CantidadSolicitada }) }));
+
             foreach (var partida in partidasNorm)
             {
                 var med = meds[partida.ClaveMedicamento];
@@ -330,9 +336,11 @@ public sealed class CrearDespachoEspecializadoHandler
             ? TipoDespachoHospitalario.BancoSangre
             : TipoDespachoHospitalario.Imagenologia;
 
-        if (tipoInsumo == "MEDIO_CONTRASTE" && request.FuncionRenalValidada == false)
+        if (tipoInsumo == "MEDIO_CONTRASTE" && request.FuncionRenalValidada != true)
         {
-            const string estadoBloq = "BLOQUEADO_NEFROTOXICIDAD";
+            var estadoBloq = request.FuncionRenalValidada == false
+                ? "BLOQUEADO_NEFROTOXICIDAD"
+                : "PENDIENTE_VALIDACION_RENAL";
             _writeDb.Despachos.Add(new Despacho
             {
                 TipoDespacho = tipoDb,
@@ -341,7 +349,10 @@ public sealed class CrearDespachoEspecializadoHandler
                 SolicitadoPor = request.PersonalUuid?.Trim() ?? request.PacienteUuid.Trim(),
                 Estado = EstadoDespacho.Cancelado,
                 FechaSolicitud = ahora,
-                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoInsumo}][EST_API:{estadoBloq}] Bloqueado por nefrotoxicidad."
+                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoInsumo}][EST_API:{estadoBloq}] " +
+                                (request.FuncionRenalValidada == false
+                                    ? "Bloqueado por nefrotoxicidad."
+                                    : "Pendiente de resultado renal del Expediente Clínico.")
             });
             await _writeDb.SaveChangesAsync(cancellationToken);
 
@@ -367,6 +378,11 @@ public sealed class CrearDespachoEspecializadoHandler
 
             _writeDb.Despachos.Add(despacho);
             await _writeDb.SaveChangesAsync(ct);
+
+            _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
+                modulo, folioDespacho, tipoInsumo,
+                new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, tipoInsumo,
+                    request.ClaveMedicamento, request.CantidadSolicitada, request.PacienteUuid }));
 
             var peps = await InventarioPepsHelper.AsignarAsync(
                 _writeDb,
@@ -630,6 +646,7 @@ public sealed class ConfirmarSalidaDespachoHandler
             }
 
             despacho.Observaciones = obs;
+            await EnviosIntermodularesHelper.MarcarEnTransitoAsync(_writeDb, folio, request.RecibidoPor, ct);
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);
 

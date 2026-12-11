@@ -34,7 +34,7 @@ Sugiere ajuste de dosis si la tasa de filtración glomerular o enzimas hepática
    - **Morfina:** reducir 50 %.
    - **Insulina:** reducir 25 % con TFG < 30.
    - **Medio de contraste:** evitar sin nefroprotección con TFG < 30.
-   
+
    La dosis diaria actual se calcula con la dosis y la frecuencia de la receta.
 5. Si hay sugerencias, responde `201` con folio `FAR-AJP-*` y estado `PENDIENTE_DECISION`, y registra la evaluación en `validacion_clinica.evaluaciones_clinicas` (`PENDIENTE`).
 6. El farmacéutico registra la decisión en `PUT .../{folioAjuste}/decision` (`ACEPTADA`, o `RECHAZADA` con motivo). La evaluación queda `APROBADA` o `RECHAZADA` con el responsable. `GET .../{folioAjuste}` consulta la sugerencia y su decisión.

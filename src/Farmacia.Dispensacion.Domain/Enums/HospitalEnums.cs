@@ -79,6 +79,7 @@ public static class TipoDespachoHospitalario
     public const string Sdu = "SDU";
     public const string KitQuirurgico = "KIT_QUIRURGICO";
     public const string CarroRojo = "CARRO_ROJO";
+    public const string Botiquin = "BOTIQUIN";
     public const string Imagenologia = "IMAGENOLOGIA";
     public const string BancoSangre = "BANCO_SANGRE";
     public const string Urgente = "URGENTE";
@@ -213,6 +214,18 @@ public static class TipoOperacionBitacora
     public const string VerificacionFotoproteccion = "VERIFICACION_FOTOPROTECCION";
     public const string AuditoriaResguardo = "AUDITORIA_RESGUARDO";
     public const string AjustePosologico = "AJUSTE_POSOLOGICO";
+    public const string EnvioIntermodular = "ENVIO_INTERMODULAR";
+    public const string EstadoEnvioIntermodular = "ESTADO_ENVIO_INTERMODULAR";
+    public const string AcuseEnvioIntermodular = "ACUSE_ENVIO_INTERMODULAR";
+    public const string CatalogoMedicamentoActualizado = "CATALOGO_MEDICAMENTO_ACTUALIZADO";
+    public const string ReglaClinicaActualizada = "REGLA_CLINICA_ACTUALIZADA";
+    public const string AjusteInventarioFisico = "AJUSTE_INVENTARIO_FISICO";
+    public const string TransferenciaInterna = "TRANSFERENCIA_INTERNA";
+    public const string ConsumoCarroRojo = "CONSUMO_CARRO_ROJO";
+    public const string AlternativaTerapeuticaPropuesta = "ALTERNATIVA_TERAPEUTICA_PROPUESTA";
+    public const string AlternativaTerapeuticaAutorizada = "ALTERNATIVA_TERAPEUTICA_AUTORIZADA";
+    public const string ValesDisponiblesCanje = "VALES_DISPONIBLES_CANJE";
+    public const string DevolucionFisicaRecibida = "DEVOLUCION_FISICA_RECIBIDA";
 }
 
 /// <summary>
