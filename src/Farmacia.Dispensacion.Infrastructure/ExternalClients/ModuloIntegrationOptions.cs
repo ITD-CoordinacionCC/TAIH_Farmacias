@@ -15,6 +15,15 @@ public sealed class JwtOptions
             : Llave;
 }
 
+/// <summary>Credenciales con las que Farmacia pide su token de servicio a Seguridad Informática.</summary>
+public sealed class CuentaServicioOptions
+{
+    public const string SectionName = "CuentaServicio";
+
+    public string ClientId { get; set; } = "farmacia";
+    public string ClientSecret { get; set; } = string.Empty;
+}
+
 public sealed class ModuloEndpointOptions
 {
     public string UrlBase { get; set; } = string.Empty;

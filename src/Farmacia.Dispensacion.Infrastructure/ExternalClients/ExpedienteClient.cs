@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Domain.Enums;
+using Farmacia.Dispensacion.Infrastructure.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -21,13 +22,16 @@ public sealed class ExpedienteClient : IExpedienteClient
     private readonly ModuloEndpointOptions _expediente;
     private readonly ITokenService _tokenService;
     private readonly ILogger<ExpedienteClient> _logger;
+    private readonly ProveedorTokenSeguridad? _seguridad;
 
     public ExpedienteClient(
         HttpClient httpClient,
         IOptions<ModulosOptions> modulos,
         ITokenService tokenService,
-        ILogger<ExpedienteClient> logger)
+        ILogger<ExpedienteClient> logger,
+        ProveedorTokenSeguridad? seguridad = null)
     {
+        _seguridad = seguridad;
         _httpClient = httpClient;
         _expediente = modulos.Value.Expediente;
         _tokenService = tokenService;
@@ -54,8 +58,9 @@ public sealed class ExpedienteClient : IExpedienteClient
             for (var intento = 1; ; intento++)
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                var (token, _) = _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio);
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                var delHospital = _seguridad is null ? null : await _seguridad.ObtenerAsync(intento > 1, cancellationToken);
+                req.Headers.Authorization = new AuthenticationHeaderValue(
+                    "Bearer", delHospital ?? _tokenService.GenerarToken("farmacia", "FAR", RolesFarmacia.Servicio).AccessToken);
 
                 using var resp = await _httpClient.SendAsync(req, cancellationToken);
                 if (resp.StatusCode == HttpStatusCode.Unauthorized && intento == 1)
