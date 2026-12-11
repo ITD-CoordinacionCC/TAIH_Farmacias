@@ -58,3 +58,6 @@ nunit-*.xml
 
 # macOS
 .DS_Store
+
+# Local intermodule credentials and URLs
+farmacia-integracion.env

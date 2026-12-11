@@ -20,8 +20,8 @@ public sealed class OpcionesApi
 }
 
 /// <summary>
-/// Usuario que puede entrar a la interfaz (sección <c>Usuarios</c>). Mientras Seguridad Informática no tenga su
-/// API, las cuentas se configuran aquí; las de prueba solo existen en appsettings.Development.json.
+/// Cuenta local de demostración; solo se usa cuando el SSO está apagado.
+/// Al activar Seguridad:Sso:Habilitado, la identidad y los roles vienen del token validado de Seguridad.
 /// </summary>
 public sealed class UsuarioWeb
 {
