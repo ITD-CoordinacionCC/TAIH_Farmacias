@@ -3,10 +3,12 @@
 Servicio de Farmacias (`FAR`) de Hospitalin TAI: dispensación de recetas, distribución hospitalaria, validación
 clínica, medicamentos controlados, farmacovigilancia e inventario con red fría. Equipo 5.
 
+Los 31 casos de uso tienen API e interfaz web.
+
 | Pieza | Proyecto | Puerto |
 |-------|----------|--------|
-| API REST (CQRS, .NET 10) | `src/Farmacia.Dispensacion.Api` | 5109 (asignado por el contrato del hospital) |
-| Interfaz web (Razor Pages) | `src/Farmacia.Web` | 5209 |
+| API REST (CQRS, .NET 10) | [`src/Farmacia.Dispensacion.Api`](src/Farmacia.Dispensacion.Api/README.md) | 5109 (asignado por el contrato del hospital) |
+| Interfaz web (Razor Pages) | [`src/Farmacia.Web`](src/Farmacia.Web/README.md) | 5209 |
 | Base de datos (PostgreSQL) | [`Hospitalin.sql`](Hospitalin.sql) | 5432 |
 
 ## Documentación
@@ -54,17 +56,122 @@ dotnet run --project src/Farmacia.Web
 # http://localhost:5209
 ```
 
-En modo Development hay un usuario de prueba por rol, definido en `src/Farmacia.Web/appsettings.Development.json`.
+En modo Development hay un usuario de prueba por rol: ver el [README de la web](src/Farmacia.Web/README.md).
 
-**Integración con otros módulos:** cada módulo externo (Trabajo Social, Expediente, Almacén y Seguridad) se
-configura en `Modulos:<Modulo>` con su `UrlBase` y su `Modo` (`Simulado` o `Http`). Ver la sección 9 de la
-[arquitectura](docs/arquitectura.md#9-configuración-appsettings).
+## Usar la API desde otro módulo
+
+Los servicios para otros módulos van de `FAR-1` a `FAR-12`. La lista completa, con quién usa cada uno, está en la
+[sección 5 de la arquitectura](docs/arquitectura.md#5-datos-que-sirve-farmacia).
+
+**1. Pedir el token:**
+
+```bash
+curl -X POST http://<ip-de-farmacia>:5109/api/auth/token \
+  -d client_id=<tu-modulo> -d client_secret=<secreto>
+```
+
+El token llega en `data.attributes.accessToken` y se manda en `Authorization: Bearer <token>`. `client_secret` es
+obligatorio, pero en esta versión no se compara contra un valor registrado. También se aceptan los tokens de
+Seguridad Informática cuando esa integración está activada.
+
+**2. Consultar el catálogo (`FAR-1`):** `GET /api/medicamentos?busqueda=paracetamol`
+
+```json
+{
+  "data": {
+    "type": "medicamentos",
+    "attributes": [
+      {
+        "claveMedicamento": "010000010400",
+        "nombreGenerico": "Paracetamol",
+        "denominacionGenerica": "Paracetamol",
+        "concentracion": "500 mg",
+        "presentacion": "Tableta",
+        "viasAdministracion": ["ORAL"],
+        "grupoTerapeutico": "Analgesia",
+        "esControlado": false,
+        "fraccionControlado": null,
+        "requiereRedFria": false,
+        "altoRiesgo": false,
+        "activo": true
+      }
+    ]
+  }
+}
+```
+
+La lista va dentro de `data.attributes`. Las claves se pueden mandar con o sin puntos y siempre se devuelven sin
+ellos.
+
+**3. Enviar una receta (`FAR-3`):** `POST /api/recetas`
+
+```json
+{
+  "data": {
+    "type": "receta",
+    "attributes": {
+      "moduloOrigen": "CE",
+      "folioReferencia": "CE-REC-2026-000001",
+      "pacienteUuid": "7f1c2a90-5b3e-4d21-9a8c-0e6f4b2d1a33",
+      "medicoPersonalUuid": "afcfc87c-6389-4d72-8916-a13ec498d5b3",
+      "cedulaMedico": "1234567",
+      "tipoReceta": "ORDINARIA",
+      "alergiasValidadasExpediente": true,
+      "fechaEmision": "2026-12-10T10:00:00",
+      "partidas": [
+        {
+          "claveMedicamento": "010.000.0104.00",
+          "dosis": "500 mg",
+          "viaAdministracion": "ORAL",
+          "frecuenciaHoras": 8,
+          "duracionDias": 5,
+          "cantidadSolicitada": 1
+        }
+      ]
+    }
+  }
+}
+```
+
+- Hace falta `medicoPersonalUuid` o `cedulaMedico`.
+- `tipoReceta` es `ORDINARIA` o `RESURTIBLE`; la resurtible lleva además `entregasAutorizadas` (de 2 a 6).
+- Responde `201` con `folioReceta`, `estado`, `foliosVales`, `observacionesClinicas` y `motivoRechazo`. Si se repite
+  el mismo `moduloOrigen` y `folioReferencia`, responde `200` con la receta ya registrada.
+
+Los errores llegan en una lista `errors` con `code` y `detail`.
+
+## Integración con otros módulos
+
+Todas las llamadas salientes vienen **simuladas**. Cada módulo se activa en `Modulos:<Modulo>` con `Modo=Http` y su
+`UrlBase` (como variable de entorno, `Modulos__Almacen__Modo=Http`).
+
+| Módulo | Para qué lo usa Farmacia | Estado de la conexión real |
+|--------|--------------------------|----------------------------|
+| Seguridad (`Seguridad`) | Aceptar sus tokens y pedir el token de servicio (`CuentaServicio:ClientId` y `ClientSecret`) | Probada con su módulo levantado en local; falta el registro en su ambiente |
+| Trabajo Social (`TrabajoSocial`) | Vigencia de derechos y cédula del médico | Sin probar |
+| Expediente (`Expediente`) | Resumen clínico para el ajuste de dosis (no incluye laboratorios) | Sin probar |
+| Almacén (`Almacen`) | Solicitar resurtido, seguirlo y confirmar la recepción | Sin probar. Almacén espera `Modulos__Almacen__ModuloOrigen=FARMACIA` |
+
+Pendiente de nuestro lado: el inicio de sesión único de Seguridad en la interfaz web.
+
+## Fuera de desarrollo
+
+- Definir `Jwt__Llave` con la llave compartida del hospital. Si va vacía, la API usa la llave de desarrollo que está
+  en el código.
+- Definir `ConnectionStrings__WriteDatabase` y `ConnectionStrings__ReadDatabase`.
+- Configurar en la web `Api__ClientSecret` y sus usuarios ([detalle](src/Farmacia.Web/README.md#configuración)).
+- Cada push a `develop`, `staging` o `main` genera el paquete de despliegue `farmacia-<rama>-<commit>`. Las URL y los
+  modos de ese paquete salen de las variables del repositorio `FAR_URL_*` y `FAR_MODO_*`.
+
+El resto de las claves está en la [sección 9 de la arquitectura](docs/arquitectura.md#9-configuración-appsettings).
 
 ## Pruebas
 
 ```bash
 dotnet test TAIH_Farmacias.sln
 ```
+
+Hay pruebas de la API (`tests/Farmacia.Dispensacion.UnitTests`) y de la interfaz web (`tests/Farmacia.Web.Tests`).
 
 ## Equipo
 
