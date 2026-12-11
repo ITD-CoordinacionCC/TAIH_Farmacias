@@ -28,6 +28,33 @@
                     <div class="col-sm-4"><dt>Última actualización</dt><dd>@Formato.Fecha(r.FechaActualizacion)</dd></div>
                 </dl>
 
+                @if (Model.PuedeConsultarSeguimiento)
+                {
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">Seguimiento en Almacén <span class="badge rounded-pill text-bg-light border">CDU-24</span></span>
+                            <a asp-route-folio="@r.FolioRequerimiento" asp-route-seguimiento="true" class="btn btn-sm btn-outline-primary">Consultar</a>
+                        </div>
+                        @if (Model.SeguimientoAlmacen is { } s)
+                        {
+                            <dl class="row dato mt-3 mb-0">
+                                <div class="col-sm-4"><dt>Estado en Almacén</dt><dd><span class="badge @Formato.ClaseEtiqueta(s.EstadoAlmacen)">@Formato.Texto(s.EstadoAlmacen)</span></dd></div>
+                                <div class="col-sm-4"><dt>Salidas de Almacén</dt><dd>@(s.FoliosSalida is { Count: > 0 } ? string.Join(", ", s.FoliosSalida) : "—")</dd></div>
+                                <div class="col-sm-4"><dt>Recepción física</dt><dd>@(s.RecepcionFisicaConfirmada ? "Confirmada" : "Pendiente")</dd></div>
+                                <div class="col-sm-4"><dt>Disponible en Farmacia</dt><dd>@s.CantidadDisponible piezas</dd></div>
+                                <div class="col-sm-8">
+                                    <dt>Vales que ya se pueden canjear</dt>
+                                    <dd>@(s.ValesPendientes is { Count: > 0 } ? string.Join(", ", s.ValesPendientes.Select(v => $"{v.FolioVale} ({v.CantidadPendiente})")) : "Ninguno")</dd>
+                                </div>
+                            </dl>
+                            @if (s.ConsultaSimulada)
+                            {
+                                <p class="small text-body-secondary mb-0">Respuesta simulada: el cliente de Almacén está en modo Simulado.</p>
+                            }
+                        }
+                    </div>
+                }
+
                 <h2 class="mt-2">Historial</h2>
                 <ol class="list-unstyled mb-0">
                     @foreach (var h in r.Historial ?? [])

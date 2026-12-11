@@ -10,7 +10,10 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Farmacia.Web.Pages.Abasto;
 
-/// <summary>CDU-21: detalle de un requerimiento con su historial; el auxiliar o el supervisor lo envían o cambian su estado.</summary>
+/// <summary>
+/// CDU-21: detalle de un requerimiento con su historial; el auxiliar o el supervisor lo envían o cambian su estado.
+/// CDU-24: ya enviado a Almacén, se consulta su seguimiento (lotes remitidos y vales que se pueden canjear).
+/// </summary>
 [Authorize(Roles = RolesWeb.Requerimientos)]
 public sealed class RequerimientoModel(FarmaciaApiClient api) : PaginaFarmacia
 {
@@ -19,8 +22,15 @@ public sealed class RequerimientoModel(FarmaciaApiClient api) : PaginaFarmacia
     [BindProperty(SupportsGet = true)]
     public string? Folio { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public bool Seguimiento { get; set; }
+
     [BindProperty]
     public FormularioEstadoRequerimiento Formulario { get; set; } = new();
+
+    public SeguimientoResurtido? SeguimientoAlmacen { get; private set; }
+
+    public bool PuedeConsultarSeguimiento => Detalle is { ModuloDestino: "ALM", FolioExterno.Length: > 0 };
 
     public Requerimiento? Detalle { get; private set; }
 
@@ -39,6 +49,15 @@ public sealed class RequerimientoModel(FarmaciaApiClient api) : PaginaFarmacia
         }
 
         await CargarAsync(cancelacion);
+        if (Seguimiento && PuedeConsultarSeguimiento)
+        {
+            var seguimiento = await api.GetAsync<SeguimientoResurtido>($"{Ruta}/{FarmaciaApiClient.Segmento(Folio)}/seguimiento-almacen", cancelacion);
+            if (Correcto(seguimiento))
+            {
+                SeguimientoAlmacen = seguimiento.Datos;
+            }
+        }
+
         return Page();
     }
 
