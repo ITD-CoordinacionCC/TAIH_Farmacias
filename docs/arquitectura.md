@@ -43,9 +43,9 @@ Validación Clínica y Medicamentos Controlados. Al implementar se decidió mant
 | Dominio | Esquema | Carpetas de `Application/Features` |
 |---------|---------|------------------------------------|
 | Dispensación | `dispensacion` | `Recetas`, `Resurtibles`, `Vales`, `Urgencias`, `Despachos`, `Devoluciones`, `Derechos` |
-| Validación clínica | `validacion_clinica` | `ValidacionClinica`, `ReaccionesAdversas` |
+| Validación clínica | `validacion_clinica` | `ValidacionClinica`, `ReaccionesAdversas`, `CasosAsignados` (alternativas y reglas clínicas) |
 | Medicamentos controlados | `controlados` | `LibroControl`, `CondicionesAmbientales` (custodias) |
-| Catálogo e inventario | `inventario` | `Medicamentos`, `Existencias`, `Lotes`, `CadenaFrio`, `Caducidades`, `BajasTecnicas`, `RecepcionLotes`, `Requerimientos` |
+| Catálogo e inventario | `inventario` | `Medicamentos`, `Existencias`, `Lotes`, `CadenaFrio`, `Caducidades`, `BajasTecnicas`, `RecepcionLotes`, `Requerimientos`, `CasosAsignados` (envíos, resurtido, catálogo, auditoría y reposición) |
 
 ## 3. Capas de la solución
 
@@ -81,18 +81,18 @@ Cada petición pasa por dos *pipeline behaviors* antes de llegar a su handler:
 
 ## 4. Base de datos
 
-La estructura está en [`Hospitalin.sql`](../Hospitalin.sql): 4 esquemas y 31 tablas. El modelo de EF Core
-(`Infrastructure/Persistence/Configurations`) mapea 26 de esas tablas con los mismos nombres de tabla y de columna.
+La estructura está en [`Hospitalin.sql`](../Hospitalin.sql): 4 esquemas y 33 tablas. El modelo de EF Core
+(`Infrastructure/Persistence/Configurations`) mapea 29 de esas tablas con los mismos nombres de tabla y de columna.
 
 | Esquema | Tablas |
 |---------|--------|
 | `dispensacion` | `recetas`, `detalles_receta`, `dispensaciones`, `detalles_dispensacion`, `vales`, `canjes_vales`, `despachos`, `detalles_despacho`, `devoluciones`, `detalles_devolucion`, `solicitudes_urgentes`, `validaciones_derecho` |
-| `inventario` | `medicamentos`, `almacenes`, `lotes`, `existencias`, `movimientos_inventario`, `condiciones_almacenamiento`, `bitacora_intermodular`, `solicitudes_resurtido`* |
-| `validacion_clinica` | `reglas_interacciones`, `reglas_dosis_maximas`, `alertas_lasa`, `evaluaciones_clinicas`, `reacciones_adversas`, `alternativas_terapeuticas`* |
+| `inventario` | `medicamentos`, `almacenes`, `lotes`, `existencias`, `movimientos_inventario`, `condiciones_almacenamiento`, `bitacora_intermodular`, `auditorias_inventario`, `detalles_auditoria_inventario`, `solicitudes_resurtido`* |
+| `validacion_clinica` | `reglas_interacciones`, `reglas_dosis_maximas`, `alertas_lasa`, `evaluaciones_clinicas`, `reacciones_adversas`, `alternativas_terapeuticas` |
 | `controlados` | `libro_control`, `custodias`, `movimientos_controlados`*, `auditorias_controlados`*, `detalles_auditoria`* |
 
-\* Tablas que ya existen en la base pero todavía no usa el código. Son de casos de uso pendientes
-(resurtido, alternativa terapéutica y auditoría de controlados).
+\* Tablas que existen en la base pero no usa el código: el resurtido se registra como requerimiento (CDU-21) y la
+auditoría física usa `inventario.auditorias_inventario`. Se pueden quitar o aprovechar más adelante.
 
 **Pruebas y base en memoria.** Las pruebas usan EF Core InMemory con **el mismo modelo** (las mismas entidades y
 configuraciones) que la API usa contra PostgreSQL. Así, lo que se prueba en memoria es una réplica del esquema real.
