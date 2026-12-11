@@ -1,0 +1,91 @@
+@page
+@model Farmacia.Web.Pages.Hospitalizacion.DevolucionesModel
+@{
+    ViewData["Title"] = "Devoluciones";
+}
+
+<partial name="_Encabezado" model='("Conciliación y devolución de medicación", "CDU-09", "Reincorpora al inventario PEPS los medicamentos devueltos con empaque íntegro o clasifica merma no apta.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form method="post" class="tarjeta">
+            <h2>Registrar devolución desde servicio</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4">
+                    <label asp-for="Formulario.ModuloOrigen" class="form-label"></label>
+                    <select asp-for="Formulario.ModuloOrigen" asp-items="Model.Modulos" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Formulario.FolioDespachoOrigen" class="form-label"></label>
+                    <input asp-for="Formulario.FolioDespachoOrigen" class="form-control" placeholder="FAR-DSP-… (opcional)" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Formulario.FolioReferencia" class="form-label"></label>
+                    <input asp-for="Formulario.FolioReferencia" class="form-control" placeholder="Opcional" />
+                </div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <label asp-for="Formulario.PacienteUuid" class="form-label"></label>
+                    <input asp-for="Formulario.PacienteUuid" class="form-control" placeholder="Opcional" />
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="Formulario.Motivo" class="form-label"></label>
+                    <input asp-for="Formulario.Motivo" class="form-control" />
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-3">
+                    <thead>
+                        <tr><th>Medicamento</th><th>Lote</th><th>Cantidad</th><th>Condición física</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Formulario.Partidas.Count; i++)
+                        {
+                            <tr>
+                                <td style="min-width: 15rem">
+                                    <select asp-for="Formulario.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento">
+                                        <option value="">—</option>
+                                    </select>
+                                </td>
+                                <td><input asp-for="Formulario.Partidas[i].NumeroLote" class="form-control form-control-sm" placeholder="Opcional" aria-label="Lote" /></td>
+                                <td style="max-width: 6rem"><input asp-for="Formulario.Partidas[i].CantidadDevuelta" type="number" min="1" class="form-control form-control-sm" aria-label="Cantidad" /></td>
+                                <td><select asp-for="Formulario.Partidas[i].Condicion" asp-items="Model.Condiciones" class="form-select form-select-sm" aria-label="Condición"></select></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-primary">Conciliar devolución</button>
+        </form>
+    </div>
+
+    <div class="col-xl-4">
+        @if (Model.Resultado is { } r)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">@r.FolioDevolucion</h2>
+                    <span class="badge @Formato.ClaseEtiqueta(r.Estado) fs-6">@Formato.Texto(r.Estado)</span>
+                </div>
+                <p class="mb-0 small text-body-secondary">
+                    @(r.Estado == "CONCILIADA_REINGRESO"
+                        ? "Las piezas en condición íntegra ya regresaron al inventario disponible."
+                        : "La medicación dañada o no apta quedó conciliada como merma sin reingreso.")
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="tarjeta text-body-secondary">
+                <h2 class="text-body">Criterio de reingreso</h2>
+                <ul class="mb-0">
+                    <li><strong>Íntegro:</strong> Sube existencias en almacén central y registra movimiento de devolución.</li>
+                    <li><strong>Dañado / Caducado / No apto:</strong> Se concilia como merma para control sanitario sin regresar al anaquel.</li>
+                </ul>
+            </div>
+        }
+    </div>
+</div>

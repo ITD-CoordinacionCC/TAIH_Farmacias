@@ -1,0 +1,181 @@
+@page
+@model Farmacia.Web.Pages.Dispensacion.VentanillaModel
+@{
+    ViewData["Title"] = "Recetas y ventanilla";
+}
+
+<partial name="_Encabezado" model='("Recetas y entrega en ventanilla", "CDU-02 · CDU-04", "Consulta recetas recibidas, confirma entregas físicas PEPS, verifica existencias o captura una receta manual.")' />
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.ListaAlertas.Count > 0)
+{
+    <div class="alert alert-warning" role="alert">
+        <strong>Observaciones clínicas detectadas al recibir la receta (no bloqueantes):</strong>
+        <ul class="mb-0 mt-1">
+            @foreach (var obs in Model.ListaAlertas)
+            {
+                <li>@obs</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="get" class="tarjeta">
+            <h2>1. Buscar receta en ventanilla</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-REC-…" aria-label="Folio de receta" />
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </div>
+        </form>
+
+        @if (Model.Receta is { } r)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="mb-0">@r.FolioReceta</h2>
+                        <div class="small text-body-secondary">Origen: @r.ModuloOrigen @(r.FolioReferencia is null ? "" : $"· Ref. {r.FolioReferencia}")</div>
+                    </div>
+                    <span class="badge @Formato.ClaseEtiqueta(r.Estado) fs-6">@Formato.Texto(r.Estado)</span>
+                </div>
+
+                <dl class="row dato mb-3">
+                    <div class="col-sm-6"><dt>Paciente (UUID)</dt><dd class="small">@r.PacienteUuid</dd></div>
+                    <div class="col-sm-6"><dt>Fecha de registro</dt><dd>@Formato.Fecha(r.FechaActualizacion)</dd></div>
+                    <div class="col-sm-6"><dt>Saldo pendiente</dt><dd>@r.SaldoPiezasRestante piezas</dd></div>
+                    <div class="col-sm-6">
+                        <dt>Modalidad</dt>
+                        <dd>@(r.EntregasAutorizadas > 0 ? $"Resurtible ({r.EntregasRealizadas}/{r.EntregasAutorizadas})" : "Ordinaria")</dd>
+                    </div>
+                </dl>
+
+                @if (Model.PuedeEntregar)
+                {
+                    <form method="post" asp-page-handler="Entregar" asp-route-folio="@r.FolioReceta" class="border-top pt-3 mt-2">
+                        <div class="mb-2">
+                            <label asp-for="Entrega.Observaciones" class="form-label"></label>
+                            <input asp-for="Entrega.Observaciones" class="form-control" placeholder="Ej. Recoge paciente con identificación" />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Confirmar entrega física al paciente (CDU-04)</button>
+                    </form>
+                }
+
+                @if (r.Vales.Count > 0)
+                {
+                    <div class="border-top pt-3 mt-3">
+                        <h3 class="h6 mb-2">Vales generados por desabasto</h3>
+                        @foreach (var v in r.Vales)
+                        {
+                            <div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">
+                                <div class="small">
+                                    <div class="fw-semibold">@v.FolioVale</div>
+                                    <div class="text-body-secondary">Clave @v.ClaveMedicamento · @v.CantidadPendiente pzas · Vigencia @Formato.Fecha(v.FechaVigencia)</div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge @Formato.ClaseEtiqueta(v.Estado)">@Formato.Texto(v.Estado)</span>
+                                    <a asp-page="/Dispensacion/Vales" asp-route-folio="@v.FolioVale" class="btn btn-sm btn-outline-primary">Canjear</a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="d-flex flex-wrap gap-2 border-top pt-3 mt-3">
+                    <a asp-page="/ValidacionClinica/Interacciones" asp-route-folio="@r.FolioReceta" class="btn btn-sm btn-outline-secondary">Ver evaluación clínica</a>
+                    @if (r.EntregasAutorizadas > 0)
+                    {
+                        <a asp-page="/Dispensacion/Resurtibles" asp-route-folio="@r.FolioReceta" class="btn btn-sm btn-outline-secondary">Seguimiento resurtible</a>
+                    }
+                </div>
+            </div>
+        }
+
+        <form method="get" class="tarjeta">
+            <h2>Consulta rápida de stock (FAR-2)</h2>
+            <div class="input-group">
+                <select asp-for="ClaveExistencia" asp-items="Model.Medicamentos" class="form-select" aria-label="Medicamento a consultar">
+                    <option value="">Selecciona un medicamento…</option>
+                </select>
+                <button type="submit" class="btn btn-outline-primary">Ver stock</button>
+            </div>
+            @if (Model.Existencia is { } ex)
+            {
+                <div class="alert @(ex.Disponible ? "alert-success" : "alert-warning") mt-3 mb-0">
+                    Clave <strong>@ex.ClaveMedicamento</strong>:
+                    <strong>@(ex.Disponible ? $"{ex.CantidadDisponible} piezas disponibles" : "Sin existencias disponibles (0)")</strong>
+                </div>
+            }
+        </form>
+    </div>
+
+    <div class="col-xl-7">
+        <form method="post" asp-page-handler="Registrar" class="tarjeta">
+            <h2>2. Recibir receta médica manual (CDU-02)</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4">
+                    <label asp-for="NuevaReceta.ModuloOrigen" class="form-label"></label>
+                    <select asp-for="NuevaReceta.ModuloOrigen" asp-items="Model.ModulosOrigen" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NuevaReceta.TipoReceta" class="form-label"></label>
+                    <select asp-for="NuevaReceta.TipoReceta" asp-items="Model.TiposReceta" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NuevaReceta.EntregasAutorizadas" class="form-label"></label>
+                    <input asp-for="NuevaReceta.EntregasAutorizadas" class="form-control" min="2" max="6" placeholder="Solo resurtible (2-6)" />
+                </div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-6">
+                    <label asp-for="NuevaReceta.PacienteUuid" class="form-label"></label>
+                    <input asp-for="NuevaReceta.PacienteUuid" class="form-control" placeholder="UUID del paciente" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="NuevaReceta.FolioReferencia" class="form-label"></label>
+                    <input asp-for="NuevaReceta.FolioReferencia" class="form-control" placeholder="Opcional (se autogenera si va vacío)" />
+                </div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="NuevaReceta.CedulaMedico" class="form-label"></label>
+                    <input asp-for="NuevaReceta.CedulaMedico" class="form-control" placeholder="Ej. 7654321" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="NuevaReceta.CedulaTrabajoSocial" class="form-label"></label>
+                    <input asp-for="NuevaReceta.CedulaTrabajoSocial" class="form-control" placeholder="Opcional" />
+                </div>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="NuevaReceta.AlergiasValidadas" class="form-check-input" />
+                <label asp-for="NuevaReceta.AlergiasValidadas" class="form-check-label"></label>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-3">
+                    <thead>
+                        <tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Cantidad</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.NuevaReceta.Partidas.Count; i++)
+                        {
+                            <tr>
+                                <td style="min-width: 15rem">
+                                    <select asp-for="NuevaReceta.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento">
+                                        <option value="">—</option>
+                                    </select>
+                                </td>
+                                <td><input asp-for="NuevaReceta.Partidas[i].Dosis" class="form-control form-control-sm" aria-label="Dosis" /></td>
+                                <td><input asp-for="NuevaReceta.Partidas[i].ViaAdministracion" class="form-control form-control-sm" aria-label="Vía" /></td>
+                                <td style="max-width: 6rem"><input asp-for="NuevaReceta.Partidas[i].CantidadSolicitada" type="number" min="1" class="form-control form-control-sm" aria-label="Cantidad" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-primary">Procesar receta y apartar stock PEPS</button>
+        </form>
+    </div>
+</div>

@@ -16,7 +16,15 @@ public static class RolesWeb
 
     public const string Todos = $"{Aux},{Farm},{Resp},{Sup}";
 
+    // Dispensación y ventanilla (CDU-01 a CDU-06)
+    public const string DispensacionVentanilla = $"{Aux},{Farm},{Sup}";
+
+    // Distribución hospitalaria (CDU-07 a CDU-09)
+    public const string DistribucionHospitalaria = $"{Aux},{Farm},{Sup}";
+    public const string Devoluciones = Todos;
+
     // Validación clínica
+    public const string Interacciones = Todos;
     public const string ValidacionPrescripcion = $"{Farm},{Sup}";
     public const string AjustePosologico = $"{Farm},{Sup}";
     public const string DecidirAjuste = Farm;

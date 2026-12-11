@@ -1,0 +1,92 @@
+@page
+@model Farmacia.Web.Pages.Hospitalizacion.UrgenciasStatModel
+@{
+    ViewData["Title"] = "Urgencias STAT";
+}
+
+<partial name="_Encabezado" model='("Suministro urgente / Carro de paro", "CDU-07", "Despacho STAT inmediato desde el subalmacén correspondiente sin detener la atención en sala de choque.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form method="post" class="tarjeta">
+            <h2>Solicitar suministro STAT</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4">
+                    <label asp-for="Formulario.ModuloOrigen" class="form-label"></label>
+                    <select asp-for="Formulario.ModuloOrigen" asp-items="Model.Modulos" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Formulario.Prioridad" class="form-label"></label>
+                    <select asp-for="Formulario.Prioridad" asp-items="Model.Prioridades" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Formulario.UbicacionDestino" class="form-label"></label>
+                    <input asp-for="Formulario.UbicacionDestino" class="form-control" />
+                </div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-6">
+                    <label asp-for="Formulario.PacienteUuid" class="form-label"></label>
+                    <input asp-for="Formulario.PacienteUuid" class="form-control" placeholder="Opcional" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Formulario.FolioReferencia" class="form-label"></label>
+                    <input asp-for="Formulario.FolioReferencia" class="form-control" placeholder="Opcional (se genera si va vacío)" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Formulario.Motivo" class="form-label"></label>
+                <input asp-for="Formulario.Motivo" class="form-control" placeholder="Ej. Paro cardiorrespiratorio / reposición carro rojo" />
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-3">
+                    <thead>
+                        <tr><th>Medicamento</th><th>Cantidad solicitada</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Formulario.Partidas.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select asp-for="Formulario.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento">
+                                        <option value="">—</option>
+                                    </select>
+                                </td>
+                                <td style="max-width: 8rem"><input asp-for="Formulario.Partidas[i].CantidadSolicitada" type="number" min="1" class="form-control form-control-sm" aria-label="Cantidad" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-danger">Despachar suministro STAT</button>
+        </form>
+    </div>
+
+    <div class="col-xl-5">
+        <form method="get" class="tarjeta">
+            <h2>Consultar folio urgente (FAR-7)</h2>
+            <div class="input-group">
+                <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-URG-…" aria-label="Folio urgente" />
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.DespachoConsultado is { } d)
+        {
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">@d.FolioDespacho</h2>
+                    <span class="badge @Formato.ClaseEtiqueta(d.Estado) fs-6">@Formato.Texto(d.Estado)</span>
+                </div>
+                <dl class="row dato mb-0">
+                    <div class="col-sm-6"><dt>Módulo origen</dt><dd>@d.ModuloOrigen</dd></div>
+                    <div class="col-sm-6"><dt>Referencia</dt><dd>@(d.FolioReferencia ?? "—")</dd></div>
+                    <div class="col-sm-6"><dt>Tipo</dt><dd>@Formato.Legible(d.TipoDespacho)</dd></div>
+                    <div class="col-sm-6"><dt>Fecha atención</dt><dd>@Formato.Fecha(d.FechaDespacho)</dd></div>
+                </dl>
+            </div>
+        }
+    </div>
+</div>

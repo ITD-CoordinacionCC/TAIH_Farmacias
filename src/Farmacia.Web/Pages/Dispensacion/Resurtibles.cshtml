@@ -1,0 +1,73 @@
+@page
+@model Farmacia.Web.Pages.Dispensacion.ResurtiblesModel
+@{
+    ViewData["Title"] = "Recetas resurtibles";
+}
+
+<partial name="_Encabezado" model='("Seguimiento de recetas resurtibles", "CDU-03", "Monitorea el avance de entregas mensuales autorizadas y registra el siguiente surtimiento hasta que concluya el tratamiento.")' />
+<partial name="_Mensajes" model="Model" />
+
+<form method="get" class="tarjeta">
+    <h2>Buscar receta resurtible</h2>
+    <div class="input-group" style="max-width: 34rem">
+        <input name="folio" value="@Model.Folio" class="form-control" placeholder="FAR-REC-…" aria-label="Folio de receta resurtible" />
+        <button type="submit" class="btn btn-primary">Consultar</button>
+    </div>
+</form>
+
+@if (Model.Resurtible is { } r)
+{
+    var porcentaje = r.EntregasAutorizadas > 0
+        ? Math.Clamp((int)Math.Round(r.EntregasRealizadas * 100.0 / r.EntregasAutorizadas), 0, 100)
+        : 0;
+
+    <div class="tarjeta">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h2 class="mb-0">@r.FolioReceta</h2>
+                <div class="small text-body-secondary">Paciente: @r.PacienteUuid · Vigencia hasta @Formato.Fecha(r.FechaVigencia)</div>
+            </div>
+            <span class="badge @Formato.ClaseEtiqueta(r.Estado) fs-6">@Formato.Texto(r.Estado)</span>
+        </div>
+
+        <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+                <span>Avance del tratamiento: <strong>@r.EntregasRealizadas de @r.EntregasAutorizadas entregas realizadas</strong></span>
+                <span>@(r.Agotada ? "Completado" : $"Restan {r.EntregasRestantes}")</span>
+            </div>
+            <div class="progress" role="progressbar" aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar @(r.Agotada ? "bg-success" : "bg-info")" style="width: @porcentaje%">@porcentaje%</div>
+            </div>
+        </div>
+
+        <div class="table-responsive mb-3">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Clave</th><th>Medicamento</th><th>Por entrega</th><th>Dispensado acumulado</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in r.Partidas)
+                    {
+                        <tr>
+                            <td><code>@p.ClaveMedicamento</code></td>
+                            <td>@p.DenominacionGenerica</td>
+                            <td>@p.CantidadPorEntrega pzas</td>
+                            <td><strong>@p.CantidadDispensadaAcumulada pzas</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!r.Agotada)
+        {
+            <form method="post" asp-page-handler="Entregar" asp-route-folio="@r.FolioReceta">
+                <button type="submit" class="btn btn-success">Registrar entrega #@(r.EntregasRealizadas + 1)</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-success mb-0">Esta receta resurtible ya agotó todas las entregas autorizadas.</div>
+        }
+    </div>
+}
