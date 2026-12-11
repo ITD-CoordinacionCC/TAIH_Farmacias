@@ -54,7 +54,8 @@ public sealed class BitacoraEnviosController : ControllerBase
     }
 }
 
-public sealed record IniciarAuditoriaRequest(long AlmacenId, string? UbicacionFisica, string? CreadoPor);
+/// <summary>Acepta el nombre del almacén (<c>almacen</c>) o su identificador interno (<c>almacenId</c>).</summary>
+public sealed record IniciarAuditoriaRequest(long AlmacenId, string? UbicacionFisica, string? CreadoPor, string? Almacen = null);
 public sealed record ConteoInventarioRequest(string? PersonalUuid, IReadOnlyList<RegistrarConteoItem>? Conteos);
 
 [ApiController]
@@ -71,7 +72,8 @@ public sealed class AuditoriasInventarioController : ControllerBase
     {
         var body = await ContratoRequestReader.LeerAtributosAsync<IniciarAuditoriaRequest>(Request, cancellationToken)
             ?? throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
-        var result = await _sender.Send(new IniciarAuditoriaInventarioCommand(body.AlmacenId, body.UbicacionFisica, body.CreadoPor), cancellationToken);
+        var almacenId = await ClavesNaturales.AlmacenIdAsync(_sender, body.AlmacenId, body.Almacen, cancellationToken);
+        var result = await _sender.Send(new IniciarAuditoriaInventarioCommand(almacenId, body.UbicacionFisica, body.CreadoPor), cancellationToken);
         return CreatedAtAction(nameof(Consultar), new { folio = result.Folio }, ContratoHelper.Envolver("hojaAuditoria", result));
     }
 
@@ -92,10 +94,18 @@ public sealed class AuditoriasInventarioController : ControllerBase
     }
 }
 
+/// <summary>
+/// Acepta el lote por <c>claveMedicamento</c> + <c>numeroLote</c> y los almacenes por nombre
+/// (<c>almacenOrigen</c>, <c>almacenDestino</c>), o los identificadores internos.
+/// </summary>
 public sealed record TransferenciaInternaRequest(
-    long LoteId, long AlmacenOrigenId, long AlmacenDestinoId, int Cantidad, string? ReferenciaUnica, string? PersonalUuid);
+    long LoteId, long AlmacenOrigenId, long AlmacenDestinoId, int Cantidad, string? ReferenciaUnica, string? PersonalUuid,
+    string? ClaveMedicamento = null, string? NumeroLote = null, string? AlmacenOrigen = null, string? AlmacenDestino = null);
+
+/// <summary>Acepta el almacén destino por nombre (<c>almacenDestino</c>) o su identificador interno.</summary>
 public sealed record ConsumoCarroRequest(
-    long AlmacenDestinoId, string? ReferenciaConsumo, string? PersonalUuid, IReadOnlyList<PartidaConsumoCarro>? Partidas);
+    long AlmacenDestinoId, string? ReferenciaConsumo, string? PersonalUuid, IReadOnlyList<PartidaConsumoCarro>? Partidas,
+    string? AlmacenDestino = null);
 
 [ApiController]
 [Route("api/traspasos-internos")]
@@ -111,8 +121,11 @@ public sealed class TraspasosInternosController : ControllerBase
     {
         var body = await ContratoRequestReader.LeerAtributosAsync<TransferenciaInternaRequest>(Request, cancellationToken)
             ?? throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        var loteId = await ClavesNaturales.LoteIdAsync(_sender, body.LoteId, body.ClaveMedicamento, body.NumeroLote, cancellationToken);
+        var origenId = await ClavesNaturales.AlmacenIdAsync(_sender, body.AlmacenOrigenId, body.AlmacenOrigen, cancellationToken);
+        var destinoId = await ClavesNaturales.AlmacenIdAsync(_sender, body.AlmacenDestinoId, body.AlmacenDestino, cancellationToken);
         var result = await _sender.Send(new CrearTransferenciaInternaCommand(
-            body.LoteId, body.AlmacenOrigenId, body.AlmacenDestinoId, body.Cantidad,
+            loteId, origenId, destinoId, body.Cantidad,
             body.ReferenciaUnica ?? string.Empty, body.PersonalUuid), cancellationToken);
         return result.EsRepetida
             ? Ok(ContratoHelper.Envolver("transferencia", result))
@@ -125,8 +138,9 @@ public sealed class TraspasosInternosController : ControllerBase
     {
         var body = await ContratoRequestReader.LeerAtributosAsync<ConsumoCarroRequest>(Request, cancellationToken)
             ?? throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        var destinoId = await ClavesNaturales.AlmacenIdAsync(_sender, body.AlmacenDestinoId, body.AlmacenDestino, cancellationToken);
         var result = await _sender.Send(new RegistrarConsumoCarroCommand(
-            body.AlmacenDestinoId, body.ReferenciaConsumo ?? string.Empty, body.PersonalUuid, body.Partidas ?? []), cancellationToken);
+            destinoId, body.ReferenciaConsumo ?? string.Empty, body.PersonalUuid, body.Partidas ?? []), cancellationToken);
         return result.EsRepetida
             ? Ok(ContratoHelper.Envolver("reposicion", result))
             : StatusCode(StatusCodes.Status201Created, ContratoHelper.Envolver("reposicion", result));
@@ -138,4 +152,19 @@ public sealed class TraspasosInternosController : ControllerBase
         var result = await _sender.Send(new ConsultarCaducidadSubalmacenesQuery(dias), cancellationToken);
         return Ok(ContratoHelper.Envolver("alertasCaducidad", result));
     }
+}
+
+/// <summary>
+/// Convierte nombres y claves en identificadores internos. Si ya llega el identificador, se usa tal cual; si no llega
+/// ninguno de los dos, regresa 0 y el validador del comando responde 400.
+/// </summary>
+internal static class ClavesNaturales
+{
+    public static async Task<long> AlmacenIdAsync(ISender sender, long id, string? nombre, CancellationToken cancellationToken) =>
+        id > 0 || string.IsNullOrWhiteSpace(nombre) ? id : await sender.Send(new ResolverAlmacenQuery(nombre), cancellationToken);
+
+    public static async Task<long> LoteIdAsync(ISender sender, long id, string? clave, string? numeroLote, CancellationToken cancellationToken) =>
+        id > 0 || string.IsNullOrWhiteSpace(clave) || string.IsNullOrWhiteSpace(numeroLote)
+            ? id
+            : await sender.Send(new ResolverLoteQuery(clave, numeroLote), cancellationToken);
 }

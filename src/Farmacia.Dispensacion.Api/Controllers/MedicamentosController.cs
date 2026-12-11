@@ -71,4 +71,16 @@ public sealed class MedicamentosController : ControllerBase
         var result = await _sender.Send(new ConsultarCambiosCatalogoQuery(desde), cancellationToken);
         return Ok(ContratoHelper.Envolver("cambiosCatalogo", result));
     }
+
+    /// <summary>
+    /// Uso interno de Farmacia (CDU-28): catálogo con el identificador de cada registro, para editarlo con
+    /// <c>PUT /api/medicamentos/{id}</c>. FAR-1 sigue sin exponer identificadores a otros módulos.
+    /// </summary>
+    [HttpGet("administracion")]
+    [Authorize(Roles = $"{RolesFarmacia.Farmaceutico},{RolesFarmacia.ResponsableSanitario}")]
+    public async Task<IActionResult> ListarAdministracion([FromQuery] string? busqueda, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new ListarMedicamentosAdministracionQuery(busqueda), cancellationToken);
+        return Ok(ContratoHelper.Envolver("medicamentosAdministracion", result));
+    }
 }
