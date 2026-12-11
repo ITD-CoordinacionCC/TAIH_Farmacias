@@ -132,6 +132,25 @@ public sealed class PantallasTests
     }
 
     [Fact]
+    public async Task AjustePosologicoSinLaboratorios_NoDiceQueLaDosisEstaBien()
+    {
+        using var fabrica = new FabricaWeb();
+        fabrica.Api.Responder(HttpMethod.Post, "/api/validacion-clinica/ajuste-posologico", HttpStatusCode.OK,
+            """{"data":{"type":"ajustePosologico","attributes":{"folioAjuste":null,"folioReceta":"FAR-REC-1","estado":"SIN_DATOS","origenLaboratorios":"EXPEDIENTE","funcionRenal":"SIN_DATOS","funcionHepatica":"SIN_DATOS","laboratorios":null,"sugerencias":[],"fechaEvaluacion":"2026-12-10T10:00:00"}}}""");
+        var cliente = fabrica.NuevoCliente();
+        await FabricaWeb.IniciarSesionAsync(cliente, "farmaceutico");
+
+        var respuesta = await FabricaWeb.EnviarFormularioAsync(cliente, "/ValidacionClinica/AjustePosologico", "Evaluar", new()
+        {
+            ["Formulario.FolioReceta"] = "FAR-REC-1"
+        });
+
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Contains("No hay laboratorios para evaluar la dosis.", html);
+        Assert.DoesNotContain("No hace falta ajustar la dosis.", html);
+    }
+
+    [Fact]
     public async Task TokenVencido_CierraLaSesionYMandaAlLogin()
     {
         using var fabrica = new FabricaWeb();

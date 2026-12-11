@@ -1,16 +1,11 @@
-using System.Text;
 using System.Text.Json;
 using Farmacia.Dispensacion.Api.BackgroundJobs;
 using Farmacia.Dispensacion.Api.Middleware;
+using Farmacia.Dispensacion.Api.Security;
 using Farmacia.Dispensacion.Application;
 using Farmacia.Dispensacion.Application.Common.Interfaces;
-using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Infrastructure;
-using Farmacia.Dispensacion.Infrastructure.ExternalClients;
 using Farmacia.Dispensacion.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,54 +49,7 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
-
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<IOptions<JwtOptions>>((options, jwtOptsAccessor) =>
-    {
-        var jwt = jwtOptsAccessor.Value;
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt.Emisor,
-            ValidateAudience = true,
-            ValidAudience = jwt.Audiencia,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.ObtenerLlaveEfectiva())),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromMinutes(1),
-            RoleClaimType = "rol",
-            NameClaimType = "sub"
-        };
-
-        options.Events = new JwtBearerEvents
-        {
-            OnChallenge = async context =>
-            {
-                context.HandleResponse();
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                context.Response.ContentType = "application/json; charset=utf-8";
-                var err = new ContratoErrorResponse([
-                    new ContratoErrorItem("NO_AUTENTICADO", "Unauthorized",
-                        "Token JWT ausente, expirado o inválido.", StatusCodes.Status401Unauthorized)
-                ]);
-                await context.Response.WriteAsync(JsonSerializer.Serialize(err, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-            },
-            OnForbidden = async context =>
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                context.Response.ContentType = "application/json; charset=utf-8";
-                var err = new ContratoErrorResponse([
-                    new ContratoErrorItem("ROL_SIN_PERMISO", "Forbidden",
-                        "El rol del token no tiene autorización para este recurso.", StatusCodes.Status403Forbidden)
-                ]);
-                await context.Response.WriteAsync(JsonSerializer.Serialize(err, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-            }
-        };
-    });
-
+builder.Services.AddAutenticacionHospital();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
