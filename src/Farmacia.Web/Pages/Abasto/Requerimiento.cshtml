@@ -1,0 +1,69 @@
+@page
+@model Farmacia.Web.Pages.Abasto.RequerimientoModel
+@{
+    ViewData["Title"] = $"Requerimiento {Model.Folio}";
+}
+
+<p class="mb-2"><a asp-page="/Abasto/Requerimientos">← Todos los requerimientos</a></p>
+<partial name="_Encabezado" model='($"Requerimiento {Model.Folio}", "CDU-21", "Detalle, historial y gestión del requerimiento.")' />
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Detalle is { } r)
+{
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h2 class="mb-0">@Formato.Texto(r.Origen) → @r.ModuloDestino</h2>
+                    <span class="badge @Formato.ClaseEtiqueta(r.Estado) fs-6">@Formato.Texto(r.Estado)</span>
+                </div>
+                <dl class="row dato">
+                    <div class="col-sm-4"><dt>Medicamento</dt><dd>@(r.ClaveMedicamento ?? "—")</dd></div>
+                    <div class="col-sm-4"><dt>Cantidad</dt><dd>@(r.Cantidad?.ToString() ?? "—")</dd></div>
+                    <div class="col-sm-4"><dt>Prioridad</dt><dd>@Formato.Texto(r.Prioridad)</dd></div>
+                    <div class="col-sm-8"><dt>Motivo</dt><dd>@r.Motivo</dd></div>
+                    <div class="col-sm-4"><dt>Referencia</dt><dd>@(r.Referencia ?? "—")</dd></div>
+                    <div class="col-sm-4"><dt>Folio en el destino</dt><dd>@(r.FolioExterno ?? "—")</dd></div>
+                    <div class="col-sm-4"><dt>Registrado</dt><dd>@Formato.Fecha(r.FechaRegistro)</dd></div>
+                    <div class="col-sm-4"><dt>Última actualización</dt><dd>@Formato.Fecha(r.FechaActualizacion)</dd></div>
+                </dl>
+
+                <h2 class="mt-2">Historial</h2>
+                <ol class="list-unstyled mb-0">
+                    @foreach (var h in r.Historial ?? [])
+                    {
+                        <li class="border-start border-2 ps-3 pb-2">
+                            <span class="badge @Formato.ClaseEtiqueta(h.Estado)">@Formato.Texto(h.Estado)</span>
+                            <span class="small text-body-secondary ms-1">@Formato.Fecha(h.Fecha)</span>
+                            @if (!string.IsNullOrWhiteSpace(h.Observaciones))
+                            {
+                                <div class="small">@h.Observaciones</div>
+                            }
+                        </li>
+                    }
+                </ol>
+            </div>
+        </div>
+
+        @if (Model.PuedeGestionar)
+        {
+            <div class="col-xl-5">
+                @if (Model.PuedeEnviar)
+                {
+                    <form method="post" asp-page-handler="Enviar" asp-route-folio="@r.FolioRequerimiento" class="tarjeta">
+                        <h2>Enviar al módulo destino</h2>
+                        <p class="small text-body-secondary">Se manda la solicitud a @r.ModuloDestino. Si el módulo no responde, queda pendiente para reintentar.</p>
+                        <button type="submit" class="btn btn-primary">Enviar requerimiento</button>
+                    </form>
+                }
+
+                <form method="post" asp-page-handler="Estado" asp-route-folio="@r.FolioRequerimiento" class="tarjeta">
+                    <h2>Cambiar estado</h2>
+                    <div class="mb-2"><label asp-for="Formulario.Estado" class="form-label"></label><select asp-for="Formulario.Estado" asp-items="Model.Estados" class="form-select"><option value="">—</option></select></div>
+                    <div class="mb-3"><label asp-for="Formulario.Observaciones" class="form-label"></label><input asp-for="Formulario.Observaciones" class="form-control" /></div>
+                    <button type="submit" class="btn btn-outline-primary">Guardar</button>
+                </form>
+            </div>
+        }
+    </div>
+}

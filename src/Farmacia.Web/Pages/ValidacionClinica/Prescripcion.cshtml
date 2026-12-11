@@ -1,0 +1,98 @@
+@page
+@model Farmacia.Web.Pages.ValidacionClinica.PrescripcionModel
+@{
+    ViewData["Title"] = "Validar prescripción";
+}
+
+<partial name="_Encabezado" model='("Validar prescripción", "CDU-11", "Revisa dosis máxima, vía de administración, medicamentos de alto riesgo y nombres parecidos (LASA). La validación no bloquea el surtido.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form method="post" class="tarjeta">
+            <h2>Prescripción</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="Formulario.GrupoEtario" class="form-label"></label>
+                    <select asp-for="Formulario.GrupoEtario" asp-items="Model.GruposEtarios" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Formulario.PacienteUuid" class="form-label"></label>
+                    <input asp-for="Formulario.PacienteUuid" class="form-control" placeholder="Opcional" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Formulario.FolioReceta" class="form-label"></label>
+                    <input asp-for="Formulario.FolioReceta" class="form-control" placeholder="Opcional: guarda la evaluación" />
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-3">
+                    <thead>
+                        <tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Cada (horas)</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Formulario.Partidas.Count; i++)
+                        {
+                            <tr>
+                                <td style="min-width: 16rem">
+                                    <select asp-for="Formulario.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento">
+                                        <option value="">—</option>
+                                    </select>
+                                </td>
+                                <td><input asp-for="Formulario.Partidas[i].Dosis" class="form-control form-control-sm" placeholder="500 mg" aria-label="Dosis" /></td>
+                                <td><input asp-for="Formulario.Partidas[i].ViaAdministracion" class="form-control form-control-sm" placeholder="IV, IM, SC, VO" aria-label="Vía" /></td>
+                                <td style="max-width: 7rem"><input asp-for="Formulario.Partidas[i].FrecuenciaHoras" class="form-control form-control-sm" min="1" max="168" aria-label="Frecuencia en horas" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-primary">Validar</button>
+        </form>
+    </div>
+
+    <div class="col-xl-5">
+        @if (Model.Resultado is { } r)
+        {
+            <div class="tarjeta">
+                <h2>Resultado</h2>
+                <p>
+                    <span class="badge @Formato.ClaseEtiqueta(r.Resultado) fs-6">@Formato.Texto(r.Resultado)</span>
+                    <span class="text-body-secondary ms-2">Grupo etario: @Formato.Texto(r.GrupoEtario)</span>
+                </p>
+                <ul class="list-inline small mb-3">
+                    <li class="list-inline-item">Dosis: <strong>@(r.DosisValidada ? "validada" : "con observaciones")</strong></li>
+                    <li class="list-inline-item">Vía: <strong>@(r.ViaValidada ? "validada" : "con observaciones")</strong></li>
+                    <li class="list-inline-item">LASA: <strong>@(r.AlertasLasaDetectadas ? "con alertas" : "sin alertas")</strong></li>
+                </ul>
+
+                @if (r.Alertas.Count == 0)
+                {
+                    <div class="alert alert-success mb-0">Sin alertas.</div>
+                }
+                else
+                {
+                    @foreach (var alerta in r.Alertas)
+                    {
+                        <div class="border-start border-4 ps-3 mb-3 @(alerta.Severidad == "CRITICA" ? "border-danger" : "border-warning")">
+                            <div class="small text-body-secondary">
+                                <span class="badge @Formato.ClaseEtiqueta(alerta.Severidad)">@Formato.Texto(alerta.Severidad)</span>
+                                @Formato.Texto(alerta.Tipo) · @alerta.NombreMedicamento
+                            </div>
+                            <div>@alerta.Mensaje</div>
+                            @if (!string.IsNullOrWhiteSpace(alerta.MedicamentoSimilar))
+                            {
+                                <div class="small">Parecido a: <strong>@alerta.MedicamentoSimilar</strong></div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(alerta.MedidaPrevencion))
+                            {
+                                <div class="small">Medida: @alerta.MedidaPrevencion</div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </div>
+</div>

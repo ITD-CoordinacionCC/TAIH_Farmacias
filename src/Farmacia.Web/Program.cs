@@ -1,0 +1,86 @@
+using Farmacia.Web.Configuracion;
+using Farmacia.Web.Paginas;
+using Farmacia.Web.Seguridad;
+using Farmacia.Web.Servicios;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Puerto de la interfaz web de Farmacia. 0.0.0.0 permite entrar desde otras computadoras de la red local.
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls("http://0.0.0.0:5209");
+}
+
+builder.Services.Configure<OpcionesApi>(builder.Configuration.GetSection(OpcionesApi.Seccion));
+builder.Services.Configure<OpcionesAutenticacion>(builder.Configuration.GetSection(OpcionesAutenticacion.Seccion));
+builder.Services.Configure<OpcionesCatalogos>(builder.Configuration.GetSection(OpcionesCatalogos.Seccion));
+
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<TokenSesionHandler>();
+
+// Las vistas solo hablan con la API de Farmacia, y siempre desde el servidor (contrato del hospital, sección 5).
+static void ConfigurarApi(IServiceProvider servicios, HttpClient cliente)
+{
+    var api = servicios.GetRequiredService<IOptions<OpcionesApi>>().Value;
+    cliente.BaseAddress = new Uri(api.UrlBase.TrimEnd('/') + "/");
+    cliente.Timeout = TimeSpan.FromSeconds(Math.Max(1, api.TiempoEsperaSegundos));
+}
+
+builder.Services.AddHttpClient<FarmaciaApiClient>(ConfigurarApi).AddHttpMessageHandler<TokenSesionHandler>();
+builder.Services.AddHttpClient<AutenticacionService>(ConfigurarApi);
+builder.Services.AddScoped<CatalogoService>();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opciones =>
+    {
+        opciones.LoginPath = "/Login";
+        opciones.AccessDeniedPath = "/AccesoDenegado";
+        opciones.Cookie.Name = ".Farmacia.Sesion";
+        opciones.Cookie.HttpOnly = true;
+        opciones.Cookie.SameSite = SameSiteMode.Strict;
+        opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        opciones.ExpireTimeSpan = TimeSpan.FromHours(1);
+        opciones.SlidingExpiration = false;
+    });
+
+// Todas las páginas piden sesión, salvo las marcadas con [AllowAnonymous] (login y error).
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+builder.Services.AddRazorPages()
+    .AddMvcOptions(opciones => opciones.Filters.Add<SesionExpiradaFilter>());
+
+builder.Services.AddHealthChecks();
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+}
+
+// Sin redirección a https, igual que la API (contrato del hospital, sección 5).
+app.Use(async (contexto, siguiente) =>
+{
+    var encabezados = contexto.Response.Headers;
+    encabezados.XContentTypeOptions = "nosniff";
+    encabezados.XFrameOptions = "DENY";
+    encabezados["Referrer-Policy"] = "same-origin";
+    await siguiente();
+});
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets();
+app.MapRazorPages().WithStaticAssets();
+app.MapHealthChecks("/salud").AllowAnonymous();
+
+app.Run();
+
+public partial class Program;

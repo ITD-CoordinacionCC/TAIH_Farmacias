@@ -1,0 +1,66 @@
+:root {
+    --farmacia-primario: #0f5e6b;
+    --farmacia-fondo: #f4f7f8;
+}
+
+body {
+    background-color: var(--farmacia-fondo);
+}
+
+.barra-farmacia {
+    background-color: var(--farmacia-primario);
+}
+
+.tarjeta {
+    background: #fff;
+    border: 1px solid #dde4e6;
+    border-radius: .5rem;
+    padding: 1.25rem;
+}
+
+.tarjeta + .tarjeta {
+    margin-top: 1rem;
+}
+
+.tarjeta h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.tarjeta-modulo {
+    color: inherit;
+    text-decoration: none;
+    display: block;
+    height: 100%;
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+
+.tarjeta-modulo:hover,
+.tarjeta-modulo:focus {
+    border-color: var(--farmacia-primario);
+    box-shadow: 0 0 0 .2rem rgba(15, 94, 107, .15);
+}
+
+.table thead th {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    color: #5b6b70;
+    white-space: nowrap;
+}
+
+.login {
+    max-width: 380px;
+    margin: 6vh auto 0;
+}
+
+.dato dt {
+    font-size: .8rem;
+    font-weight: 500;
+    color: #5b6b70;
+}
+
+.dato dd {
+    margin-bottom: .75rem;
+}

@@ -1,0 +1,87 @@
+@page
+@model Farmacia.Web.Pages.Controlados.ResguardosModel
+@{
+    ViewData["Title"] = "Custodias y resguardos";
+}
+
+<partial name="_Encabezado" model='("Custodias y resguardos", "CDU-18", "Quién custodia cada almacén y en qué ubicación física (bóveda, anaquel o refrigerador) queda cada lote.")' />
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form method="get" class="tarjeta">
+            <h2>Custodias del almacén</h2>
+            <div class="input-group">
+                <select asp-for="Almacen" asp-items="Model.Almacenes" class="form-select" aria-label="Almacén"></select>
+                <button type="submit" class="btn btn-outline-primary">Consultar</button>
+            </div>
+        </form>
+
+        @if (Model.Custodias is { } custodias)
+        {
+            <div class="tarjeta">
+                @if (custodias.Count == 0)
+                {
+                    <p class="text-body-secondary mb-0">Este almacén no tiene custodias registradas.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Custodio</th><th>Cargo</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr></thead>
+                            <tbody>
+                                @foreach (var c in custodias)
+                                {
+                                    <tr>
+                                        <td class="small">@c.Responsable</td>
+                                        <td>@c.Cargo</td>
+                                        <td class="text-nowrap">@Formato.Fecha(c.FechaInicio)</td>
+                                        <td class="text-nowrap">@Formato.Fecha(c.FechaFin)</td>
+                                        <td><span class="badge @(c.Activa ? "text-bg-success" : "text-bg-secondary")">@(c.Activa ? "Vigente" : "Terminada")</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.PuedeAsignarCustodia)
+        {
+            <form method="post" asp-page-handler="Custodia" class="tarjeta">
+                <h2>Asignar custodia</h2>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6"><label asp-for="Custodia.Almacen" class="form-label"></label><select asp-for="Custodia.Almacen" asp-items="Model.Almacenes" class="form-select"></select></div>
+                    <div class="col-md-6"><label asp-for="Custodia.Cargo" class="form-label"></label><input asp-for="Custodia.Cargo" class="form-control" placeholder="Responsable sanitario" /></div>
+                </div>
+                <div class="mb-2">
+                    <label asp-for="Custodia.PersonalUuid" class="form-label"></label>
+                    <input asp-for="Custodia.PersonalUuid" class="form-control" placeholder="Vacío: tú quedas como custodio" />
+                </div>
+                <div class="mb-3"><label asp-for="Custodia.Observaciones" class="form-label"></label><input asp-for="Custodia.Observaciones" class="form-control" /></div>
+                <button type="submit" class="btn btn-primary">Asignar</button>
+            </form>
+        }
+    </div>
+
+    <div class="col-xl-5">
+        <form method="post" asp-page-handler="Resguardo" class="tarjeta">
+            <h2>Cambiar el resguardo de un lote</h2>
+            <div class="mb-2">
+                <label asp-for="Resguardo.ClaveMedicamento" class="form-label"></label>
+                <select asp-for="Resguardo.ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select"><option value="">—</option></select>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Resguardo.NumeroLote" class="form-label"></label><input asp-for="Resguardo.NumeroLote" class="form-control" /></div>
+                <div class="col-6"><label asp-for="Resguardo.Almacen" class="form-label"></label><select asp-for="Resguardo.Almacen" asp-items="Model.Almacenes" class="form-select"></select></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label asp-for="Resguardo.TipoResguardo" class="form-label"></label><select asp-for="Resguardo.TipoResguardo" asp-items="Model.TiposResguardo" class="form-select"></select></div>
+                <div class="col-6"><label asp-for="Resguardo.UbicacionFisica" class="form-label"></label><input asp-for="Resguardo.UbicacionFisica" class="form-control" placeholder="Bóveda B-01" /></div>
+            </div>
+            <div class="mb-3"><label asp-for="Resguardo.Observaciones" class="form-label"></label><input asp-for="Resguardo.Observaciones" class="form-control" /></div>
+            <button type="submit" class="btn btn-primary">Guardar resguardo</button>
+        </form>
+    </div>
+</div>
