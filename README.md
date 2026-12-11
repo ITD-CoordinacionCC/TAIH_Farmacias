@@ -149,7 +149,7 @@ Todas las llamadas salientes vienen **simuladas**. Cada módulo se activa en `Mo
 | Módulo | Para qué lo usa Farmacia | Estado de la conexión real |
 |--------|--------------------------|----------------------------|
 | Seguridad (`Seguridad`) | Aceptar sus tokens y pedir el token de servicio (`CuentaServicio:ClientId` y `ClientSecret`) | Probada con su módulo levantado en local; falta el registro en su ambiente |
-| Trabajo Social (`TrabajoSocial`) | Vigencia de derechos y cédula del médico | Sin probar |
+| Trabajo Social (`TrabajoSocial`) | Vigencia de derechos y cédula del médico (con el token de servicio de Seguridad) | Sin probar |
 | Expediente (`Expediente`) | Resumen clínico para el ajuste de dosis (no incluye laboratorios) | Sin probar |
 | Almacén (`Almacen`) | Solicitar resurtido, seguirlo y confirmar la recepción | Sin probar. Almacén espera `Modulos__Almacen__ModuloOrigen=FARMACIA` |
 

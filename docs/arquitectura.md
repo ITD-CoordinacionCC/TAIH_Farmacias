@@ -133,7 +133,7 @@ y las reglas clínicas), que solo usa Farmacia para editar sus propios registros
 
 | De | Qué recibe | Para qué |
 |----|------------|----------|
-| Módulos clínicos (CE, URG, HOS, QX, IMG, BS) | Recetas, solicitudes urgentes, despachos, devoluciones y SRAM (a través de `FAR-3`, `FAR-5`, `FAR-6`, `FAR-8`, `FAR-10` y `FAR-11`) | Dispensar, validar y registrar |
+| Módulos clínicos (CE, URG, HOS, QX, IMG, BS) | Recetas, solicitudes urgentes, despachos, devoluciones y SRAM (a través de `FAR-3`, `FAR-5`, `FAR-6`, `FAR-8`, `FAR-10` y `FAR-11`). Piso Hospitalario puede mandar `PH` o `HOS`; se guarda como `HOS` | Dispensar, validar y registrar |
 | Trabajo Social (`TS`) | Vigencia de derechos del paciente y datos del personal (cédula del médico) | Validar al paciente y al prescriptor |
 | Expediente Clínico (`EXP`) | Resumen clínico del paciente: edad y peso. Hoy no incluye laboratorios renales ni hepáticos | Ajuste posológico (los laboratorios se capturan en la petición) |
 | Almacén General (`ALM`) | Seguimiento de solicitudes de insumos, comprobantes de salida y lotes remitidos | Pedir resurtido y recibir lotes |
@@ -153,8 +153,11 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
   con las llaves públicas de `Modulos:Seguridad:UrlBase`. Fuera de `Development` esa URL debe ser `https`.
 - Seguridad dio de alta `FAR_AUXILIAR_FARMACIA` y `FAR_SUPERVISOR_FARMACIA`: valen igual que `FAR_AUXILIAR` y
   `FAR_SUPERVISOR`.
-- Para llamar a Almacén y Expediente, si además hay `CuentaServicio:ClientSecret`, Farmacia pide su token de
-  servicio a Seguridad (`POST /connect/token`). Si no, firma el suyo con la llave común.
+- Para llamar a Almacén, Expediente y Trabajo Social, si además hay `CuentaServicio:ClientSecret`, Farmacia pide su
+  token de servicio a Seguridad (`POST /connect/token`). Si no, firma el suyo con la llave común.
+- La interfaz web puede iniciar sesión con el inicio de sesión único de Seguridad (OpenID Connect) cuando
+  `Seguridad:Sso:Habilitado=true`. Viene apagado: mientras Seguridad no registre la web, se entra con los usuarios
+  locales de Development.
 - Autorización por **rol** en cada controlador:
 
 | Rol | Qué puede hacer |
@@ -193,7 +196,8 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 | `Jwt:Emisor`, `Jwt:Audiencia`, `Jwt:Llave` | Validación de tokens |
 | `Modulos:<Modulo>:UrlBase` y `Modo` | URL de cada módulo y si se usa el cliente `Simulado` o `Http` |
 | `CuentaServicio:ClientId` y `ClientSecret` | Credenciales que entrega Seguridad para el token de servicio |
-| `Modulos:Almacen:ModuloOrigen` | Código de origen que se manda a Almacén (por defecto `FAR`) |
+| `Modulos:Almacen:ModuloOrigen` | Código de origen que se manda a Almacén (por defecto `FAR`; Almacén espera `FARMACIA`) |
+| `Seguridad:Sso:Habilitado`, `Authority`, `ClientId`, `ClientSecret` | Inicio de sesión único en la interfaz web (en `Farmacia.Web`; apagado por defecto) |
 
 Los secretos (contraseñas de base de datos y la llave JWT) no se suben al repositorio: en el servidor se ponen
 como variables de entorno.

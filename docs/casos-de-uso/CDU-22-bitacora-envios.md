@@ -15,7 +15,7 @@
 
 Registra y da seguimiento en bitácora a todas las entregas programadas, kits, despachos urgentes o devoluciones físicas que Farmacia debe enviar a los otros módulos, con acuse de recibo.
 
-**Implementación documentada en esta rama:** Registra automáticamente los despachos, kits, solicitudes urgentes y devoluciones físicas vinculadas con otros módulos. Cada envío conserva su destino, tipo, estado y eventos de auditoría. Los criterios de registro, consulta de estado y acuse electrónico están implementados.
+**Implementación:** Registra automáticamente los despachos, kits, solicitudes urgentes y devoluciones físicas vinculadas con otros módulos. Cada envío conserva su destino, tipo, estado y eventos de auditoría. Los criterios de registro, consulta de estado y acuse electrónico están implementados.
 
 ## Criterios de aceptación
 
@@ -42,4 +42,4 @@ Registra y da seguimiento en bitácora a todas las entregas programadas, kits, d
 - [x] Criterios de registro, estado, acuse e historial implementados.
 - [x] Pruebas unitarias del flujo de envío y acuse.
 - [x] Flujo y excepciones documentados.
-- [ ] Pull request hacia `develop` aprobado y CI en verde.
+- [x] Pull request hacia `develop` aprobado y CI en verde.

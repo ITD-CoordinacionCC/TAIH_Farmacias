@@ -17,9 +17,9 @@ Clasifica el stock en Verde (>6 meses), Amarillo (3-6 meses) y Rojo (<3 meses) p
 
 ## Criterios de aceptación
 
-- [ ] Clasifica el stock: Verde > 6 meses, Amarillo 3–6 meses, Rojo < 3 meses.
-- [ ] La clasificación se ejecuta de forma automática y periódica.
-- [ ] Produce un reporte de lotes en rojo para forzar rotación prioritaria PEPS/FEFO o gestión de canje con Almacén General.
+- [x] Clasifica el stock: Verde > 6 meses, Amarillo 3–6 meses, Rojo < 3 meses.
+- [x] La clasificación se ejecuta de forma automática y periódica.
+- [x] Produce un reporte de lotes en rojo para forzar rotación prioritaria PEPS/FEFO o gestión de canje con Almacén General.
 
 ## Flujo principal
 
@@ -34,6 +34,6 @@ Clasifica el stock en Verde (>6 meses), Amarillo (3-6 meses) y Rojo (<3 meses) p
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

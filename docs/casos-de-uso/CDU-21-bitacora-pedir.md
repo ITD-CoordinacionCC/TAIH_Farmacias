@@ -17,9 +17,9 @@ Consolida en una bitácora operativa qué insumos, reposiciones por baja técnic
 
 ## Criterios de aceptación
 
-- [ ] Consolida automáticamente los requerimientos pendientes generados por bajas técnicas, stock mínimo crítico, vales sin surtir y datos clínicos faltantes.
-- [ ] Clasifica cada requerimiento por módulo destino (Almacén General, Consulta Externa, Piso, Quirófano o Urgencias), prioridad y estado de atención.
-- [ ] Permite auditar y actualizar el estatus de cada requerimiento hasta su cumplimiento.
+- [x] Consolida automáticamente los requerimientos pendientes generados por bajas técnicas, stock mínimo crítico, vales sin surtir y datos clínicos faltantes.
+- [x] Clasifica cada requerimiento por módulo destino (Almacén General, Consulta Externa, Piso, Quirófano o Urgencias), prioridad y estado de atención.
+- [x] Permite auditar y actualizar el estatus de cada requerimiento hasta su cumplimiento.
 
 ## Flujo principal
 
@@ -41,6 +41,6 @@ Consolida en una bitácora operativa qué insumos, reposiciones por baja técnic
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).

@@ -7,7 +7,7 @@ name: Artefacto de despliegue
 # valor local del contrato del hospital:
 #
 #   FAR_URL_API              URL con la que la interfaz web llega a la API     (http://localhost:5109)
-#   FAR_URL_SEGURIDAD        Seguridad Informática                              (http://localhost:5108)
+#   FAR_URL_SEGURIDAD        Seguridad Informática                              (http://localhost:5089)
 #   FAR_URL_EXPEDIENTE       Expediente Clínico                                 (http://localhost:5104)
 #   FAR_URL_ALMACEN          Almacén General                                    (http://localhost:5101)
 #   FAR_URL_TRABAJO_SOCIAL   Trabajo Social                                     (http://localhost:5080)
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FAR_URL_API: ${{ vars.FAR_URL_API || 'http://localhost:5109' }}
-      FAR_URL_SEGURIDAD: ${{ vars.FAR_URL_SEGURIDAD || 'http://localhost:5108' }}
+      FAR_URL_SEGURIDAD: ${{ vars.FAR_URL_SEGURIDAD || 'http://localhost:5089' }}
       FAR_URL_EXPEDIENTE: ${{ vars.FAR_URL_EXPEDIENTE || 'http://localhost:5104' }}
       FAR_URL_ALMACEN: ${{ vars.FAR_URL_ALMACEN || 'http://localhost:5101' }}
       FAR_URL_TRABAJO_SOCIAL: ${{ vars.FAR_URL_TRABAJO_SOCIAL || 'http://localhost:5080' }}

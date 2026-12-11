@@ -17,9 +17,9 @@ Bloquea sistémicamente e inmoviliza físicamente lotes con reporte de contamina
 
 ## Criterios de aceptación
 
-- [ ] El bloqueo del lote aplica de inmediato en todos los servicios.
-- [ ] Un lote bloqueado no se puede dispensar.
-- [ ] Registra la inmovilización física y al responsable.
+- [x] El bloqueo del lote aplica de inmediato en todos los servicios.
+- [x] Un lote bloqueado no se puede dispensar.
+- [x] Registra la inmovilización física y al responsable.
 
 ## Flujo principal
 
@@ -36,6 +36,6 @@ Bloquea sistémicamente e inmoviliza físicamente lotes con reporte de contamina
 
 ## Definición de terminado
 
-- [ ] Código en la rama del CDU con pruebas unitarias.
-- [ ] Pull request hacia `develop` aprobado y con CI en verde.
-- [ ] Documento del CDU actualizado (flujo principal y alternos).
+- [x] Código en la rama del CDU con pruebas unitarias.
+- [x] Pull request hacia `develop` aprobado y con CI en verde.
+- [x] Documento del CDU actualizado (flujo principal y alternos).
