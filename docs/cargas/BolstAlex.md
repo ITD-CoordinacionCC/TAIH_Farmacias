@@ -35,6 +35,6 @@ También aportó:
 - [x] CDU-08 · Dosis Unitaria (SDU) y Kits Quirúrgicos
 - [x] CDU-09 · Conciliación y Devolución de Medicación
 - [x] CDU-10 · Detección de Interacciones y Duplicidades
-- [ ] Pantallas de sus CDU en `src/Farmacia.Web` (siguiendo el patrón de las pantallas existentes)
+- [x] Pantallas de sus CDU en `src/Farmacia.Web` (PR #54)
 
 Ver el flujo de trabajo en [docs/flujo-de-ramas.md](../flujo-de-ramas.md).
