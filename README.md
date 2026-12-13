@@ -10,6 +10,7 @@ Los 31 casos de uso tienen API e interfaz web.
 | API REST (CQRS, .NET 10) | [`src/Farmacia.Dispensacion.Api`](src/Farmacia.Dispensacion.Api/README.md) | 5109 (asignado por el contrato del hospital) |
 | Interfaz web (Razor Pages) | [`src/Farmacia.Web`](src/Farmacia.Web/README.md) | 5209 |
 | Base de datos (PostgreSQL) | [`Hospitalin.sql`](Hospitalin.sql) | 5432 |
+| Contenedores (Docker Compose) | [`docker-compose.yml`](docker-compose.yml) | los tres de arriba |
 
 ## Documentación
 
@@ -23,8 +24,20 @@ Los 31 casos de uso tienen API e interfaz web.
 
 - .NET SDK 10
 - PostgreSQL 16 o superior (opcional; en modo Development la API usa una base en memoria)
+- Docker con Compose (opcional; levanta todo junto sin instalar .NET ni PostgreSQL)
 
 ## Cómo levantarlo
+
+**Todo junto con Docker** (PostgreSQL con `Hospitalin.sql`, API y web):
+
+```bash
+cp docker.env.example .env              # opcional: puertos, contraseña y ambiente
+docker compose up --build
+# Web: http://localhost:5209 · Swagger: http://localhost:5109/swagger
+```
+
+La base se carga solo la primera vez. Para empezar de cero: `docker compose down -v`. Si ya tienes PostgreSQL
+en el puerto 5432, cambia `FAR_PG_PUERTO` en `.env`. Detalles en [Arquitectura § 12](docs/arquitectura.md#12-contenedores-docker).
 
 **API con base en memoria** (modo Development, con datos de demostración):
 
@@ -58,6 +71,10 @@ dotnet run --project src/Farmacia.Web
 ```
 
 En modo Development hay un usuario de prueba por rol: ver el [README de la web](src/Farmacia.Web/README.md).
+
+**Avisos en tiempo real:** con la API y la web levantadas, lo que se registra en la bitácora intermodular (vales
+listos para canje, bloqueos de lotes, alertas de frío, recepciones…) aparece como aviso en las pantallas abiertas de
+los roles a los que les toca, por WebSockets (SignalR). Ver [Arquitectura § 11](docs/arquitectura.md#11-avisos-en-tiempo-real-signalr).
 
 ### Ejemplos listos para la demostración
 
