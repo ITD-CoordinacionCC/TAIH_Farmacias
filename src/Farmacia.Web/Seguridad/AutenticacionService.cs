@@ -62,7 +62,7 @@ public sealed class AutenticacionService(
             return EstadoLogin.CredencialesInvalidas;
         }
 
-        var token = await PedirTokenAsync(cuenta, cancelacion);
+        var token = await PedirTokenAsync(cuenta.Rol, cuenta.PersonalUuid, cancelacion);
         if (token is null)
         {
             return EstadoLogin.ServicioNoDisponible;
@@ -93,16 +93,31 @@ public sealed class AutenticacionService(
     public Task CerrarSesionAsync(HttpContext contexto) =>
         contexto.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
-    private async Task<(string AccessToken, int ExpiresIn)?> PedirTokenAsync(UsuarioWeb cuenta, CancellationToken cancelacion)
+    /// <summary>
+    /// Token de la propia Web, sin usuario: la API le asigna el rol SERVICIO. Lo usa el relevo de eventos en tiempo real.
+    /// </summary>
+    public Task<(string AccessToken, int ExpiresIn)?> PedirTokenServicioAsync(CancellationToken cancelacion) =>
+        PedirTokenAsync(null, null, cancelacion);
+
+    private async Task<(string AccessToken, int ExpiresIn)?> PedirTokenAsync(string? rol, string? personalUuid, CancellationToken cancelacion)
     {
         var opciones = api.Value;
-        var formulario = new FormUrlEncodedContent(new Dictionary<string, string>
+        var campos = new Dictionary<string, string>
         {
             ["client_id"] = opciones.ClientId,
-            ["client_secret"] = opciones.ClientSecret,
-            ["rol"] = cuenta.Rol,
-            ["personal_uuid"] = cuenta.PersonalUuid
-        });
+            ["client_secret"] = opciones.ClientSecret
+        };
+        if (!string.IsNullOrWhiteSpace(rol))
+        {
+            campos["rol"] = rol;
+        }
+
+        if (!string.IsNullOrWhiteSpace(personalUuid))
+        {
+            campos["personal_uuid"] = personalUuid;
+        }
+
+        var formulario = new FormUrlEncodedContent(campos);
 
         try
         {

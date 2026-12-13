@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Farmacia.Dispensacion.Api.BackgroundJobs;
+using Farmacia.Dispensacion.Api.Hubs;
 using Farmacia.Dispensacion.Api.Middleware;
+using Farmacia.Dispensacion.Api.Salud;
 using Farmacia.Dispensacion.Api.Security;
 using Farmacia.Dispensacion.Api.Swagger;
 using Farmacia.Dispensacion.Application;
@@ -21,6 +23,13 @@ if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URL
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Tiempo real: los registros nuevos de la bitácora intermodular se publican en /hubs/eventos.
+builder.Services.AddSignalR();
+builder.Services.Replace(ServiceDescriptor.Singleton<INotificadorEventos, NotificadorSignalR>());
+
+builder.Services.AddHealthChecks()
+    .AddCheck<SaludBaseDatos>("base-de-datos");
 
 // CDU-19: clasificación automática y periódica del semáforo de caducidades.
 if (builder.Configuration.GetValue("Caducidades:EvaluacionAutomatica", true))
@@ -122,6 +131,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<EventosHub>(EventosHub.Ruta);
+app.MapHealthChecks("/salud").AllowAnonymous();
 
 // Sembrado automático en modo InMemory para pruebas locales sin Postgres.
 // SembrarDatosDemo=true permite sembrar el mismo catálogo de demostración en una base PostgreSQL vacía.

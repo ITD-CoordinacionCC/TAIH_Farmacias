@@ -54,6 +54,12 @@
         @RenderBody()
     </main>
 
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div id="avisos-en-vivo" class="toast-container position-fixed top-0 end-0 p-3 mt-5"
+             data-hub="@Url.Content("~" + Farmacia.Web.TiempoReal.NotificacionesHub.Ruta)"></div>
+    }
+
     @if (ejemplosDemo)
     {
         <div id="ejemplos-demo" class="dropup position-fixed bottom-0 end-0 m-4" hidden>
@@ -65,6 +71,11 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="~/lib/microsoft-signalr/signalr.min.js"></script>
+        <script src="~/js/notificaciones.js" asp-append-version="true"></script>
+    }
     @if (ejemplosDemo)
     {
         <script src="~/js/ejemplos-demo.js" asp-append-version="true"></script>

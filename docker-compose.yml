@@ -1,0 +1,70 @@
+# Farmacia completa para demostración: PostgreSQL con Hospitalin.sql, la API y la interfaz web.
+#   cp docker.env.example .env      (opcional: sin .env se usan los valores por omisión)
+#   docker compose up --build
+# Web: http://localhost:5209 · API/Swagger: http://localhost:5109/swagger · PostgreSQL: localhost:5432
+# Para recargar la base desde cero: docker compose down -v
+name: farmacia
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: hospital_farmacia
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${FAR_PG_PASSWORD:-postgres}
+    volumes:
+      - datos-postgres:/var/lib/postgresql
+      # Se ejecuta solo la primera vez, cuando el volumen está vacío.
+      - ./Hospitalin.sql:/docker-entrypoint-initdb.d/01-hospitalin.sql:ro
+    ports:
+      - "${FAR_PG_PUERTO:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hospital_farmacia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Farmacia.Dispensacion.Api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      # Puertos y modos de los demás módulos del hospital (ver farmacia-integracion.env.example).
+      - path: farmacia-integracion.env
+        required: false
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${FAR_AMBIENTE:-Development}
+      UseInMemoryDatabase: "false"
+      # En compose la "réplica de lectura" es la misma base.
+      ConnectionStrings__WriteDatabase: Host=db;Port=5432;Database=hospital_farmacia;Username=postgres;Password=${FAR_PG_PASSWORD:-postgres}
+      ConnectionStrings__ReadDatabase: Host=db;Port=5432;Database=hospital_farmacia;Username=postgres;Password=${FAR_PG_PASSWORD:-postgres}
+      SembrarDatosDemo: ${FAR_SEMBRAR_DEMO:-true}
+      Jwt__Llave: ${FAR_JWT_LLAVE:-}
+      # El health check consulta la base cada 10 s; sin esto cada consulta SQL sale en el log.
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    ports:
+      - "5109:5109"
+
+  web:
+    build:
+      context: .
+      dockerfile: src/Farmacia.Web/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Development carga las cuentas de prueba de appsettings.Development.json.
+      ASPNETCORE_ENVIRONMENT: ${FAR_AMBIENTE_WEB:-Development}
+      Api__UrlBase: http://api:5109
+      Api__ClientSecret: ${FAR_WEB_CLIENT_SECRET:-farmacia-web-desarrollo}
+    volumes:
+      - llaves-web:/home/app/.aspnet/DataProtection-Keys
+    ports:
+      - "5209:5209"
+
+volumes:
+  datos-postgres:
+  llaves-web:
