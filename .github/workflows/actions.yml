@@ -65,3 +65,14 @@ jobs:
           name: resultados-pruebas
           path: resultados-pruebas
           if-no-files-found: ignore
+
+  docker:
+    name: Construir imágenes Docker
+    needs: detectar
+    if: needs.detectar.outputs.hay_dotnet == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir API y web con docker compose
+        run: docker compose build

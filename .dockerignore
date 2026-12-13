@@ -1,0 +1,16 @@
+# Solo lo necesario para compilar: sin binarios locales, pruebas, historial ni secretos.
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/.vscode/
+**/*.user
+**/node_modules/
+.git/
+.github/
+tests/
+docs/
+resultados-pruebas/
+*.env
+.env*
+!docker.env.example
