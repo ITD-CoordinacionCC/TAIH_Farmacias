@@ -20,6 +20,8 @@ public sealed partial class FabricaWeb : WebApplicationFactory<Program>
     {
         // Development carga los usuarios de prueba de appsettings.Development.json.
         builder.UseEnvironment("Development");
+        // El relevo en tiempo real abre su propia conexión a la API; aquí no hay API real y ensuciaría las peticiones.
+        builder.UseSetting("Api:TiempoReal", "false");
         builder.ConfigureTestServices(servicios =>
         {
             // No depender del llavero DPAPI del perfil Windows que ejecuta las pruebas.

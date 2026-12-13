@@ -5,6 +5,7 @@ using Farmacia.Dispensacion.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Farmacia.Dispensacion.Infrastructure;
 
@@ -18,6 +19,11 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<ModulosOptions>(configuration.GetSection(ModulosOptions.SectionName));
         services.Configure<CuentaServicioOptions>(configuration.GetSection(CuentaServicioOptions.SectionName));
+
+        // Tiempo real: cada registro nuevo de la bitácora se publica al guardarse. El host (la API) reemplaza el
+        // notificador nulo por el de SignalR.
+        services.TryAddSingleton<INotificadorEventos, NotificadorEventosNulo>();
+        services.AddScoped<PublicarBitacoraInterceptor>();
 
         var useInMemory = !string.IsNullOrWhiteSpace(inMemoryDbNameOverride)
                           || configuration.GetValue<bool>("UseInMemoryDatabase");
@@ -33,7 +39,9 @@ public static class DependencyInjection
                 ?? configuration["InMemoryDatabaseName"]
                 ?? "HospitalFarmaciaInMemory";
 
-            services.AddDbContext<FarmaciaWriteDbContext>((sp, opt) => opt.UseInMemoryDatabase(ResolverNombreBase(sp)));
+            services.AddDbContext<FarmaciaWriteDbContext>((sp, opt) => opt
+                .UseInMemoryDatabase(ResolverNombreBase(sp))
+                .AddInterceptors(sp.GetRequiredService<PublicarBitacoraInterceptor>()));
             services.AddDbContext<FarmaciaReadDbContext>((sp, opt) => opt.UseInMemoryDatabase(ResolverNombreBase(sp)));
         }
         else
@@ -42,7 +50,9 @@ public static class DependencyInjection
                             ?? throw new InvalidOperationException("Falta ConnectionStrings:WriteDatabase.");
             var readConn = configuration.GetConnectionString("ReadDatabase") ?? writeConn;
 
-            services.AddDbContext<FarmaciaWriteDbContext>(opt => opt.UseNpgsql(writeConn));
+            services.AddDbContext<FarmaciaWriteDbContext>((sp, opt) => opt
+                .UseNpgsql(writeConn)
+                .AddInterceptors(sp.GetRequiredService<PublicarBitacoraInterceptor>()));
             services.AddDbContext<FarmaciaReadDbContext>(opt => opt.UseNpgsql(readConn));
         }
 
