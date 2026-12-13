@@ -36,7 +36,10 @@ Monitorea el estatus de la solicitud en Almacén (Enviada, Autorizada, En Tráns
 - Si no hay folio externo todavía, no se puede consultar el seguimiento del requerimiento.
 - Si Almacén no responde, el resultado marca la consulta como simulada o pendiente y conserva el estado previo.
 - Si Almacén informa `SURTIDA` pero no hay recepción técnica aceptada, los vales no se consideran disponibles para canje.
-- Las actualizaciones se consultan por GET; no se envían notificaciones push entre módulos.
+- El GET de seguimiento es la fuente de verdad. Además, cada evento `VALES_DISPONIBLES_CANJE` se avisa en vivo:
+  la API lo publica en `/hubs/eventos` (SignalR) para los módulos suscritos, y la web lo muestra a ventanilla con
+  un enlace a Vales. El aviso no lleva detalle; el consumidor vuelve a consultar el GET. Ver
+  [Arquitectura § 11](../arquitectura.md#11-avisos-en-tiempo-real-signalr).
 
 ## Definición de terminado
 
