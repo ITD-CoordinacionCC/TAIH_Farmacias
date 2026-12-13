@@ -2,6 +2,7 @@ using Farmacia.Web.Configuracion;
 using Farmacia.Web.Paginas;
 using Farmacia.Web.Seguridad;
 using Farmacia.Web.Servicios;
+using Farmacia.Web.TiempoReal;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -45,6 +46,10 @@ builder.Services.AddRazorPages()
 
 builder.Services.AddHealthChecks();
 
+// Avisos en vivo: la Web escucha a la API y reenvía a los navegadores por su propio hub (WebSockets).
+builder.Services.AddSignalR();
+builder.Services.AddHostedService<RelevoEventosApi>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -68,6 +73,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
+app.MapHub<NotificacionesHub>(NotificacionesHub.Ruta);
 app.MapHealthChecks("/salud").AllowAnonymous();
 
 app.Run();
