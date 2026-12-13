@@ -21,6 +21,8 @@ public static class AutenticacionHospital
     private const string EsquemaSeguridad = "Seguridad";
     private const string ClaimRol = "rol";
     private const string PrefijoBearer = "Bearer ";
+    private const string ParametroTokenHubs = "access_token";
+    private const string PrefijoHubs = "/hubs";
 
     public static IServiceCollection AddAutenticacionHospital(this IServiceCollection services)
     {
@@ -68,13 +70,25 @@ public static class AutenticacionHospital
     {
         var seguridad = context.RequestServices.GetRequiredService<IOptions<ModulosOptions>>().Value.Seguridad;
         var encabezado = context.Request.Headers.Authorization.ToString();
+        var token = encabezado.StartsWith(PrefijoBearer, StringComparison.OrdinalIgnoreCase)
+            ? encabezado[PrefijoBearer.Length..].Trim()
+            : TokenDeHub(context.Request);
 
         return string.Equals(seguridad.Modo, "Http", StringComparison.OrdinalIgnoreCase)
-               && encabezado.StartsWith(PrefijoBearer, StringComparison.OrdinalIgnoreCase)
-               && EsRs256(encabezado[PrefijoBearer.Length..].Trim())
+               && !string.IsNullOrEmpty(token)
+               && EsRs256(token)
             ? EsquemaSeguridad
             : JwtBearerDefaults.AuthenticationScheme;
     }
+
+    /// <summary>
+    /// Los clientes de navegador no pueden mandar encabezados al abrir un WebSocket; SignalR manda el token en el query.
+    /// Solo se acepta así en las rutas de los hubs, para que no termine en los logs de las demás rutas.
+    /// </summary>
+    private static string? TokenDeHub(HttpRequest request) =>
+        request.Path.StartsWithSegments(PrefijoHubs) && request.Query.TryGetValue(ParametroTokenHubs, out var valor)
+            ? valor.ToString()
+            : null;
 
     private static bool EsRs256(string token)
     {
@@ -102,6 +116,15 @@ public static class AutenticacionHospital
 
     private static JwtBearerEvents CrearEventos() => new()
     {
+        OnMessageReceived = context =>
+        {
+            if (string.IsNullOrEmpty(context.Token) && TokenDeHub(context.Request) is { Length: > 0 } token)
+            {
+                context.Token = token;
+            }
+
+            return Task.CompletedTask;
+        },
         OnTokenValidated = context =>
         {
             AgregarRolesEquivalentes(context.Principal);

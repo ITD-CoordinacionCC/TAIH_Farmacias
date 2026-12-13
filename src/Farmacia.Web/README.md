@@ -28,6 +28,7 @@ En modo Development hay un usuario de prueba por rol (`appsettings.Development.j
 |-------|----------|
 | `Api:UrlBase` | URL de la API de Farmacia |
 | `Api:ClientId` / `Api:ClientSecret` | Cuenta con la que la Web pide los tokens a `POST /api/auth/token` |
+| `Api:TiempoReal` | Avisos en vivo: la Web escucha `/hubs/eventos` de la API y los reenvía al navegador (`true` por defecto) |
 | `Autenticacion:Usuarios` | Cuentas que pueden entrar: usuario, nombre, rol, `personalUuid` y `ContrasenaHash` |
 | `Catalogos:Almacenes` | Nombres de los almacenes de Farmacia |
 | `Seguridad:Sso:Habilitado` | Activa el acceso OIDC con Seguridad Informática; apagado por defecto |
@@ -56,6 +57,8 @@ una cookie de sesión protegida. Al activar OIDC se deshabilita el login local.
 | `Modelos/ModelosApi.cs` | Respuestas de la API que muestra la interfaz |
 | `Seguridad/` | Inicio de sesión, hash de contraseñas y roles de cada pantalla (`RolesWeb`) |
 | `Navegacion/Menu.cs` | Menú y tarjetas de inicio por rol |
+| `TiempoReal/` | Avisos en vivo (SignalR): relevo desde la API, hub del navegador y a qué roles va cada tipo de evento |
+| `wwwroot/js/notificaciones.js` | Muestra los avisos como toast, con **Ver** u **Actualizar** si es la pantalla abierta |
 
 ## Agregar una pantalla
 
