@@ -17,6 +17,12 @@ public sealed class OpcionesApi
 
     /// <summary>Segundos de espera antes de dar la API por no disponible (sección 7 del contrato: 5 s).</summary>
     public int TiempoEsperaSegundos { get; set; } = 5;
+
+    /// <summary>
+    /// Escucha los eventos de la API en <c>/hubs/eventos</c> y los reenvía a los navegadores conectados.
+    /// Apagarlo no afecta las pantallas: solo dejan de llegar los avisos en vivo.
+    /// </summary>
+    public bool TiempoReal { get; set; } = true;
 }
 
 /// <summary>
