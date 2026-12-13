@@ -8,14 +8,15 @@ endpoints) vienen del contrato del hospital (`CONTRATO-HOSPITAL.md`), que compar
 
 ```
   Navegador
-     │  HTML (Razor Pages)
+     │  HTML (Razor Pages)  ·  avisos en vivo por WebSocket (/hubs/notificaciones)
      ▼
 ┌──────────────────────┐   HTTP + JWT    ┌───────────────────────────────┐   EF Core   ┌──────────────────────┐
 │ Farmacia.Web  :5209  │ ──────────────► │ Farmacia.Dispensacion.Api     │ ──────────► │ PostgreSQL           │
-│ (servidor)           │                 │ :5109                         │             │ hospital_farmacia    │
-└──────────────────────┘                 │                               │ ──────────► │ hospital_farmacia_   │
+│ (servidor)           │ ◄────────────── │ :5109                         │             │ hospital_farmacia    │
+└──────────────────────┘  WebSocket      │                               │ ──────────► │ hospital_farmacia_   │
                                          │                               │  (lectura)  │ lectura (réplica)    │
-   Otros módulos (CE, URG, HOS, QX,      │                               │             └──────────────────────┘
+                     (/hubs/eventos)     │                               │             └──────────────────────┘
+   Otros módulos (CE, URG, HOS, QX,      │                               │
    IMG, BS, TS, ALM, EXP) ─────────────► │  FAR-1 … FAR-12               │
                                          │                               │ ──────────► Trabajo Social, Expediente,
                                          └───────────────────────────────┘             Almacén, Seguridad
@@ -188,7 +189,7 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 - **Logs de ejecución:** `LoggingBehavior` registra cada command y query con su duración. `GlobalExceptionHandler`
   registra los errores no controlados y responde con el formato `errors` del contrato. Los workers
   (`SemaforoCaducidadesWorker` y `RequerimientosWorker`) registran cada corrida. Todo se escribe con `ILogger` en la
-  consola, que es lo que recoge el servidor o el contenedor.
+  consola; con Docker se consulta con `docker compose logs api` o `docker compose logs web`.
 - **Pista de auditoría:** los movimientos sensibles (asientos del libro de narcóticos, SRAM, bloqueos de lotes,
   recepciones y lecturas fuera de rango) dejan
   un evento en `inventario.bitacora_intermodular`, listo para enviarse a Seguridad Informática cuando publique `SEG-1`.
@@ -211,6 +212,7 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 | `CuentaServicio:ClientId` y `ClientSecret` | Credenciales que entrega Seguridad para el token de servicio |
 | `Modulos:Almacen:ModuloOrigen` | Código de origen que se manda a Almacén (por defecto `FAR`; Almacén espera `FARMACIA`) |
 | `Seguridad:Sso:Habilitado`, `Authority`, `ClientId`, `ClientSecret` | Inicio de sesión único en la interfaz web (en `Farmacia.Web`; apagado por defecto) |
+| `Api:TiempoReal` | En `Farmacia.Web`: escucha los eventos de la API y los reenvía al navegador (`true` por defecto) |
 
 Los secretos (contraseñas de base de datos y la llave JWT) no se suben al repositorio: en el servidor se ponen
 como variables de entorno.
@@ -224,3 +226,63 @@ como variables de entorno.
   que es el que se lleva al servidor para el despliegue.
 - `validar-flujo-ramas.yml` y `seguimiento-cdu.yml`: aplican el flujo de ramas y mueven el estado de los issues
   (ver [flujo de ramas](flujo-de-ramas.md)).
+- `actions.yml` también construye las imágenes de Docker (`docker compose build`), para que un Dockerfile roto se
+  detecte en el pull request.
+
+## 11. Avisos en tiempo real (SignalR)
+
+Lo que una persona hace en Farmacia puede importarle a otra que tiene otra pantalla abierta: Almacén surtió y ya se
+pueden canjear vales (CDU-24), se bloqueó un lote, hubo una lectura de frío fuera de rango. Esos movimientos ya
+dejaban un registro en `inventario.bitacora_intermodular`; ahora además se avisan en vivo con **SignalR**
+(WebSockets, con respaldo a Server-Sent Events o long polling si la red no permite WebSockets).
+
+```
+ Feature (command) ── agrega su registro a la bitácora ── SaveChanges / COMMIT
+                                                               │
+                                          PublicarBitacoraInterceptor (Infrastructure)
+                                                               │  INotificadorEventos
+                                                               ▼
+                         API  /hubs/eventos  (JWT; Web de Farmacia y otros módulos con token SERVICIO)
+                                                               │
+                                          RelevoEventosApi (servidor de la Web)
+                                                               │  aviso legible + pantalla + roles destino
+                                                               ▼
+                         Web  /hubs/notificaciones  (cookie de sesión) ──► navegador: toast con "Ver" o "Actualizar"
+```
+
+- **Un solo punto de publicación.** `PublicarBitacoraInterceptor` es un interceptor de EF Core: toma los registros
+  nuevos de la bitácora y los publica cuando ya son definitivos. Si el guardado ocurre dentro de
+  `ExecuteInTransactionAsync`, espera al `COMMIT`; si hay `ROLLBACK`, no publica nada. Ninguna feature tuvo que
+  cambiar, y una feature nueva que escriba en la bitácora avisa sola. Si publicar falla, se registra en el log y la
+  operación sigue siendo exitosa.
+- **Sin datos clínicos en el aviso.** El evento lleva tipo, módulos, referencia y fecha, no el `detalle` (que puede
+  traer datos del paciente en SRAM o en el libro de narcóticos). Quien necesite el detalle lo consulta por GET con
+  su propio token y rol.
+- **El navegador solo habla con la Web**, como pide el contrato: la Web se conecta a la API con su token de servicio
+  y reenvía cada evento. `DestinatariosEvento` lo traduce a un texto y a la pantalla del menú donde se ve, y lo manda
+  solo a los roles que pueden abrir esa pantalla (por ejemplo, un bloqueo de lote solo le llega al supervisor).
+- **No recarga sola.** Si el aviso es de la pantalla abierta, el toast ofrece **Actualizar**, para no perder lo que
+  el usuario está capturando; si es de otra, ofrece **Ver**.
+- **Token por query solo en los hubs.** Los navegadores no pueden mandar encabezados al abrir un WebSocket, así que
+  la API acepta `?access_token=` únicamente en rutas que empiezan con `/hubs`.
+- **Otros módulos** (por ejemplo Consulta Externa para el canje de vales) pueden suscribirse a
+  `ws://<farmacia>:5109/hubs/eventos` con su token del hospital y escuchar el mensaje `evento`. El GET de
+  seguimiento sigue siendo la fuente de verdad; el aviso solo indica que conviene volver a consultar.
+
+## 12. Contenedores (Docker)
+
+`docker-compose.yml` levanta tres servicios para la demostración y las pruebas de integración:
+
+| Servicio | Imagen | Puerto | Notas |
+|----------|--------|--------|-------|
+| `db` | `postgres:18` | 5432 (`FAR_PG_PUERTO`) | Carga `Hospitalin.sql` la primera vez que se crea el volumen `datos-postgres` |
+| `api` | `src/Farmacia.Dispensacion.Api/Dockerfile` | 5109 | Espera a que la base esté sana; siembra los datos de demostración |
+| `web` | `src/Farmacia.Web/Dockerfile` | 5209 | Espera a que la API esté sana; llaves de sesión en el volumen `llaves-web` |
+
+- Los Dockerfile son de dos etapas: se compila con la imagen del SDK de .NET 10 y se ejecuta con la de ASP.NET, como
+  usuario sin privilegios (`app`).
+- Cada contenedor tiene health check contra `GET /salud`; el de la API también comprueba la conexión a la base.
+- En compose la réplica de lectura apunta a la misma base. Las variables se ajustan en `.env`
+  (ver `docker.env.example`); las de otros módulos se toman de `farmacia-integracion.env` si existe. Dentro del
+  contenedor `localhost` es el propio contenedor: para llegar a un módulo que corre en tu máquina usa
+  `http://host.docker.internal:<puerto>`.
