@@ -71,6 +71,61 @@ public sealed partial class EjemplosDemoTests
         }
     }
 
+    /// <summary>
+    /// Los ejemplos que registran algo deben pasar la validación de la propia Web: si les falta un campo obligatorio,
+    /// la pantalla los rechaza y nunca llegan a la API.
+    /// </summary>
+    [Theory]
+    [InlineData("/Dispensacion/Ventanilla", "Registrar", "CDU-02 · Receta ordinaria (paracetamol)", "/api/recetas", "medicoPersonalUuid")]
+    [InlineData("/Dispensacion/Ventanilla", "Registrar", "CDU-03 · Receta resurtible de metformina (3 entregas)", "/api/recetas", "medicoPersonalUuid")]
+    [InlineData("/Dispensacion/Ventanilla", "Registrar", "CDU-05 · Receta de insulina glargina (genera vale)", "/api/recetas", "medicoPersonalUuid")]
+    [InlineData("/Dispensacion/Ventanilla", "Entregar", "CDU-04 · Entregar la última receta", "/api/recetas/FAR-REC-1/entregar", "identidadConfirmada")]
+    [InlineData("/Hospitalizacion/DespachosHospitalarios", "Solicitar", "CDU-08 · Kit quirúrgico con propofol y morfina", "/api/despachos-hospitalarios", "anestesiologoUuid")]
+    [InlineData("/Hospitalizacion/DespachosHospitalarios", "Solicitar", "CDU-08 · Dosis unitaria a piso (cama 204-B)", "/api/despachos-hospitalarios", "ordenUuid")]
+    [InlineData("/Hospitalizacion/DespachosHospitalarios", "ConciliarKit", "CDU-08 · Conciliar el último kit", "/api/despachos-hospitalarios/FAR-DSP-1/conciliar-consumo", "hojaConsumoReferencia")]
+    public async Task ElEjemploPasaLaValidacionDeLaWebYLlegaALaApi(string pagina, string handler, string titulo, string rutaApi, string campoLleno)
+    {
+        using var fabrica = new FabricaWeb();
+        var cliente = fabrica.NuevoCliente();
+        await FabricaWeb.IniciarSesionAsync(cliente, "auxiliar");
+        var script = await cliente.GetStringAsync("/js/ejemplos-demo.js");
+
+        var campos = CamposDelEjemplo(script, titulo);
+        campos["folio"] = rutaApi.Contains("FAR-DSP-1") ? "FAR-DSP-1" : "FAR-REC-1";
+        await FabricaWeb.EnviarFormularioAsync(cliente, pagina, handler, campos);
+
+        var peticion = Assert.Single(fabrica.Api.A(HttpMethod.Post, rutaApi));
+        Assert.Matches($"\"{campoLleno}\":(true|\"[^\"]+\")", peticion.Cuerpo!);
+    }
+
+    /// <summary>Lee los campos de un ejemplo: resuelve las constantes del script y cambia {marcadores} por un valor fijo.</summary>
+    private static Dictionary<string, string> CamposDelEjemplo(string script, string titulo)
+    {
+        var constantes = ConstanteDelScript().Matches(script).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        var inicio = script.IndexOf($"titulo: '{titulo}'", StringComparison.Ordinal);
+        Assert.True(inicio >= 0, $"No está el ejemplo «{titulo}».");
+        var fin = script.IndexOf("titulo: '", inicio + 1, StringComparison.Ordinal);
+        var bloque = script[inicio..(fin < 0 ? script.Length : fin)];
+
+        return CampoDelEjemplo().Matches(bloque).ToDictionary(
+            m => m.Groups[1].Value,
+            m =>
+            {
+                var valor = m.Groups[2].Value;
+                valor = valor.StartsWith('\'') ? valor[1..^1] : constantes.GetValueOrDefault(valor, valor);
+                return Marcador().Replace(valor, "120000");
+            });
+    }
+
     [GeneratedRegex(@"^\s{8}'(/[a-z]+/[a-z]+)': \[", RegexOptions.Multiline)]
     private static partial Regex RutaDeEjemplos();
+
+    [GeneratedRegex(@"const ([A-Z_]+) = '([^']*)';")]
+    private static partial Regex ConstanteDelScript();
+
+    [GeneratedRegex(@"'([A-Za-z][\w.\[\]]*)':\s*('[^']*'|true|false|-?\d+(?:\.\d+)?|[A-Z][A-Z_]+)")]
+    private static partial Regex CampoDelEjemplo();
+
+    [GeneratedRegex(@"\{[^{}]+\}")]
+    private static partial Regex Marcador();
 }

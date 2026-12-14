@@ -150,8 +150,15 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
         var vigenciaDias = tipoReceta == "RESURTIBLE" ? 90 : 3;
         var fechaVigencia = DateOnly.FromDateTime(request.FechaEmision.AddDays(vigenciaDias));
 
-        if (tipoReceta == "ORDINARIA" && fechaPrescripcion.AddHours(72) < ahora)
+        // La ordinaria vale 72 horas y la resurtible 90 días desde su emisión.
+        var vencida = tipoReceta == "ORDINARIA"
+            ? fechaPrescripcion.AddHours(72) < ahora
+            : fechaPrescripcion.AddDays(vigenciaDias) < ahora;
+        if (vencida)
         {
+            var (marcaVencida, motivoVencida) = tipoReceta == "ORDINARIA"
+                ? ("Receta ordinaria vencida (>72h).", "La receta ordinaria superó las 72 horas de vigencia.")
+                : ($"Receta resurtible vencida (>{vigenciaDias} días).", $"La receta resurtible superó los {vigenciaDias} días de vigencia.");
             var folioRechazada = ContratoNormalizer.GenerarFolio("REC");
             _writeDb.Recetas.Add(new Receta
             {
@@ -165,7 +172,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsResurtible = false,
                 NumeroResurtidos = 0,
                 MaximoResurtidos = 0,
-                Observaciones = $"{marcaReferencia} Receta ordinaria vencida (>72h).",
+                Observaciones = $"{marcaReferencia} {marcaVencida}",
                 FechaRegistro = ahora
             });
             await _writeDb.SaveChangesAsync(cancellationToken);
@@ -175,7 +182,7 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 Estado: EstadoReceta.Rechazada,
                 FoliosVales: [],
                 ObservacionesClinicas: [],
-                MotivoRechazo: "La receta ordinaria superó las 72 horas de vigencia.",
+                MotivoRechazo: motivoVencida,
                 EsRepetida: false);
         }
 
