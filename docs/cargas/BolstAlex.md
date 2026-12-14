@@ -22,6 +22,8 @@ También aportó:
 - La base de la solución: .NET 10, CQRS con MediatR, contextos de escritura y lectura, y los contratos `FAR-1` a `FAR-10` (PR #39).
 - CDU-16 (consulta de existencias y catálogo, `FAR-1` y `FAR-2`) y CDU-27 (despacho de medios de contraste y hemoderivados, `FAR-8` y `FAR-9`).
 - La conexión real con Trabajo Social (puerto 5080) y el catálogo de casos de uso v3.0 (PR #37).
+- Los criterios de aceptación pendientes de CDU-01 a CDU-09 y CDU-27, con la migración aditiva
+  `db/migrations/20261213_cdu_acceptance_columns.sql` y su reflejo en `Hospitalin.sql` (PR #90).
 
 ## Avance
 
