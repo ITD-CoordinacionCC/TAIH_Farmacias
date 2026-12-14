@@ -23,11 +23,33 @@ El Auxiliar registra y entrega en ventanilla las dotaciones periódicas programa
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. El médico prescribe una receta `RESURTIBLE` por `FAR-3` (CDU-02) con `entregasAutorizadas` (de 2 a 6) e
+   `intervaloResurtidoDias` (de 1 a 180; 30 si no se manda). Vence a los 90 días de su emisión.
+2. Al recibirla, Farmacia aparta la primera entrega por PEPS (CDU-04), la cuenta como entrega 1 y guarda en la receta
+   la fecha programada de la siguiente (hoy + el intervalo). El paciente recoge la primera en ventanilla.
+3. En **Recetas resurtibles** (`/Dispensacion/Resurtibles`) o con `GET /api/resurtibles/{folioReceta}` se consultan
+   las entregas autorizadas, realizadas y restantes, si ya se agotó, la vigencia, la fecha de la siguiente entrega y,
+   por partida, la cantidad por entrega, la acumulada y la pendiente (cantidad por entrega × entregas autorizadas −
+   lo ya dispensado).
+4. A partir de la fecha programada, el auxiliar registra la siguiente con `POST /api/resurtibles/{folioReceta}/entregas`
+   (opcional: `auxiliarPersonalUuid` y `folioReferenciaEntrega` para no duplicarla si se reintenta).
+5. Farmacia comprueba la vigencia, la fecha programada y que queden entregas. Después descuenta por PEPS la cantidad de
+   cada partida, registra la dispensación como entregada y suma lo surtido al acumulado.
+6. Actualiza el número de entrega y programa la siguiente (hoy + el intervalo). La receta queda
+   `LISTA_PARA_RECOGER`, o `ENTREGADA` con la última entrega.
+7. Responde `201` con `entregaNumero`, `entregasAutorizadas`, `entregasRestantes`, `agotada`, `foliosVales`,
+   `fechaEntrega` y `fechaSiguienteResurtido`.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Antes de la fecha programada: `409 RESURTIDO_ANTICIPADO` con la fecha de la siguiente entrega.
+- Receta vencida: `409 RECETA_VENCIDA` y la receta pasa a `VENCIDA`.
+- Entregas agotadas: `409 RESURTIBLE_AGOTADA`.
+- Receta ordinaria: `409 NO_ES_RESURTIBLE`. Folio inexistente: `404 RECETA_NO_ENCONTRADA`.
+- Mismo `folioReferenciaEntrega` repetido: `200` con la entrega ya registrada, sin descontar de nuevo.
+- Sin existencia suficiente: se entrega lo que hay, se genera un vale por el faltante (CDU-05), la receta queda
+  `PARCIAL_CON_VALE` y se pide resurtido a Almacén.
+- Receta resurtible recibida con más de 90 días de emitida: se rechaza al recibirla (CDU-02).
 
 ## Definición de terminado
 

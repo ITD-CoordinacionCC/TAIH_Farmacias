@@ -163,6 +163,69 @@ public sealed class ApiContratoTests
     }
 
     [Fact]
+    public async Task KitQuirurgico_ConFormatoDeQuirofano_SinIntervencionNiAnestesiologo_Retorna201()
+    {
+        await using var factory = CrearFactory($"ApiKitQx_{Guid.NewGuid():N}");
+        var client = factory.CreateClient();
+
+        var tokenResp = await client.PostAsJsonAsync("/api/auth/token", new
+        {
+            clientId = "quirofano",
+            clientSecret = "secret-qx",
+            grantType = "client_credentials"
+        });
+        Assert.Equal(HttpStatusCode.OK, tokenResp.StatusCode);
+        using var tokenDoc = await JsonDocument.ParseAsync(await tokenResp.Content.ReadAsStreamAsync());
+        var accessToken = tokenDoc.RootElement.GetProperty("data").GetProperty("attributes").GetProperty("accessToken").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        // Cuerpo igual al que arma FarmaciaCliente de Quirófano: el anestesiólogo va en personalUuid.
+        object Kit(string folio, string? personalUuid) => new
+        {
+            data = new
+            {
+                type = "despachoHospitalario",
+                attributes = new
+                {
+                    moduloOrigen = "QX",
+                    folioReferencia = folio,
+                    pacienteUuid = "3f6c1a52-8d0e-4b7a-9c1d-2e5f7a8b9c01",
+                    personalUuid,
+                    tipoDespacho = "KIT_QUIRURGICO",
+                    camaOSala = "SALA-02",
+                    prioridad = "NORMAL",
+                    alergiasValidadasExpediente = true,
+                    partidas = new[]
+                    {
+                        new
+                        {
+                            claveMedicamento = "010.000.0242.00",
+                            dosis = "200 mg",
+                            viaAdministracion = "INTRAVENOSA",
+                            frecuenciaHoras = (int?)null,
+                            cantidadSolicitada = 2
+                        }
+                    }
+                }
+            }
+        };
+
+        var creado = await client.PostAsJsonAsync("/api/despachos-hospitalarios",
+            Kit("QX-MED-2026-000099", "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"));
+        Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
+        using var creadoJson = await JsonDocument.ParseAsync(await creado.Content.ReadAsStreamAsync());
+        var attrs = creadoJson.RootElement.GetProperty("data").GetProperty("attributes");
+        Assert.Equal("PREPARANDO", attrs.GetProperty("estado").GetString());
+        Assert.Equal(1, attrs.GetProperty("observacionesClinicas").GetArrayLength());
+
+        var sinAnestesiologo = await client.PostAsJsonAsync("/api/despachos-hospitalarios",
+            Kit("QX-MED-2026-000100", null));
+        Assert.Equal(HttpStatusCode.BadRequest, sinAnestesiologo.StatusCode);
+        using var errorJson = await JsonDocument.ParseAsync(await sinAnestesiologo.Content.ReadAsStreamAsync());
+        Assert.Equal("DATOS_INVALIDOS", errorJson.RootElement.GetProperty("errors")[0].GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task EndpointsBloque2_IntegracionQuirofanoCatalogoUrgenciasYDevoluciones_CumplenContrato()
     {
         await using var factory = CrearFactory($"ApiB2_{Guid.NewGuid():N}");

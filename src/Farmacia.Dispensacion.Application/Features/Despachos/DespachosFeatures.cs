@@ -84,8 +84,13 @@ public sealed class CrearDespachoHospitalarioValidator : AbstractValidator<Crear
         });
         When(x => NormalizarTipoApi(x.TipoDespacho) == "KIT_QUIRURGICO", () =>
         {
-            RuleFor(x => x.TipoIntervencion).NotEmpty().MaximumLength(100);
-            RuleFor(x => x.AnestesiologoUuid).NotEmpty().MaximumLength(100);
+            // Quirófano no manda tipoIntervencion ni anestesiologoUuid: el anestesiólogo llega en personalUuid.
+            RuleFor(x => x.TipoIntervencion).MaximumLength(100);
+            RuleFor(x => AnestesiologoDelKit(x))
+                .NotEmpty()
+                .MaximumLength(100)
+                .OverridePropertyName("anestesiologoUuid")
+                .WithMessage("El kit quirúrgico requiere anestesiologoUuid o personalUuid del anestesiólogo.");
         });
 
         RuleForEach(x => x.Partidas).ChildRules(p =>
@@ -97,6 +102,11 @@ public sealed class CrearDespachoHospitalarioValidator : AbstractValidator<Crear
             p.RuleFor(x => x.CantidadSolicitada).GreaterThan(0);
         });
     }
+
+    internal static string? AnestesiologoDelKit(CrearDespachoHospitalarioCommand comando) =>
+        string.IsNullOrWhiteSpace(comando.AnestesiologoUuid)
+            ? comando.PersonalUuid?.Trim()
+            : comando.AnestesiologoUuid.Trim();
 
     private static string NormalizarTipoApi(string? tipo) =>
         tipo?.Trim().ToUpperInvariant() switch
@@ -178,6 +188,14 @@ public sealed class CrearDespachoHospitalarioHandler
             observaciones.Add("Validación de alergias omitida en petición; marcada para revisión clínica farmacéutica.");
         }
 
+        var anestesiologo = tipoApi == "KIT_QUIRURGICO"
+            ? CrearDespachoHospitalarioValidator.AnestesiologoDelKit(request)
+            : request.AnestesiologoUuid?.Trim();
+        if (tipoApi == "KIT_QUIRURGICO" && string.IsNullOrWhiteSpace(request.TipoIntervencion))
+        {
+            observaciones.Add("Quirófano no envió tipoIntervencion; el kit se registra con intervención no especificada.");
+        }
+
         // CDU-11: dosis máxima, vía según la presentación y LASA (FAR-6 no trae edad; se evalúa como ADULTO).
         var validacionPrescripcion = await ValidacionPrescripcionHelper.ValidarAsync(
             _writeDb,
@@ -203,7 +221,7 @@ public sealed class CrearDespachoHospitalarioHandler
                 VentanaFinUtc = request.VentanaFinUtc?.ToUniversalTime(),
                 VersionOrdenes = request.VersionOrdenes?.Trim(),
                 TipoIntervencion = request.TipoIntervencion?.Trim(),
-                AnestesiologoUuid = request.AnestesiologoUuid?.Trim()
+                AnestesiologoUuid = anestesiologo
             };
 
             _writeDb.Despachos.Add(despacho);
@@ -213,7 +231,7 @@ public sealed class CrearDespachoHospitalarioHandler
                 modulo, folioDespacho, tipoApi,
                 new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, tipoDespacho = tipoApi,
                     request.VentanaInicioUtc, request.VentanaFinUtc, request.VersionOrdenes, request.TipoIntervencion,
-                    request.AnestesiologoUuid, partidas = partidasNorm.Select(p => new { p.OrdenUuid, p.ClaveMedicamento, p.Dosis, p.ViaAdministracion, p.FrecuenciaHoras, p.CantidadSolicitada }) }));
+                    AnestesiologoUuid = anestesiologo, partidas = partidasNorm.Select(p => new { p.OrdenUuid, p.ClaveMedicamento, p.Dosis, p.ViaAdministracion, p.FrecuenciaHoras, p.CantidadSolicitada }) }));
 
             foreach (var partida in partidasNorm)
             {
@@ -242,7 +260,7 @@ public sealed class CrearDespachoHospitalarioHandler
                         Cantidad = item.CantidadAsignada,
                         Observaciones = $"Orden:{partida.OrdenUuid ?? "N/A"} Dosis:{partida.Dosis ?? "N/A"} Via:{partida.ViaAdministracion ?? "N/A"}" +
                             (tipoApi == "KIT_QUIRURGICO" && !string.IsNullOrWhiteSpace(med.FraccionControlada)
-                                ? $" [NARCOTICO_ASIGNADO_A:{request.AnestesiologoUuid}]" : string.Empty)
+                                ? $" [NARCOTICO_ASIGNADO_A:{anestesiologo}]" : string.Empty)
                     });
                 }
 
