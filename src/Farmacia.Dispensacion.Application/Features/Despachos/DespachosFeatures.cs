@@ -78,7 +78,7 @@ public sealed class CrearDespachoHospitalarioValidator : AbstractValidator<Crear
                 .WithMessage("El lote SDU debe cubrir exactamente 24 horas.");
             RuleFor(x => x.VersionOrdenes).NotEmpty().MaximumLength(30)
                 .WithMessage("Se requiere la versión del snapshot de órdenes médicas vigentes.");
-            RuleForEach(x => x.Partidas.Where(p => !p.Suspendida)).ChildRules(partida =>
+            RuleForEach(x => x.Partidas).Where(p => !p.Suspendida).ChildRules(partida =>
                 partida.RuleFor(p => p.OrdenUuid).NotEmpty().MaximumLength(100)
                     .WithMessage("Cada dosis unitaria debe referenciar una orden médica activa."));
         });

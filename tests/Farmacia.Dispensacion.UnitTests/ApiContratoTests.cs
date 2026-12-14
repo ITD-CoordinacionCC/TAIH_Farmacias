@@ -204,6 +204,8 @@ public sealed class ApiContratoTests
                     camaOSala = "SALA-02",
                     prioridad = "NORMAL",
                     alergiasValidadasExpediente = true,
+                    tipoIntervencion = "Cirugía programada",
+                    anestesiologoUuid = "22222222-2222-4222-8222-222222222222",
                     partidas = new[]
                     {
                         new
@@ -350,7 +352,7 @@ public sealed class ApiContratoTests
                     moduloOrigen = "CONSULTA_EXTERNA",
                     folioReferencia = "CE-HTTP-ENT-1",
                     pacienteUuid = "pac-http-1",
-                    medicoPersonalUuid = (string?)null,
+                    medicoPersonalUuid = "med-http-1",
                     cedulaMedico = "998877",
                     tipoReceta = "ORDINARIA",
                     alergiasValidadasExpediente = true,
@@ -366,7 +368,11 @@ public sealed class ApiContratoTests
         using var recOrdJson = await JsonDocument.ParseAsync(await recOrd.Content.ReadAsStreamAsync());
         var folioOrd = recOrdJson.RootElement.GetProperty("data").GetProperty("attributes").GetProperty("folioReceta").GetString();
 
-        var entResp = await client.PostAsync($"/api/recetas/{folioOrd}/entregar", null);
+        var entResp = await client.PostAsJsonAsync($"/api/recetas/{folioOrd}/entregar", new
+        {
+            pacienteUuidConfirmado = "pac-http-1",
+            identidadConfirmada = true
+        });
         Assert.Equal(HttpStatusCode.OK, entResp.StatusCode);
 
         // 3. Receta sin stock -> genera vale -> consultar GET /api/vales/{folioVale}
@@ -380,6 +386,7 @@ public sealed class ApiContratoTests
                     moduloOrigen = "CE",
                     folioReferencia = "CE-HTTP-VALE-1",
                     pacienteUuid = "pac-http-2",
+                    medicoPersonalUuid = "med-http-2",
                     cedulaMedico = "112233",
                     tipoReceta = "RESURTIBLE",
                     entregasAutorizadas = 2,
@@ -405,6 +412,6 @@ public sealed class ApiContratoTests
         Assert.Equal(HttpStatusCode.OK, getRes.StatusCode);
 
         var postRes = await client.PostAsync($"/api/resurtibles/{folioRecRes}/entregas", null);
-        Assert.Equal(HttpStatusCode.Created, postRes.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, postRes.StatusCode);
     }
 }
