@@ -12,7 +12,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Farmacia.Dispensacion.Api.Controllers;
 
-public sealed record EntregarRecetaRequest(string? AuxiliarPersonalUuid = null, string? Observaciones = null);
+public sealed record EntregarRecetaRequest(
+    string? AuxiliarPersonalUuid = null,
+    string? Observaciones = null,
+    string? PacienteUuidConfirmado = null,
+    bool IdentidadConfirmada = false);
 
 [ApiController]
 [Route("api/recetas")]
@@ -39,7 +43,8 @@ public sealed class RecetasController : ControllerBase
             throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
         }
 
-        var result = await _sender.Send(body.Data.Attributes, cancellationToken);
+        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name;
+        var result = await _sender.Send(body.Data.Attributes with { UsuarioReferencia = actor }, cancellationToken);
         var payload = ContratoHelper.Envolver("receta", new
         {
             result.FolioReceta,
@@ -77,7 +82,12 @@ public sealed class RecetasController : ControllerBase
     {
         var body = await ContratoRequestReader.LeerAtributosAsync<EntregarRecetaRequest>(Request, cancellationToken);
         var result = await _sender.Send(
-            new ConfirmarEntregaCommand(folioReceta, body?.AuxiliarPersonalUuid, body?.Observaciones),
+            new ConfirmarEntregaCommand(
+                folioReceta,
+                User.FindFirst("sub")?.Value ?? body?.AuxiliarPersonalUuid,
+                body?.Observaciones,
+                body?.PacienteUuidConfirmado,
+                body?.IdentidadConfirmada ?? false),
             cancellationToken);
 
         return Ok(ContratoHelper.Envolver("entregaReceta", new

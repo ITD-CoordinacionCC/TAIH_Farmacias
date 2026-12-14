@@ -20,9 +20,9 @@ public sealed class RecibirRecetaValidator : AbstractValidator<RecibirRecetaComm
             .NotEmpty().WithMessage("El pacienteUuid es obligatorio.")
             .MaximumLength(100);
 
-        RuleFor(x => x)
-            .Must(x => !string.IsNullOrWhiteSpace(x.CedulaMedico) || !string.IsNullOrWhiteSpace(x.MedicoPersonalUuid))
-            .WithMessage("Debe proporcionar cedulaMedico o medicoPersonalUuid para identificar al médico prescriptor.");
+        RuleFor(x => x.MedicoPersonalUuid)
+            .NotEmpty().WithMessage("Debe proporcionar medicoPersonalUuid para validar la cédula contra Trabajo Social.")
+            .MaximumLength(100);
 
         RuleFor(x => x.CedulaMedico)
             .MaximumLength(50);
