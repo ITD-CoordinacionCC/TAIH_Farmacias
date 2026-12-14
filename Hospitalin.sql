@@ -296,6 +296,16 @@ CREATE TABLE dispensacion.despachos (
     fecha_entrega timestamp with time zone,
     recibido_por character varying(100),
     observaciones text,
+    ventana_inicio_utc timestamp with time zone,
+    ventana_fin_utc timestamp with time zone,
+    version_ordenes character varying(100),
+    tipo_intervencion character varying(100),
+    anestesiologo_uuid character varying(100),
+    consumo_real_json text,
+    hoja_consumo_referencia character varying(100),
+    estado_conciliacion_kit character varying(20) DEFAULT 'PENDIENTE' NOT NULL,
+    fecha_conciliacion_kit timestamp with time zone,
+    conciliado_por_kit character varying(100),
     CONSTRAINT chk_estado_despacho CHECK (((estado)::text = ANY ((ARRAY['SOLICITADO'::character varying, 'EN_PREPARACION'::character varying, 'DESPACHADO'::character varying, 'RECIBIDO'::character varying, 'CANCELADO'::character varying])::text[]))),
     CONSTRAINT chk_tipo_despacho CHECK (((tipo_despacho)::text = ANY ((ARRAY['SDU'::character varying, 'KIT_QUIRURGICO'::character varying, 'CARRO_ROJO'::character varying, 'BOTIQUIN'::character varying, 'IMAGENOLOGIA'::character varying, 'BANCO_SANGRE'::character varying, 'URGENTE'::character varying])::text[])))
 );
@@ -547,6 +557,8 @@ CREATE TABLE dispensacion.recetas (
     es_resurtible boolean DEFAULT false NOT NULL,
     numero_resurtidos integer DEFAULT 0 NOT NULL,
     maximo_resurtidos integer DEFAULT 0 NOT NULL,
+    intervalo_resurtido_dias integer DEFAULT 30 NOT NULL,
+    fecha_siguiente_resurtido date,
     observaciones text,
     fecha_registro timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT chk_estado_receta CHECK (((estado)::text = ANY ((ARRAY['RECIBIDA'::character varying, 'EN_VALIDACION'::character varying, 'LISTA_PARA_RECOGER'::character varying, 'PARCIAL_CON_VALE'::character varying, 'RECHAZADA'::character varying, 'ENTREGADA'::character varying, 'CANCELADA'::character varying, 'VENCIDA'::character varying])::text[]))),
@@ -588,6 +600,11 @@ CREATE TABLE dispensacion.solicitudes_urgentes (
     fecha_solicitud timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     fecha_atencion timestamp with time zone,
     observaciones text,
+    precinto_id character varying(80),
+    fecha_apertura_precinto timestamp with time zone,
+    estado_conciliacion character varying(20) DEFAULT 'PENDIENTE' NOT NULL,
+    fecha_conciliacion timestamp with time zone,
+    conciliado_por character varying(100),
     CONSTRAINT chk_cantidad_urgente CHECK ((cantidad_solicitada > 0)),
     CONSTRAINT chk_estado_urgente CHECK (((estado)::text = ANY ((ARRAY['SOLICITADA'::character varying, 'EN_PROCESO'::character varying, 'DESPACHADA'::character varying, 'RECHAZADA'::character varying, 'CANCELADA'::character varying])::text[]))),
     CONSTRAINT chk_prioridad_urgente CHECK (((prioridad)::text = ANY ((ARRAY['STAT'::character varying, 'ALTA'::character varying, 'NORMAL'::character varying])::text[])))
@@ -662,6 +679,7 @@ CREATE TABLE dispensacion.validaciones_derecho (
     resultado character varying(20) NOT NULL,
     observaciones text,
     fecha_validacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    usuario_referencia character varying(100),
     CONSTRAINT chk_resultado_derecho CHECK (((resultado)::text = ANY ((ARRAY['AUTORIZADO'::character varying, 'RECHAZADO'::character varying, 'PENDIENTE'::character varying])::text[])))
 );
 
@@ -804,6 +822,7 @@ CREATE TABLE inventario.existencias (
     cantidad_existente integer DEFAULT 0 NOT NULL,
     cantidad_reservada integer DEFAULT 0 NOT NULL,
     cantidad_minima integer DEFAULT 0 NOT NULL,
+    row_version bigint DEFAULT 0 NOT NULL,
     ubicacion_fisica character varying(100),
     fecha_actualizacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT chk_cantidad_existente CHECK ((cantidad_existente >= 0)),
@@ -813,6 +832,21 @@ CREATE TABLE inventario.existencias (
 
 
 ALTER TABLE inventario.existencias OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION inventario.incrementar_row_version_existencias()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.row_version := OLD.row_version + 1;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_existencias_row_version
+BEFORE UPDATE ON inventario.existencias
+FOR EACH ROW
+EXECUTE FUNCTION inventario.incrementar_row_version_existencias();
 
 --
 -- TOC entry 229 (class 1259 OID 24879)

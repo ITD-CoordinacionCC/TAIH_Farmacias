@@ -27,7 +27,9 @@ public sealed record CrearSolicitudUrgenteCommand(
     string? UbicacionDestino,
     string? Prioridad,
     string? Motivo,
-    IReadOnlyList<PartidaSolicitudUrgenteItem> Partidas) : ICommand<CrearSolicitudUrgenteResponse>;
+    IReadOnlyList<PartidaSolicitudUrgenteItem> Partidas,
+    string? PrecintoId = null,
+    DateTimeOffset? FechaAperturaPrecinto = null) : ICommand<CrearSolicitudUrgenteResponse>;
 
 public sealed record CrearSolicitudUrgenteResponse(
     string FolioDespacho,
@@ -45,6 +47,7 @@ public sealed class CrearSolicitudUrgenteValidator : AbstractValidator<CrearSoli
             .WithMessage("El moduloOrigen no es un código de módulo válido.");
 
         RuleFor(x => x.FolioReferencia).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.PrecintoId).MaximumLength(80);
 
         RuleFor(x => x.Partidas)
             .NotEmpty().WithMessage("La solicitud urgente debe incluir al menos un medicamento.");
@@ -167,7 +170,12 @@ public sealed class CrearSolicitudUrgenteHandler
                     SolicitanteReferencia = request.PersonalUuid?.Trim() ?? request.PacienteUuid?.Trim(),
                     FechaSolicitud = ahora,
                     FechaAtencion = entregadoPartida > 0 ? ahora : null,
-                    Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[DEST:{request.UbicacionDestino ?? "SALA_CHOQUE"}]"
+                    Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[DEST:{request.UbicacionDestino ?? "SALA_CHOQUE"}]",
+                    PrecintoId = request.PrecintoId?.Trim(),
+                    FechaAperturaPrecinto = string.IsNullOrWhiteSpace(request.PrecintoId)
+                        ? null
+                        : request.FechaAperturaPrecinto?.ToUniversalTime() ?? ahora,
+                    EstadoConciliacion = "PENDIENTE"
                 });
             }
 
@@ -240,5 +248,69 @@ public sealed class CrearSolicitudUrgenteHandler
         if (inicio < 0) return null;
         var fin = observaciones.IndexOf(']', inicio + prefijo.Length);
         return fin > inicio ? observaciones.Substring(inicio + prefijo.Length, fin - inicio - prefijo.Length) : null;
+    }
+}
+
+public sealed record ConciliarUrgenciaCommand(
+    string FolioDespacho,
+    string Usuario,
+    string? Observaciones = null,
+    string? PrecintoId = null,
+    DateTimeOffset? FechaAperturaPrecinto = null)
+    : ICommand<ConciliarUrgenciaResponse>;
+
+public sealed record ConciliarUrgenciaResponse(string FolioDespacho, string EstadoConciliacion, string FechaConciliacion);
+
+public sealed class ConciliarUrgenciaValidator : AbstractValidator<ConciliarUrgenciaCommand>
+{
+    public ConciliarUrgenciaValidator()
+    {
+        RuleFor(x => x.FolioDespacho).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.Usuario).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.PrecintoId).MaximumLength(80);
+        RuleFor(x => x.FechaAperturaPrecinto).LessThanOrEqualTo(DateTimeOffset.UtcNow.AddMinutes(1));
+        RuleFor(x => x.Observaciones).MaximumLength(500);
+    }
+}
+
+public sealed class ConciliarUrgenciaHandler : IRequestHandler<ConciliarUrgenciaCommand, ConciliarUrgenciaResponse>
+{
+    private readonly IWriteDbContext _db;
+
+    public ConciliarUrgenciaHandler(IWriteDbContext db) => _db = db;
+
+    public async Task<ConciliarUrgenciaResponse> Handle(ConciliarUrgenciaCommand request, CancellationToken cancellationToken)
+    {
+        var marca = ContratoNormalizer.ConstruirMarcaFolio(request.FolioDespacho.Trim());
+        var filas = await _db.SolicitudesUrgentes
+            .Where(x => x.Observaciones != null && x.Observaciones.Contains(marca))
+            .ToListAsync(cancellationToken);
+
+        if (filas.Count == 0)
+            throw new NotFoundException("URGENCIA_NO_ENCONTRADA", $"No existe el despacho urgente '{request.FolioDespacho}'.");
+
+        if (filas.All(x => x.EstadoConciliacion == "CONCILIADA"))
+            return new ConciliarUrgenciaResponse(request.FolioDespacho, "CONCILIADA", ContratoNormalizer.FormatearFechaHora(filas[0].FechaConciliacion ?? filas[0].FechaSolicitud));
+
+        var ahora = DateTimeOffset.UtcNow;
+        if (filas.Any(x => string.IsNullOrWhiteSpace(x.PrecintoId))
+            && (string.IsNullOrWhiteSpace(request.PrecintoId) || request.FechaAperturaPrecinto is null))
+            throw new BusinessRuleException("PRECINTO_PENDIENTE", "Registra el identificador y la fecha/hora reales de apertura del precinto antes de cerrar la conciliación.", 400);
+        foreach (var fila in filas)
+        {
+            if (string.IsNullOrWhiteSpace(fila.PrecintoId))
+            {
+                fila.PrecintoId = request.PrecintoId!.Trim();
+                fila.FechaAperturaPrecinto = request.FechaAperturaPrecinto!.Value.ToUniversalTime();
+            }
+            fila.EstadoConciliacion = "CONCILIADA";
+            fila.FechaConciliacion = ahora;
+            fila.ConciliadoPor = request.Usuario.Trim();
+            if (!string.IsNullOrWhiteSpace(request.Observaciones))
+                fila.Observaciones = $"{fila.Observaciones} [CONCILIACION:{request.Observaciones.Trim()}]";
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return new ConciliarUrgenciaResponse(request.FolioDespacho, "CONCILIADA", ContratoNormalizer.FormatearFechaHora(ahora));
     }
 }

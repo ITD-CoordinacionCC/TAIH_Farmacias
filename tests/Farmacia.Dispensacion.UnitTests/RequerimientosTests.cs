@@ -58,7 +58,7 @@ public sealed class RequerimientosTests
 
     /// <summary>
     /// Deja una fuente de cada tipo: epinefrina bajo su mínimo, un vale de insulina sin surtir y una receta de CE
-    /// sin médico prescriptor ni alergias validadas.
+    /// con datos de prescriptor pero sin alergias validadas.
     /// </summary>
     private static async Task<string> PrepararFuentesAsync(IServiceProvider provider)
     {
@@ -77,7 +77,7 @@ public sealed class RequerimientosTests
         Assert.Equal(EstadoReceta.ParcialConVale, conVale.Estado);
 
         var sinDatos = await sender.Send(new RecibirRecetaCommand(
-            "CE", "CE-REQ-DATOS-1", "pac-req-2", null, "7654321", "TS-REQ-02", null,
+            "CE", "CE-REQ-DATOS-1", "pac-req-2", "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e", null, "TS-REQ-02", null,
             "ORDINARIA", null, false, DateTime.Now,
             [new PartidaRecetaItem("010000104200", "850 mg", "ORAL", 12, 5, 10)]));
         return sinDatos.FolioReceta;
@@ -123,7 +123,7 @@ public sealed class RequerimientosTests
         Assert.Equal(folioRecetaSinDatos, datos.Referencia);
         Assert.Equal(PrioridadRequerimiento.Alta, datos.Prioridad);
         Assert.Equal(EstadoRequerimiento.Pendiente, datos.Estado);
-        Assert.Contains("médico prescriptor", datos.Motivo);
+        Assert.DoesNotContain("médico prescriptor", datos.Motivo);
         Assert.Contains("alergias", datos.Motivo);
         Assert.Null(datos.ClaveMedicamento);
 

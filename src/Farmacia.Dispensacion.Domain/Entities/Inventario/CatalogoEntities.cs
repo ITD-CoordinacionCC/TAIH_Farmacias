@@ -66,6 +66,7 @@ public sealed class Existencia
     public int CantidadExistente { get; set; }
     public int CantidadReservada { get; set; }
     public int CantidadMinima { get; set; }
+    public long RowVersion { get; set; }
     public string? UbicacionFisica { get; set; }
     public DateTimeOffset FechaActualizacion { get; set; } = DateTimeOffset.UtcNow;
 

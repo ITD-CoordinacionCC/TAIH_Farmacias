@@ -63,6 +63,12 @@ dotnet run --project src/Farmacia.Dispensacion.Api
 `transaction_timeout` y, si no existe el rol `postgres`, por cada `OWNER TO postgres`. No impiden la carga:
 las tablas se crean igual.
 
+Para bases de datos creadas antes de estos cambios, aplicar la migración aditiva sin borrar el volumen:
+
+```bash
+psql -d hospital_farmacia -f db/migrations/20261213_cdu_acceptance_columns.sql
+```
+
 **Interfaz web** (con la API ya levantada):
 
 ```bash
@@ -165,7 +171,7 @@ ellos.
 }
 ```
 
-- Hace falta `medicoPersonalUuid` o `cedulaMedico`.
+- Hace falta `medicoPersonalUuid`; Trabajo Social confirma la cédula profesional y los derechos antes del surtido.
 - `tipoReceta` es `ORDINARIA` o `RESURTIBLE`; la resurtible lleva además `entregasAutorizadas` (de 2 a 6).
 - Responde `201` con `folioReceta`, `estado`, `foliosVales`, `observacionesClinicas` y `motivoRechazo`. Si se repite
   el mismo `moduloOrigen` y `folioReferencia`, responde `200` con la receta ya registrada.

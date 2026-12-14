@@ -24,7 +24,9 @@
               "moduloOrigen": "CE",
               "folioReferencia": "CE-DEMO-{{hhmmss}}",
               "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "medicoPersonalUuid": "22222222-2222-4222-8222-222222222222",
               "cedulaMedico": "12345678",
+              "cedulaTrabajoSocial": "TS-2026-00412",
               "tipoReceta": "ORDINARIA",
               "alergiasValidadasExpediente": true,
               "fechaEmision": "{{ahora}}",
@@ -48,7 +50,9 @@
               "moduloOrigen": "CE",
               "folioReferencia": "CE-RES-{{hhmmss}}",
               "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "medicoPersonalUuid": "22222222-2222-4222-8222-222222222222",
               "cedulaMedico": "12345678",
+              "cedulaTrabajoSocial": "TS-2026-00412",
               "tipoReceta": "RESURTIBLE",
               "alergiasValidadasExpediente": true,
               "fechaEmision": "{{ahora}}",
@@ -73,7 +77,9 @@
               "moduloOrigen": "CE",
               "folioReferencia": "CE-VAL-{{hhmmss}}",
               "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "medicoPersonalUuid": "22222222-2222-4222-8222-222222222222",
               "cedulaMedico": "12345678",
+              "cedulaTrabajoSocial": "TS-2026-00412",
               "tipoReceta": "ORDINARIA",
               "alergiasValidadasExpediente": true,
               "fechaEmision": "{{ahora}}",
@@ -96,7 +102,9 @@
       "data": {
         "type": "entrega",
         "attributes": {
-          "observaciones": "Recoge el paciente con identificación oficial"
+          "pacienteUuidConfirmado": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "identidadConfirmada": true,
+          "observaciones": "Identidad cotejada con identificación oficial"
         }
       }
     },
@@ -104,7 +112,9 @@
       "data": {
         "type": "entrega",
         "attributes": {
-          "observaciones": "Recoge el paciente con identificación oficial"
+          "pacienteUuidConfirmado": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "identidadConfirmada": true,
+          "observaciones": "Identidad cotejada con identificación oficial"
         }
       }
     },
@@ -134,6 +144,8 @@
           "ubicacionDestino": "CARRO_ROJO_URG_01",
           "prioridad": "STAT",
           "motivo": "Reposición urgente de la sala de choque",
+          "precintoId": "PREC-URG-001",
+          "fechaAperturaPrecinto": "{{ahora}}",
           "partidas": [
             {
               "claveMedicamento": "010000061100",
@@ -151,6 +163,8 @@
           "folioReferencia": "QX-DEMO-{{hhmmss}}",
           "pacienteUuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
           "tipoDespacho": "KIT_QUIRURGICO",
+          "tipoIntervencion": "Colecistectomía laparoscópica programada",
+          "anestesiologoUuid": "33333333-3333-4333-8333-333333333333",
           "camaOSala": "SALA-QX-02",
           "alergiasValidadasExpediente": true,
           "partidas": [

@@ -16,7 +16,9 @@ namespace Farmacia.Dispensacion.Application.Features.Recetas.Commands.ConfirmarE
 public sealed record ConfirmarEntregaCommand(
     string FolioReceta,
     string? AuxiliarPersonalUuid = null,
-    string? Observaciones = null) : ICommand<ConfirmarEntregaResponse>;
+    string? Observaciones = null,
+    string? PacienteUuidConfirmado = null,
+    bool IdentidadConfirmada = false) : ICommand<ConfirmarEntregaResponse>;
 
 public sealed record ConfirmarEntregaResponse(
     string FolioReceta,
@@ -33,6 +35,11 @@ public sealed class ConfirmarEntregaValidator : AbstractValidator<ConfirmarEntre
         RuleFor(x => x.FolioReceta)
             .NotEmpty().WithMessage("El folioReceta es obligatorio.")
             .MaximumLength(80);
+        RuleFor(x => x.PacienteUuidConfirmado).NotEmpty()
+            .When(x => x.IdentidadConfirmada)
+            .WithMessage("Debe identificar al paciente confirmado en ventanilla.");
+        RuleFor(x => x.IdentidadConfirmada).Equal(true)
+            .WithMessage("El auxiliar debe confirmar la identidad del paciente antes de entregar.");
     }
 }
 
@@ -62,6 +69,14 @@ public sealed class ConfirmarEntregaHandler : IRequestHandler<ConfirmarEntregaCo
         if (receta is null)
         {
             throw new NotFoundException("RECETA_NO_ENCONTRADA", $"No existe una receta con folio '{folio}'.");
+        }
+
+        if (!string.Equals(receta.PacienteReferencia, request.PacienteUuidConfirmado?.Trim(), StringComparison.Ordinal))
+        {
+            throw new BusinessRuleException(
+                "IDENTIDAD_PACIENTE_NO_COINCIDE",
+                "El paciente confirmado en ventanilla no coincide con el paciente de la receta.",
+                403);
         }
 
         // Idempotencia si ya fue entregada por completo previamente

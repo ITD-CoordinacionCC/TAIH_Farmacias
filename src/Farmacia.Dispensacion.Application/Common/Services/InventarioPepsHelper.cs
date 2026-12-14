@@ -154,6 +154,24 @@ public static class InventarioPepsHelper
         }
     }
 
+    public static async Task LiberarReservaAsync(
+        IWriteDbContext writeDb,
+        long loteId,
+        long almacenId,
+        int cantidad,
+        DateTimeOffset ahora,
+        CancellationToken cancellationToken = default)
+    {
+        var existencia = await writeDb.Existencias
+            .FirstOrDefaultAsync(e => e.LoteId == loteId && e.AlmacenId == almacenId, cancellationToken);
+        if (existencia is null)
+            throw new BusinessRuleException("EXISTENCIA_NO_ENCONTRADA", "No se encontró la existencia de la reserva que se desea liberar.");
+        if (existencia.CantidadReservada < cantidad)
+            throw new BusinessRuleException("RESERVA_INCONSISTENTE", "La reserva registrada es menor que la cantidad a liberar.");
+        existencia.CantidadReservada -= cantidad;
+        existencia.FechaActualizacion = ahora;
+    }
+
     public static string ConstruirSubalmacenPorModulo(string moduloNormalizado) =>
         moduloNormalizado switch
         {

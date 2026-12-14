@@ -83,6 +83,7 @@ public sealed class ExistenciaConfiguration : IEntityTypeConfiguration<Existenci
         builder.Property(x => x.CantidadExistente).HasColumnName("cantidad_existente").IsRequired();
         builder.Property(x => x.CantidadReservada).HasColumnName("cantidad_reservada").IsRequired();
         builder.Property(x => x.CantidadMinima).HasColumnName("cantidad_minima").IsRequired();
+        builder.Property(x => x.RowVersion).HasColumnName("row_version").IsConcurrencyToken().IsRequired();
         builder.Property(x => x.UbicacionFisica).HasColumnName("ubicacion_fisica").HasMaxLength(100);
         builder.Property(x => x.FechaActualizacion).HasColumnName("fecha_actualizacion").IsRequired();
 

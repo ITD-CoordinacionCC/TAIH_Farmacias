@@ -58,7 +58,8 @@ public sealed class ResurtiblesController : ControllerBase
             result.EntregasRestantes,
             result.Agotada,
             result.FoliosVales,
-            result.FechaEntrega
+            result.FechaEntrega,
+            result.FechaSiguienteResurtido
         });
 
         return result.EsRepetida ? Ok(payload) : StatusCode(StatusCodes.Status201Created, payload);

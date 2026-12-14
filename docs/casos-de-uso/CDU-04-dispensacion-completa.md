@@ -17,10 +17,10 @@ Al recibir la receta por evento, el sistema valida automáticamente y cambia est
 
 ## Criterios de aceptación
 
-- [ ] Al recibir la receta por evento, asigna lotes por fecha de caducidad (PEPS/FIFO) usando concurrencia optimista (`RowVersion`) para evitar doble reserva.
-- [ ] Transiciona automáticamente la receta a `LISTA_PARA_RECOGER`, `PARCIAL_CON_VALE` o `RECHAZADA` con descuento transaccional (ACID) de inventario.
-- [ ] En ventanilla, permite al Auxiliar de Farmacia confirmar la identidad del paciente y cambiar el estado a `ENTREGADA`.
-- [ ] Registra la entrega (clave, lote, cantidad) en el historial farmacológico.
+- [x] Al recibir la receta por evento, asigna lotes por fecha de caducidad (PEPS/FIFO) y usa `RowVersion` como token de concurrencia para impedir reservas concurrentes inconsistentes.
+- [x] Transiciona automáticamente la receta a `LISTA_PARA_RECOGER`, `PARCIAL_CON_VALE` o `RECHAZADA` con descuento transaccional (ACID) de inventario.
+- [x] En ventanilla, exige que el Auxiliar confirme la identidad y el UUID coincida con el paciente de la receta antes de cambiar el estado a `ENTREGADA`.
+- [x] Conserva clave de medicamento, lote y cantidad en los detalles históricos de dispensación y el movimiento de salida.
 
 ## Flujo principal
 
