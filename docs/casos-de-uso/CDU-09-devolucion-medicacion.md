@@ -17,9 +17,9 @@ Reintegra al stock fármacos no administrados por alta, cambio de indicación o 
 
 ## Criterios de aceptación
 
-- [ ] Registra el motivo de la devolución (alta, cambio de indicación o sobrante).
-- [ ] Solo reintegra al stock si el empaque está íntegro y la caducidad es válida.
-- [ ] Emite acuse de devolución al servicio que devuelve.
+- [x] Registra el motivo de la devolución (alta, cambio de indicación o sobrante).
+- [x] Solo reintegra al stock si el empaque está íntegro y la caducidad es válida.
+- [x] Emite un evento durable de acuse dirigido al módulo origen; queda consultable en la bitácora intermodular hasta que ese módulo confirme recepción.
 
 ## Flujo principal
 

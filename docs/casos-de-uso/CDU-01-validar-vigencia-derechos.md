@@ -17,9 +17,9 @@ El Auxiliar de Farmacia en ventanilla (o el sistema vía integración) valida qu
 
 ## Criterios de aceptación
 
-- [ ] Consulta el número de cédula proporcionado por Trabajo Social (y NSS o CURP) contra el servicio de vigencia de derechos.
-- [ ] Si el paciente no tiene vigencia activa o cédula válida, se bloquea el surtido y se muestra el motivo.
-- [ ] Cada consulta queda registrada en la bitácora con usuario, fecha y resultado.
+- [x] Consulta el número de cédula proporcionado por Trabajo Social (y NSS o CURP) contra el servicio de vigencia de derechos.
+- [x] Si el paciente no tiene vigencia activa, Trabajo Social no está disponible o la cédula es inválida, se bloquea el surtido y se devuelve el motivo.
+- [x] Cada consulta queda registrada con usuario autenticado, fecha, cédula/NSS-CURP y resultado.
 
 ## Flujo principal
 

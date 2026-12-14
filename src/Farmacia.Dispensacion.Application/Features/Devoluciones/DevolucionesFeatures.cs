@@ -1,6 +1,7 @@
 using Farmacia.Dispensacion.Application.Common.Interfaces;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Common.Services;
+using Farmacia.Dispensacion.Application.Features.CasosAsignados;
 using Farmacia.Dispensacion.Domain.Entities.Dispensacion;
 using Farmacia.Dispensacion.Domain.Entities.Inventario;
 using Farmacia.Dispensacion.Domain.Enums;
@@ -248,6 +249,22 @@ public sealed class RegistrarDevolucionHandler
             registroIntermodular.EstadoEnvio = "ENTREGADO";
             registroIntermodular.AcusePor = request.PersonalUuid?.Trim();
             _writeDb.BitacoraIntermodular.Add(registroIntermodular);
+
+            // Outbox durable: el módulo que originó el despacho puede consultar el mensaje y responder con /acuse.
+            _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
+                modulo,
+                folioDevolucion,
+                "ACUSE_DEVOLUCION",
+                new
+                {
+                    folioDevolucion,
+                    folioOrigen = request.FolioDespachoOrigen,
+                    request.FolioReferencia,
+                    request.Motivo,
+                    moduloDestino = modulo,
+                    recibidoPor = request.PersonalUuid,
+                    partidas = partidasNorm.Select(p => new { p.ClaveMedicamento, p.CantidadDevuelta, p.NumeroLote })
+                }));
 
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);

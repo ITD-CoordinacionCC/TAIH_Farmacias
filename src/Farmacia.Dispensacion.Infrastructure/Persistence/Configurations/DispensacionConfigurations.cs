@@ -19,6 +19,7 @@ public sealed class ValidacionDerechoConfiguration : IEntityTypeConfiguration<Va
         builder.Property(x => x.Resultado).HasColumnName("resultado").HasMaxLength(20).IsRequired();
         builder.Property(x => x.Observaciones).HasColumnName("observaciones");
         builder.Property(x => x.FechaValidacion).HasColumnName("fecha_validacion").IsRequired();
+        builder.Property(x => x.UsuarioReferencia).HasColumnName("usuario_referencia").HasMaxLength(100);
     }
 }
 
@@ -40,6 +41,8 @@ public sealed class RecetaConfiguration : IEntityTypeConfiguration<Receta>
         builder.Property(x => x.EsResurtible).HasColumnName("es_resurtible").IsRequired();
         builder.Property(x => x.NumeroResurtidos).HasColumnName("numero_resurtidos").IsRequired();
         builder.Property(x => x.MaximoResurtidos).HasColumnName("maximo_resurtidos").IsRequired();
+        builder.Property(x => x.IntervaloResurtidoDias).HasColumnName("intervalo_resurtido_dias").HasDefaultValue(30).IsRequired();
+        builder.Property(x => x.FechaSiguienteResurtido).HasColumnName("fecha_siguiente_resurtido");
         builder.Property(x => x.Observaciones).HasColumnName("observaciones");
         builder.Property(x => x.FechaRegistro).HasColumnName("fecha_registro").IsRequired();
 
@@ -177,6 +180,11 @@ public sealed class SolicitudUrgenteConfiguration : IEntityTypeConfiguration<Sol
         builder.Property(x => x.FechaSolicitud).HasColumnName("fecha_solicitud").IsRequired();
         builder.Property(x => x.FechaAtencion).HasColumnName("fecha_atencion");
         builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+        builder.Property(x => x.PrecintoId).HasColumnName("precinto_id").HasMaxLength(80);
+        builder.Property(x => x.FechaAperturaPrecinto).HasColumnName("fecha_apertura_precinto");
+        builder.Property(x => x.EstadoConciliacion).HasColumnName("estado_conciliacion").HasMaxLength(20).HasDefaultValue("PENDIENTE").IsRequired();
+        builder.Property(x => x.FechaConciliacion).HasColumnName("fecha_conciliacion");
+        builder.Property(x => x.ConciliadoPor).HasColumnName("conciliado_por").HasMaxLength(100);
     }
 }
 
@@ -197,6 +205,16 @@ public sealed class DespachoConfiguration : IEntityTypeConfiguration<Despacho>
         builder.Property(x => x.FechaEntrega).HasColumnName("fecha_entrega");
         builder.Property(x => x.RecibidoPor).HasColumnName("recibido_por").HasMaxLength(100);
         builder.Property(x => x.Observaciones).HasColumnName("observaciones");
+        builder.Property(x => x.VentanaInicioUtc).HasColumnName("ventana_inicio_utc");
+        builder.Property(x => x.VentanaFinUtc).HasColumnName("ventana_fin_utc");
+        builder.Property(x => x.VersionOrdenes).HasColumnName("version_ordenes").HasMaxLength(100);
+        builder.Property(x => x.TipoIntervencion).HasColumnName("tipo_intervencion").HasMaxLength(100);
+        builder.Property(x => x.AnestesiologoUuid).HasColumnName("anestesiologo_uuid").HasMaxLength(100);
+        builder.Property(x => x.ConsumoRealJson).HasColumnName("consumo_real_json");
+        builder.Property(x => x.HojaConsumoReferencia).HasColumnName("hoja_consumo_referencia").HasMaxLength(100);
+        builder.Property(x => x.EstadoConciliacionKit).HasColumnName("estado_conciliacion_kit").HasMaxLength(20).HasDefaultValue("PENDIENTE").IsRequired();
+        builder.Property(x => x.FechaConciliacionKit).HasColumnName("fecha_conciliacion_kit");
+        builder.Property(x => x.ConciliadoPorKit).HasColumnName("conciliado_por_kit").HasMaxLength(100);
     }
 }
 

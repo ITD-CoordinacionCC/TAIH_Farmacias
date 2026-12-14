@@ -93,7 +93,7 @@ public sealed class InventarioControladosTests
             ModuloOrigen: "CE",
             FolioReferencia: folioReferencia,
             PacienteUuid: "pac-blq-1",
-            MedicoPersonalUuid: null,
+            MedicoPersonalUuid: "med-1",
             CedulaMedico: "1234567",
             CedulaTrabajoSocial: "TS-BLQ-01",
             NssCurp: null,
@@ -143,7 +143,8 @@ public sealed class InventarioControladosTests
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
             // La reserva previa sobre el lote bloqueado ya no puede salir por ventanilla
-            var entrega = await Assert.ThrowsAsync<BusinessRuleException>(() => sender.Send(new ConfirmarEntregaCommand(folioReceta, "aux-uuid-1")));
+            var entrega = await Assert.ThrowsAsync<BusinessRuleException>(() => sender.Send(new ConfirmarEntregaCommand(
+                folioReceta, "aux-uuid-1", PacienteUuidConfirmado: "pac-blq-1", IdentidadConfirmada: true)));
             Assert.Equal("LOTE_BLOQUEADO", entrega.Code);
             Assert.Equal(409, entrega.StatusCode);
         }
@@ -176,7 +177,8 @@ public sealed class InventarioControladosTests
             var liberado = await sender.Send(new CambiarEstadoLoteCommand(
                 Metformina, "LOT-MET-2026A", "LIBERAR", "Alerta descartada por COFEPRIS", "COFEPRIS-2026-118", "sup-uuid-01"));
             Assert.Equal(EstadoLote.Activo, liberado.Estado);
-            var entrega = await sender.Send(new ConfirmarEntregaCommand(folioReceta, "aux-uuid-1"));
+            var entrega = await sender.Send(new ConfirmarEntregaCommand(
+                folioReceta, "aux-uuid-1", PacienteUuidConfirmado: "pac-blq-1", IdentidadConfirmada: true));
             Assert.Equal(EstadoReceta.Entregada, entrega.EstadoReceta);
 
             // El retiro es definitivo

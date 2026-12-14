@@ -17,7 +17,9 @@ public sealed record PartidaDespachoHospitalarioItem(
     string? Dosis = null,
     string? ViaAdministracion = null,
     int? FrecuenciaHoras = null,
-    int CantidadSolicitada = 1);
+    int CantidadSolicitada = 1,
+    bool Suspendida = false,
+    string? OrdenUuid = null);
 
 /// <summary>
 /// Command para SDU y Kits Quirúrgicos (FAR-6 / CDU-08) compatible al 100% con INTEGRACION-FARMACIA.md (Quirófano).
@@ -31,7 +33,12 @@ public sealed record CrearDespachoHospitalarioCommand(
     string CamaOSala,
     string? Prioridad,
     bool? AlergiasValidadasExpediente,
-    IReadOnlyList<PartidaDespachoHospitalarioItem> Partidas) : ICommand<CrearDespachoHospitalarioResponse>;
+    IReadOnlyList<PartidaDespachoHospitalarioItem> Partidas,
+    DateTimeOffset? VentanaInicioUtc = null,
+    DateTimeOffset? VentanaFinUtc = null,
+    string? VersionOrdenes = null,
+    string? TipoIntervencion = null,
+    string? AnestesiologoUuid = null) : ICommand<CrearDespachoHospitalarioResponse>;
 
 public sealed record CrearDespachoHospitalarioResponse(
     string FolioDespacho,
@@ -62,6 +69,24 @@ public sealed class CrearDespachoHospitalarioValidator : AbstractValidator<Crear
             .WithMessage("No se permite solicitar kit/SDU con alergiasValidadasExpediente = false.");
 
         RuleFor(x => x.Partidas).NotEmpty();
+        When(x => NormalizarTipoApi(x.TipoDespacho) == "UNIDOSIS_SDU", () =>
+        {
+            RuleFor(x => x.VentanaInicioUtc).NotNull();
+            RuleFor(x => x.VentanaFinUtc).NotNull();
+            RuleFor(x => x).Must(x => x.VentanaInicioUtc.HasValue && x.VentanaFinUtc.HasValue
+                && x.VentanaFinUtc.Value - x.VentanaInicioUtc.Value == TimeSpan.FromHours(24))
+                .WithMessage("El lote SDU debe cubrir exactamente 24 horas.");
+            RuleFor(x => x.VersionOrdenes).NotEmpty().MaximumLength(30)
+                .WithMessage("Se requiere la versión del snapshot de órdenes médicas vigentes.");
+            RuleForEach(x => x.Partidas).Where(p => !p.Suspendida).ChildRules(partida =>
+                partida.RuleFor(p => p.OrdenUuid).NotEmpty().MaximumLength(100)
+                    .WithMessage("Cada dosis unitaria debe referenciar una orden médica activa."));
+        });
+        When(x => NormalizarTipoApi(x.TipoDespacho) == "KIT_QUIRURGICO", () =>
+        {
+            RuleFor(x => x.TipoIntervencion).NotEmpty().MaximumLength(100);
+            RuleFor(x => x.AnestesiologoUuid).NotEmpty().MaximumLength(100);
+        });
 
         RuleForEach(x => x.Partidas).ChildRules(p =>
         {
@@ -74,7 +99,11 @@ public sealed class CrearDespachoHospitalarioValidator : AbstractValidator<Crear
     }
 
     private static string NormalizarTipoApi(string? tipo) =>
-        tipo?.Trim().ToUpperInvariant() ?? string.Empty;
+        tipo?.Trim().ToUpperInvariant() switch
+        {
+            "SDU" => "UNIDOSIS_SDU",
+            var value => value ?? string.Empty
+        };
 }
 
 public sealed class CrearDespachoHospitalarioHandler
@@ -99,7 +128,11 @@ public sealed class CrearDespachoHospitalarioHandler
         CancellationToken cancellationToken)
     {
         var modulo = ContratoNormalizer.NormalizarModulo(request.ModuloOrigen);
-        var refKey = $"{modulo}:{request.FolioReferencia.Trim()}";
+        var tipoApi = request.TipoDespacho.Trim().ToUpperInvariant();
+        if (tipoApi == "SDU") tipoApi = "UNIDOSIS_SDU";
+        var refKey = tipoApi == "UNIDOSIS_SDU"
+            ? $"{modulo}:{request.FolioReferencia.Trim()}:{request.VersionOrdenes!.Trim()}"
+            : $"{modulo}:{request.FolioReferencia.Trim()}";
 
         var existente = await _writeDb.Despachos
             .FirstOrDefaultAsync(d => d.ReferenciaExterna == refKey, cancellationToken);
@@ -113,8 +146,11 @@ public sealed class CrearDespachoHospitalarioHandler
         }
 
         var partidasNorm = request.Partidas
+            .Where(p => !p.Suspendida)
             .Select(p => p with { ClaveMedicamento = ContratoNormalizer.NormalizarClave(p.ClaveMedicamento) })
             .ToList();
+        if (partidasNorm.Count == 0)
+            throw new BusinessRuleException("DESPACHO_SIN_ORDENES_ACTIVAS", "No hay órdenes activas que preparar en el snapshot recibido.", 400);
 
         var claves = partidasNorm.Select(p => p.ClaveMedicamento).Distinct().ToList();
         var meds = await _writeDb.Medicamentos
@@ -133,7 +169,6 @@ public sealed class CrearDespachoHospitalarioHandler
 
         var ahora = DateTimeOffset.UtcNow;
         var folioDespacho = ContratoNormalizer.GenerarFolio("DSP");
-        var tipoApi = request.TipoDespacho.Trim().ToUpperInvariant();
         var tipoDb = tipoApi == "UNIDOSIS_SDU" ? TipoDespachoHospitalario.Sdu : TipoDespachoHospitalario.KitQuirurgico;
 
         var faltantes = new List<(string Clave, int Faltante)>();
@@ -163,7 +198,12 @@ public sealed class CrearDespachoHospitalarioHandler
                 SolicitadoPor = request.PersonalUuid?.Trim() ?? request.PacienteUuid.Trim(),
                 Estado = EstadoDespacho.EnPreparacion,
                 FechaSolicitud = ahora,
-                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoApi}][PAC:{request.PacienteUuid.Trim()}]"
+                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoApi}][PAC:{request.PacienteUuid.Trim()}]",
+                VentanaInicioUtc = request.VentanaInicioUtc?.ToUniversalTime(),
+                VentanaFinUtc = request.VentanaFinUtc?.ToUniversalTime(),
+                VersionOrdenes = request.VersionOrdenes?.Trim(),
+                TipoIntervencion = request.TipoIntervencion?.Trim(),
+                AnestesiologoUuid = request.AnestesiologoUuid?.Trim()
             };
 
             _writeDb.Despachos.Add(despacho);
@@ -172,7 +212,8 @@ public sealed class CrearDespachoHospitalarioHandler
             _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
                 modulo, folioDespacho, tipoApi,
                 new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, tipoDespacho = tipoApi,
-                    partidas = partidasNorm.Select(p => new { p.ClaveMedicamento, p.CantidadSolicitada }) }));
+                    request.VentanaInicioUtc, request.VentanaFinUtc, request.VersionOrdenes, request.TipoIntervencion,
+                    request.AnestesiologoUuid, partidas = partidasNorm.Select(p => new { p.OrdenUuid, p.ClaveMedicamento, p.Dosis, p.ViaAdministracion, p.FrecuenciaHoras, p.CantidadSolicitada }) }));
 
             foreach (var partida in partidasNorm)
             {
@@ -199,7 +240,9 @@ public sealed class CrearDespachoHospitalarioHandler
                         LoteId = item.Existencia.LoteId,
                         AlmacenId = item.Existencia.AlmacenId,
                         Cantidad = item.CantidadAsignada,
-                        Observaciones = $"Dosis:{partida.Dosis ?? "N/A"} Via:{partida.ViaAdministracion ?? "N/A"}"
+                        Observaciones = $"Orden:{partida.OrdenUuid ?? "N/A"} Dosis:{partida.Dosis ?? "N/A"} Via:{partida.ViaAdministracion ?? "N/A"}" +
+                            (tipoApi == "KIT_QUIRURGICO" && !string.IsNullOrWhiteSpace(med.FraccionControlada)
+                                ? $" [NARCOTICO_ASIGNADO_A:{request.AnestesiologoUuid}]" : string.Empty)
                     });
                 }
 
@@ -241,6 +284,138 @@ public sealed class CrearDespachoHospitalarioHandler
         if (inicio < 0) return null;
         var fin = obs.IndexOf(']', inicio + prefijo.Length);
         return fin > inicio ? obs.Substring(inicio + prefijo.Length, fin - inicio - prefijo.Length) : null;
+    }
+}
+
+public sealed record PartidaConsumoTransoperatorio(string ClaveMedicamento, int CantidadConsumida);
+public sealed record ConciliarConsumoKitCommand(
+    string FolioDespacho,
+    string HojaConsumoReferencia,
+    string Usuario,
+    IReadOnlyList<PartidaConsumoTransoperatorio> Partidas) : ICommand<ConciliarConsumoKitResponse>;
+public sealed record ConciliarConsumoKitResponse(string FolioDespacho, string Estado, string FechaConciliacion);
+
+public sealed class ConciliarConsumoKitValidator : AbstractValidator<ConciliarConsumoKitCommand>
+{
+    public ConciliarConsumoKitValidator()
+    {
+        RuleFor(x => x.FolioDespacho).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.HojaConsumoReferencia).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Usuario).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Partidas).NotNull();
+        RuleForEach(x => x.Partidas).ChildRules(p => p.RuleFor(i => i.CantidadConsumida).GreaterThanOrEqualTo(0));
+    }
+}
+
+public sealed record CancelarSnapshotSduCommand(string FolioDespacho, string Usuario, string Motivo)
+    : ICommand<CancelarSnapshotSduResponse>;
+public sealed record CancelarSnapshotSduResponse(string FolioDespacho, string Estado, bool EsRepetida);
+
+public sealed class CancelarSnapshotSduValidator : AbstractValidator<CancelarSnapshotSduCommand>
+{
+    public CancelarSnapshotSduValidator()
+    {
+        RuleFor(x => x.FolioDespacho).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.Usuario).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Motivo).NotEmpty().MaximumLength(200);
+    }
+}
+
+public sealed class CancelarSnapshotSduHandler : IRequestHandler<CancelarSnapshotSduCommand, CancelarSnapshotSduResponse>
+{
+    private readonly IWriteDbContext _db;
+    public CancelarSnapshotSduHandler(IWriteDbContext db) => _db = db;
+
+    public async Task<CancelarSnapshotSduResponse> Handle(CancelarSnapshotSduCommand request, CancellationToken cancellationToken)
+    {
+        var marca = ContratoNormalizer.ConstruirMarcaFolio(request.FolioDespacho.Trim());
+        var despacho = await _db.Despachos.Include(x => x.Detalles)
+            .FirstOrDefaultAsync(x => x.Observaciones != null && x.Observaciones.Contains(marca), cancellationToken);
+        if (despacho is null)
+            throw new NotFoundException("DESPACHO_NO_ENCONTRADO", $"No existe el snapshot '{request.FolioDespacho}'.");
+        if (despacho.TipoDespacho != TipoDespachoHospitalario.Sdu)
+            throw new BusinessRuleException("NO_ES_SDU", "Solo se pueden sustituir lotes de dosis unitaria.");
+        if (despacho.Estado == EstadoDespacho.Cancelado)
+            return new CancelarSnapshotSduResponse(request.FolioDespacho, "CANCELADO", true);
+        if (despacho.Estado != EstadoDespacho.EnPreparacion)
+            throw new BusinessRuleException("SDU_NO_CANCELABLE", "Un lote SDU ya despachado no se puede reemplazar.");
+
+        var ahora = DateTimeOffset.UtcNow;
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            foreach (var linea in despacho.Detalles)
+                await InventarioPepsHelper.LiberarReservaAsync(_db, linea.LoteId, linea.AlmacenId, linea.Cantidad, ahora, ct);
+            despacho.Estado = EstadoDespacho.Cancelado;
+            var observaciones = despacho.Observaciones ?? string.Empty;
+            var estadoActual = CrearDespachoHospitalarioHandler.ExtraerMarca(observaciones, "[EST_API:");
+            if (estadoActual is not null)
+                observaciones = observaciones.Replace($"[EST_API:{estadoActual}]", "[EST_API:CANCELADO]", StringComparison.Ordinal);
+            despacho.Observaciones = $"{observaciones} [CANCELACION:{request.Motivo.Trim()}]";
+            var (moduloOrigen, _) = ConsultarDespachoHospitalarioHandler.SepararReferenciaExterna(despacho.ReferenciaExterna);
+            _db.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
+                moduloOrigen, request.FolioDespacho, "SNAPSHOT_SDU_CANCELADO",
+                new { request.FolioDespacho, request.Usuario, request.Motivo, despacho.VersionOrdenes }));
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
+        return new CancelarSnapshotSduResponse(request.FolioDespacho, "CANCELADO", false);
+    }
+}
+
+public sealed class ConciliarConsumoKitHandler : IRequestHandler<ConciliarConsumoKitCommand, ConciliarConsumoKitResponse>
+{
+    private readonly IWriteDbContext _db;
+
+    public ConciliarConsumoKitHandler(IWriteDbContext db) => _db = db;
+
+    public async Task<ConciliarConsumoKitResponse> Handle(ConciliarConsumoKitCommand request, CancellationToken cancellationToken)
+    {
+        var marca = ContratoNormalizer.ConstruirMarcaFolio(request.FolioDespacho.Trim());
+        var despacho = await _db.Despachos.Include(x => x.Detalles)
+            .FirstOrDefaultAsync(x => x.Observaciones != null && x.Observaciones.Contains(marca), cancellationToken);
+        if (despacho is null)
+            throw new NotFoundException("DESPACHO_NO_ENCONTRADO", $"No existe el kit '{request.FolioDespacho}'.");
+        if (despacho.TipoDespacho != TipoDespachoHospitalario.KitQuirurgico || despacho.Estado != EstadoDespacho.Despachado)
+            throw new BusinessRuleException("KIT_NO_DESPACHADO", "Solo se concilian kits quirúrgicos que ya fueron despachados.");
+        if (!string.Equals(despacho.AnestesiologoUuid, request.Usuario.Trim(), StringComparison.Ordinal))
+            throw new BusinessRuleException("ANESTESIOLOGO_NO_ASIGNADO", "La conciliación debe realizarla el anestesiólogo asignado al kit.", 403);
+        if (despacho.EstadoConciliacionKit == "CONCILIADA")
+        {
+            if (despacho.HojaConsumoReferencia == request.HojaConsumoReferencia.Trim())
+                return new ConciliarConsumoKitResponse(request.FolioDespacho, "CONCILIADA", ContratoNormalizer.FormatearFechaHora(despacho.FechaConciliacionKit ?? despacho.FechaSolicitud));
+            throw new BusinessRuleException("KIT_YA_CONCILIADO", "El kit ya tiene una hoja de consumo conciliada.");
+        }
+
+        var detalleIds = despacho.Detalles.Select(x => x.MedicamentoId).Distinct().ToList();
+        var controlados = await _db.Medicamentos
+            .Where(x => detalleIds.Contains(x.MedicamentoId) && x.FraccionControlada != null)
+            .ToDictionaryAsync(x => x.MedicamentoId, cancellationToken);
+        var entregadoPorClave = despacho.Detalles
+            .Where(x => controlados.ContainsKey(x.MedicamentoId))
+            .GroupBy(x => controlados[x.MedicamentoId].ClaveInstitucional)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Cantidad), StringComparer.OrdinalIgnoreCase);
+        var consumidoPorClave = request.Partidas
+            .GroupBy(x => ContratoNormalizer.NormalizarClave(x.ClaveMedicamento), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.CantidadConsumida), StringComparer.OrdinalIgnoreCase);
+
+        if (request.Partidas.Any(x => x.CantidadConsumida < 0))
+            throw new BusinessRuleException("CONSUMO_INVALIDO", "Las cantidades consumidas no pueden ser negativas.", 400);
+        foreach (var (clave, entregado) in entregadoPorClave)
+        {
+            if (!consumidoPorClave.TryGetValue(clave, out var consumido))
+                throw new BusinessRuleException("NARCOTICO_SIN_CONCILIAR", $"Falta conciliar el narcótico {clave}.", 400);
+            if (consumido > entregado)
+                throw new BusinessRuleException("CONSUMO_EXCEDE_KIT", $"El consumo de {clave} excede las {entregado} piezas asignadas.", 400);
+        }
+
+        var ahora = DateTimeOffset.UtcNow;
+        despacho.ConsumoRealJson = System.Text.Json.JsonSerializer.Serialize(request.Partidas);
+        despacho.HojaConsumoReferencia = request.HojaConsumoReferencia.Trim();
+        despacho.EstadoConciliacionKit = "CONCILIADA";
+        despacho.FechaConciliacionKit = ahora;
+        despacho.ConciliadoPorKit = request.Usuario.Trim();
+        despacho.Observaciones = $"{despacho.Observaciones} [CONSUMO_CONCILIADO:{request.HojaConsumoReferencia.Trim()}]";
+        await _db.SaveChangesAsync(cancellationToken);
+        return new ConciliarConsumoKitResponse(request.FolioDespacho, "CONCILIADA", ContratoNormalizer.FormatearFechaHora(ahora));
     }
 }
 
@@ -287,15 +462,18 @@ public sealed class CrearDespachoEspecializadoHandler
 {
     private readonly IWriteDbContext _writeDb;
     private readonly IAlmacenClient _almacenClient;
+    private readonly IExpedienteClient _expedienteClient;
     private readonly IMemoryCache _cache;
 
     public CrearDespachoEspecializadoHandler(
         IWriteDbContext writeDb,
         IAlmacenClient almacenClient,
+        IExpedienteClient expedienteClient,
         IMemoryCache cache)
     {
         _writeDb = writeDb;
         _almacenClient = almacenClient;
+        _expedienteClient = expedienteClient;
         _cache = cache;
     }
 
@@ -310,7 +488,9 @@ public sealed class CrearDespachoEspecializadoHandler
             .Include(d => d.Detalles)
             .FirstOrDefaultAsync(d => d.ReferenciaExterna == refKey, cancellationToken);
 
-        if (existente is not null)
+        var esRevalidacion = existente is not null
+                             && CrearDespachoHospitalarioHandler.ExtraerMarca(existente.Observaciones, "[EST_API:") == "PENDIENTE_VALIDACION_RENAL";
+        if (existente is not null && !esRevalidacion)
         {
             var folioPrevio = ContratoNormalizer.ExtraerFolioDeObservaciones(existente.Observaciones)
                               ?? $"FAR-ESP-{existente.DespachoId:D6}";
@@ -330,33 +510,45 @@ public sealed class CrearDespachoEspecializadoHandler
         }
 
         var ahora = DateTimeOffset.UtcNow;
-        var folioDespacho = ContratoNormalizer.GenerarFolio("ESP");
+        var folioDespacho = existente is null
+            ? ContratoNormalizer.GenerarFolio("ESP")
+            : ContratoNormalizer.ExtraerFolioDeObservaciones(existente.Observaciones) ?? ContratoNormalizer.GenerarFolio("ESP");
         var tipoInsumo = request.TipoInsumo.Trim().ToUpperInvariant();
         var tipoDb = tipoInsumo == "HEMODERIVADO_INDUSTRIAL"
             ? TipoDespachoHospitalario.BancoSangre
             : TipoDespachoHospitalario.Imagenologia;
 
-        if (tipoInsumo == "MEDIO_CONTRASTE" && request.FuncionRenalValidada != true)
+        LaboratoriosPacienteResult? validacionRenal = null;
+        if (tipoInsumo == "MEDIO_CONTRASTE")
         {
-            var estadoBloq = request.FuncionRenalValidada == false
-                ? "BLOQUEADO_NEFROTOXICIDAD"
-                : "PENDIENTE_VALIDACION_RENAL";
-            _writeDb.Despachos.Add(new Despacho
-            {
-                TipoDespacho = tipoDb,
-                Destino = modulo == "BS" ? "BANCO_DE_SANGRE" : "IMAGENOLOGIA",
-                ReferenciaExterna = refKey,
-                SolicitadoPor = request.PersonalUuid?.Trim() ?? request.PacienteUuid.Trim(),
-                Estado = EstadoDespacho.Cancelado,
-                FechaSolicitud = ahora,
-                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoInsumo}][EST_API:{estadoBloq}] " +
-                                (request.FuncionRenalValidada == false
-                                    ? "Bloqueado por nefrotoxicidad."
-                                    : "Pendiente de resultado renal del Expediente Clínico.")
-            });
-            await _writeDb.SaveChangesAsync(cancellationToken);
+            validacionRenal = await _expedienteClient.ObtenerLaboratoriosAsync(request.PacienteUuid, cancellationToken);
+            var renalDisponible = validacionRenal.ModuloDisponible && validacionRenal.Encontrado && validacionRenal.Tfg.HasValue;
+            var estadoRenal = !renalDisponible
+                ? "PENDIENTE_VALIDACION_RENAL"
+                : validacionRenal.Tfg < 30m ? "BLOQUEADO_NEFROTOXICIDAD" : null;
 
-            return new CrearDespachoEspecializadoResponse(folioDespacho, estadoBloq, null, null, false);
+            if (estadoRenal is not null)
+            {
+                var despachoPendiente = existente ?? new Despacho
+                {
+                    TipoDespacho = tipoDb,
+                    Destino = modulo == "BS" ? "BANCO_DE_SANGRE" : "IMAGENOLOGIA",
+                    ReferenciaExterna = refKey,
+                    SolicitadoPor = request.PersonalUuid?.Trim() ?? request.PacienteUuid.Trim(),
+                    Estado = EstadoDespacho.Cancelado,
+                    FechaSolicitud = ahora,
+                    Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoInsumo}][PAC:{request.PacienteUuid.Trim()}]"
+                };
+                despachoPendiente.Observaciones = ActualizarMarca(despachoPendiente.Observaciones, "[EST_API:", estadoRenal)
+                    + (validacionRenal.Tfg is null ? string.Empty : $"[TFG:{validacionRenal.Tfg.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}]")
+                    + (validacionRenal.FechaMuestra is null ? string.Empty : $"[FECHA_MUESTRA_RENAL:{validacionRenal.FechaMuestra}]");
+                if (existente is null) _writeDb.Despachos.Add(despachoPendiente);
+                await _writeDb.SaveChangesAsync(cancellationToken);
+
+                return new CrearDespachoEspecializadoResponse(
+                    ContratoNormalizer.ExtraerFolioDeObservaciones(despachoPendiente.Observaciones) ?? folioDespacho,
+                    estadoRenal, null, null, existente is not null);
+            }
         }
 
         string? numeroLote = null;
@@ -365,7 +557,7 @@ public sealed class CrearDespachoEspecializadoHandler
 
         await _writeDb.ExecuteInTransactionAsync(async ct =>
         {
-            var despacho = new Despacho
+            var despacho = existente ?? new Despacho
             {
                 TipoDespacho = tipoDb,
                 Destino = modulo == "BS" ? "BANCO_DE_SANGRE" : "IMAGENOLOGIA",
@@ -373,16 +565,24 @@ public sealed class CrearDespachoEspecializadoHandler
                 SolicitadoPor = request.PersonalUuid?.Trim() ?? request.PacienteUuid.Trim(),
                 Estado = EstadoDespacho.EnPreparacion,
                 FechaSolicitud = ahora,
-                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoInsumo}]"
+                Observaciones = $"{ContratoNormalizer.ConstruirMarcaFolio(folioDespacho)}[TIPO_API:{tipoInsumo}][PAC:{request.PacienteUuid.Trim()}]"
             };
 
-            _writeDb.Despachos.Add(despacho);
+            if (existente is null) _writeDb.Despachos.Add(despacho);
+            despacho.Estado = EstadoDespacho.EnPreparacion;
+            despacho.Observaciones = ActualizarMarca(despacho.Observaciones, "[EST_API:", "PREPARANDO")
+                                     + (validacionRenal?.Tfg is null ? string.Empty : $"[TFG:{validacionRenal.Tfg.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}]")
+                                     + (validacionRenal?.FechaMuestra is null ? string.Empty : $"[FECHA_MUESTRA_RENAL:{validacionRenal.FechaMuestra}]");
             await _writeDb.SaveChangesAsync(ct);
 
-            _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
-                modulo, folioDespacho, tipoInsumo,
-                new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, tipoInsumo,
-                    request.ClaveMedicamento, request.CantidadSolicitada, request.PacienteUuid }));
+            if (existente is null)
+            {
+                _writeDb.BitacoraIntermodular.Add(EnviosIntermodularesHelper.Crear(
+                    modulo, folioDespacho, tipoInsumo,
+                    new { folioDespacho, moduloDestino = modulo, request.FolioReferencia, tipoInsumo,
+                        request.ClaveMedicamento, request.CantidadSolicitada, request.PacienteUuid,
+                        tfg = validacionRenal?.Tfg, fechaMuestraRenal = validacionRenal?.FechaMuestra }));
+            }
 
             var peps = await InventarioPepsHelper.AsignarAsync(
                 _writeDb,
@@ -417,7 +617,7 @@ public sealed class CrearDespachoEspecializadoHandler
             }
 
             var estadoApi = peps.CantidadFaltante == 0 ? "LISTO_PARA_ENTREGA" : "PENDIENTE";
-            despacho.Observaciones += $"[EST_API:{estadoApi}]" +
+            despacho.Observaciones = ActualizarMarca(despacho.Observaciones, "[EST_API:", estadoApi) +
                                       (numeroLote is null ? string.Empty : $"[LOTE:{numeroLote}][CAD:{fechaCaducidad}]");
             await _writeDb.SaveChangesAsync(ct);
         }, cancellationToken);
@@ -435,7 +635,14 @@ public sealed class CrearDespachoEspecializadoHandler
         }
 
         var estadoFinal = faltante == 0 ? "LISTO_PARA_ENTREGA" : "PENDIENTE";
-        return new CrearDespachoEspecializadoResponse(folioDespacho, estadoFinal, numeroLote, fechaCaducidad, false);
+        return new CrearDespachoEspecializadoResponse(folioDespacho, estadoFinal, numeroLote, fechaCaducidad, existente is not null);
+    }
+
+    private static string ActualizarMarca(string? observaciones, string prefijo, string valor)
+    {
+        var texto = observaciones ?? string.Empty;
+        var anterior = CrearDespachoHospitalarioHandler.ExtraerMarca(texto, prefijo);
+        return anterior is null ? texto + $"{prefijo}{valor}]" : texto.Replace($"{prefijo}{anterior}]", $"{prefijo}{valor}]", StringComparison.Ordinal);
     }
 }
 
@@ -445,7 +652,20 @@ public sealed record EstadoDespachoHospitalarioResponse(
     string? FolioReferencia,
     string TipoDespacho,
     string Estado,
-    string FechaDespacho);
+    string FechaDespacho,
+    string? PrecintoId = null,
+    string? EstadoConciliacion = null,
+    string? AnestesiologoUuid = null,
+    string? TipoIntervencion = null,
+    string? EstadoConciliacionKit = null,
+    IReadOnlyList<PartidaDespachoEstadoDto>? Partidas = null);
+
+public sealed record PartidaDespachoEstadoDto(
+    string ClaveMedicamento,
+    string DenominacionGenerica,
+    int Cantidad,
+    bool EsControlado,
+    string? DetalleClinico);
 
 public sealed record EstadoDespachoEspecializadoResponse(
     string FolioDespacho,
@@ -454,7 +674,17 @@ public sealed record EstadoDespachoEspecializadoResponse(
     string TipoInsumo,
     string Estado,
     string? NumeroLote,
-    string? FechaCaducidad);
+    string? FechaCaducidad,
+    string? PacienteUuid = null,
+    decimal? TfgValidada = null,
+    string? FechaMuestraRenal = null,
+    IReadOnlyList<PartidaEspecializadaDto>? Partidas = null);
+
+public sealed record PartidaEspecializadaDto(
+    string ClaveMedicamento,
+    string NumeroLote,
+    string FechaCaducidad,
+    int Cantidad);
 
 /// <summary>
 /// Query FAR-7: Consulta de despacho hospitalario (FAR-DSP-*) o urgente (FAR-URG-*) desde Réplica Read-Only.
@@ -487,14 +717,29 @@ public sealed class ConsultarDespachoHospitalarioHandler
         var marcaFolio = ContratoNormalizer.ConstruirMarcaFolio(folio);
 
         var despacho = await _readDb.Despachos
+            .Include(d => d.Detalles)
             .FirstOrDefaultAsync(d => d.Observaciones != null && d.Observaciones.Contains(marcaFolio), cancellationToken);
 
         if (despacho is not null)
         {
-            var (modulo, refExt) = SepararReferenciaExterna(despacho.ReferenciaExterna);
+            var (modulo, refExt) = SepararReferenciaExterna(despacho.ReferenciaExterna, despacho.VersionOrdenes);
             var tipoApi = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[TIPO_API:") ?? despacho.TipoDespacho;
             var estadoApi = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[EST_API:") ?? "PREPARANDO";
             var fecha = despacho.FechaEntrega ?? despacho.FechaSolicitud;
+            var idsMedicamentos = despacho.Detalles.Select(d => d.MedicamentoId).Distinct().ToList();
+            var medicamentos = await _readDb.Medicamentos
+                .Where(m => idsMedicamentos.Contains(m.MedicamentoId))
+                .ToDictionaryAsync(m => m.MedicamentoId, cancellationToken);
+            var partidas = despacho.Detalles.Select(d =>
+            {
+                medicamentos.TryGetValue(d.MedicamentoId, out var med);
+                return new PartidaDespachoEstadoDto(
+                    med?.ClaveInstitucional ?? string.Empty,
+                    med?.DenominacionGenerica ?? string.Empty,
+                    d.Cantidad,
+                    !string.IsNullOrWhiteSpace(med?.FraccionControlada),
+                    d.Observaciones);
+            }).ToList();
 
             return new EstadoDespachoHospitalarioResponse(
                 FolioDespacho: folio,
@@ -502,7 +747,11 @@ public sealed class ConsultarDespachoHospitalarioHandler
                 FolioReferencia: refExt,
                 TipoDespacho: tipoApi,
                 Estado: estadoApi,
-                FechaDespacho: ContratoNormalizer.FormatearFechaHora(fecha));
+                FechaDespacho: ContratoNormalizer.FormatearFechaHora(fecha),
+                AnestesiologoUuid: despacho.AnestesiologoUuid,
+                TipoIntervencion: despacho.TipoIntervencion,
+                EstadoConciliacionKit: despacho.EstadoConciliacionKit,
+                Partidas: partidas);
         }
 
         // FAR-7 explícitamente cubre también despachos urgentes (FAR-URG-*)
@@ -521,18 +770,27 @@ public sealed class ConsultarDespachoHospitalarioHandler
                 FolioReferencia: refExt,
                 TipoDespacho: "URGENTE",
                 Estado: estadoApi,
-                FechaDespacho: ContratoNormalizer.FormatearFechaHora(fecha));
+                FechaDespacho: ContratoNormalizer.FormatearFechaHora(fecha),
+                PrecintoId: urgente.PrecintoId,
+                EstadoConciliacion: urgente.EstadoConciliacion);
         }
 
         throw new NotFoundException("DESPACHO_NO_ENCONTRADO", $"No existe un despacho con folio '{folio}'.");
     }
 
-    internal static (string Modulo, string? FolioRef) SepararReferenciaExterna(string? refExterna)
+    internal static (string Modulo, string? FolioRef) SepararReferenciaExterna(string? refExterna, string? versionOrdenes = null)
     {
         if (string.IsNullOrWhiteSpace(refExterna)) return ("OTRO", null);
         var idx = refExterna.IndexOf(':', StringComparison.Ordinal);
+        var folioRef = idx > 0 ? refExterna[(idx + 1)..] : refExterna;
+        if (!string.IsNullOrWhiteSpace(versionOrdenes))
+        {
+            var sufijoVersion = $":{versionOrdenes}";
+            if (folioRef.EndsWith(sufijoVersion, StringComparison.Ordinal))
+                folioRef = folioRef[..^sufijoVersion.Length];
+        }
         return idx > 0
-            ? (refExterna[..idx], refExterna[(idx + 1)..])
+            ? (refExterna[..idx], folioRef)
             : ("OTRO", refExterna);
     }
 }
@@ -687,6 +945,7 @@ public sealed class ConsultarDespachoEspecializadoHandler
         var marcaFolio = ContratoNormalizer.ConstruirMarcaFolio(folio);
 
         var despacho = await _readDb.Despachos
+            .Include(d => d.Detalles)
             .FirstOrDefaultAsync(d => d.Observaciones != null && d.Observaciones.Contains(marcaFolio), cancellationToken);
 
         if (despacho is null)
@@ -699,6 +958,19 @@ public sealed class ConsultarDespachoEspecializadoHandler
         var estadoApi = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[EST_API:") ?? "LISTO_PARA_ENTREGA";
         var lote = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[LOTE:");
         var cad = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[CAD:");
+        var paciente = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[PAC:");
+        var tfgTexto = CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[TFG:");
+        decimal? tfg = decimal.TryParse(tfgTexto, System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture, out var tfgParseado) ? tfgParseado : null;
+        var filasPartidas = await (from detalle in _readDb.DetallesDespacho
+                                   join medicamento in _readDb.Medicamentos on detalle.MedicamentoId equals medicamento.MedicamentoId
+                                   join loteInventario in _readDb.Lotes on detalle.LoteId equals loteInventario.LoteId
+                                   where detalle.DespachoId == despacho.DespachoId
+                                   select new { medicamento.ClaveInstitucional, loteInventario.NumeroLote,
+                                       loteInventario.FechaCaducidad, detalle.Cantidad })
+            .ToListAsync(cancellationToken);
+        var partidas = filasPartidas.Select(x => new PartidaEspecializadaDto(
+            x.ClaveInstitucional, x.NumeroLote, x.FechaCaducidad.ToString("yyyy-MM-dd"), x.Cantidad)).ToList();
 
         return new EstadoDespachoEspecializadoResponse(
             FolioDespacho: folio,
@@ -707,6 +979,10 @@ public sealed class ConsultarDespachoEspecializadoHandler
             TipoInsumo: tipoInsumo,
             Estado: estadoApi,
             NumeroLote: lote,
-            FechaCaducidad: cad);
+            FechaCaducidad: cad,
+            PacienteUuid: paciente,
+            TfgValidada: tfg,
+            FechaMuestraRenal: CrearDespachoHospitalarioHandler.ExtraerMarca(despacho.Observaciones, "[FECHA_MUESTRA_RENAL:"),
+            Partidas: partidas);
     }
 }

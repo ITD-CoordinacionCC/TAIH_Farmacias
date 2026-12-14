@@ -45,6 +45,7 @@ public sealed class PisoHospitalarioModuloTests
     {
         await using var factory = CrearFactory();
         var client = await ClienteConTokenAsync(factory);
+        var inicioVentana = DateTimeOffset.UtcNow;
 
         // Cuerpo de Piso: además de los campos del contrato trae habitacion, cama y otros que se ignoran.
         var cuerpo = new
@@ -65,6 +66,9 @@ public sealed class PisoHospitalarioModuloTests
                     solicitanteUuid = Medico,
                     medicoPersonalUuid = Medico,
                     prioridad = "NORMAL",
+                    ventanaInicioUtc = inicioVentana,
+                    ventanaFinUtc = inicioVentana.AddHours(24),
+                    versionOrdenes = "v1",
                     partidas = new[]
                     {
                         new
@@ -74,6 +78,7 @@ public sealed class PisoHospitalarioModuloTests
                             viaAdministracion = "ORAL",
                             frecuenciaHoras = (int?)8,
                             duracionDias = (int?)1,
+                            ordenUuid = "orden-ph-1",
                             cantidadSolicitada = 3
                         }
                     }

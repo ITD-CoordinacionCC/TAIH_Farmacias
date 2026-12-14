@@ -31,7 +31,8 @@ public sealed class DerechosController : ControllerBase
             throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
         }
 
-        var result = await _sender.Send(body.Data.Attributes, cancellationToken);
+        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name;
+        var result = await _sender.Send(body.Data.Attributes with { UsuarioReferencia = actor }, cancellationToken);
         return Ok(ContratoHelper.Envolver("derechoPaciente", result));
     }
 }
