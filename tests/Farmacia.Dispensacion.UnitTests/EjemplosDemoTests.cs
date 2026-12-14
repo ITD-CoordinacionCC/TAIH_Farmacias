@@ -66,6 +66,7 @@ public sealed class EjemplosDemoTests
                 attributes = new
                 {
                     moduloOrigen = "CE", folioReferencia = "CE-PRUEBA-SWAGGER", pacienteUuid = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                    medicoPersonalUuid = "22222222-2222-4222-8222-222222222222",
                     cedulaMedico = "12345678", tipoReceta = "ORDINARIA", alergiasValidadasExpediente = true,
                     partidas = new[] { new { claveMedicamento = "010000010400", dosis = "500 mg", viaAdministracion = "ORAL", frecuenciaHoras = 8, duracionDias = 3, cantidadSolicitada = 2 } }
                 }
