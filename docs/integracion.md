@@ -105,6 +105,7 @@ Content-Type: application/json
       "pacienteUuid": "7f1c2a90-5b3e-4d21-9a8c-0e6f4b2d1a33",
       "medicoPersonalUuid": "afcfc87c-6389-4d72-8916-a13ec498d5b3",
       "cedulaMedico": "1234567",
+      "cedulaTrabajoSocial": "TS-2026-00412",
       "tipoReceta": "ORDINARIA",
       "alergiasValidadasExpediente": true,
       "fechaEmision": "2026-12-11T09:00:00",
@@ -140,8 +141,11 @@ La respuesta observada fue HTTP `201 Created`:
 }
 ```
 
-Se requiere `medicoPersonalUuid` o `cedulaMedico`. `tipoReceta` acepta `ORDINARIA` o `RESURTIBLE`; esta última
-también necesita `entregasAutorizadas` entre 2 y 6. `fechaEmision` se envía como hora local sin sufijo `Z`.
+`medicoPersonalUuid` es obligatorio: Farmacia consulta a Trabajo Social y verifica que la cédula recibida coincida
+con la asociada al UUID. Antes de reservar, consulta la vigencia del paciente; una respuesta vencida o una
+indisponibilidad del servicio bloquea el surtido y deja auditoría con el usuario del token, hora y resultado.
+`tipoReceta` acepta `ORDINARIA` o `RESURTIBLE`; esta última también necesita `entregasAutorizadas` entre 2 y 6
+y puede indicar `intervaloResurtidoDias` (predeterminado: 30). `fechaEmision` se envía como hora local sin sufijo `Z`.
 Repetir la misma pareja `moduloOrigen` + `folioReferencia` es idempotente y responde HTTP `200`.
 
 ## FAR-4 — Consultar una receta
@@ -194,8 +198,12 @@ Content-Type: application/json
       "camaOSala": "PISO-2-CAMA-12",
       "prioridad": "NORMAL",
       "alergiasValidadasExpediente": true,
+      "ventanaInicioUtc": "2026-12-11T00:00:00Z",
+      "ventanaFinUtc": "2026-12-12T00:00:00Z",
+      "versionOrdenes": "ORD-20261211-01",
       "partidas": [
         {
+          "ordenUuid": "9a8bc987-4a10-4a90-8d1f-012345678901",
           "claveMedicamento": "010.000.0104.00",
           "dosis": "500 mg",
           "viaAdministracion": "ORAL",
@@ -207,6 +215,14 @@ Content-Type: application/json
   }
 }
 ```
+
+El lote SDU debe abarcar exactamente 24 horas, incluir una versión del snapshot y referenciar cada orden activa.
+Para aplicar cambios o suspensiones, Farmacia cancela el snapshot anterior sin despacharlo y libera sus reservas;
+el módulo de piso reenvía después el snapshot vigente con una nueva versión.
+
+Para kits, `tipoIntervencion` y `anestesiologoUuid` son obligatorios. El detalle queda ligado a la intervención y
+los medicamentos controlados se asignan al anestesiólogo. Una vez despachado, se registra el consumo real con
+`POST /api/despachos-hospitalarios/{folioDespacho}/conciliar-consumo` y el folio de la hoja transoperatoria.
 
 La respuesta observada fue HTTP `201 Created`:
 

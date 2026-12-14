@@ -17,9 +17,9 @@ Genera vale con folio oficial y vigencia cuando una clave del cuadro básico car
 
 ## Criterios de aceptación
 
-- [ ] Detecta cuando una clave prescrita no tiene existencia física.
-- [ ] Genera un vale con folio oficial, código de barras y fecha de vigencia.
-- [ ] Devuelve el folio del vale a Consulta Externa.
+- [x] Detecta cuando una clave prescrita no tiene existencia física.
+- [x] Genera un vale con folio oficial, código de barras y fecha de vigencia.
+- [x] Devuelve el folio del vale a Consulta Externa.
 
 ## Flujo principal
 

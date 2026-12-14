@@ -84,7 +84,9 @@ public sealed class VentanillaModel(FarmaciaApiClient api, CatalogoService catal
             new
             {
                 auxiliarPersonalUuid = PersonalUuid,
-                observaciones = string.IsNullOrWhiteSpace(Entrega.Observaciones) ? null : Entrega.Observaciones.Trim()
+                observaciones = string.IsNullOrWhiteSpace(Entrega.Observaciones) ? null : Entrega.Observaciones.Trim(),
+                pacienteUuidConfirmado = Entrega.PacienteUuidConfirmado?.Trim(),
+                identidadConfirmada = Entrega.IdentidadConfirmada
             },
             cancelacion);
 
@@ -123,7 +125,7 @@ public sealed class VentanillaModel(FarmaciaApiClient api, CatalogoService catal
             moduloOrigen = n.ModuloOrigen,
             folioReferencia = folioRef,
             pacienteUuid = n.PacienteUuid.Trim(),
-            medicoPersonalUuid = (string?)null,
+            medicoPersonalUuid = n.MedicoPersonalUuid.Trim(),
             cedulaMedico = n.CedulaMedico.Trim(),
             cedulaTrabajoSocial = string.IsNullOrWhiteSpace(n.CedulaTrabajoSocial) ? null : n.CedulaTrabajoSocial.Trim(),
             nssCurp = (string?)null,
@@ -189,6 +191,13 @@ public sealed class VentanillaModel(FarmaciaApiClient api, CatalogoService catal
 
 public sealed class FormularioEntregaVentanilla
 {
+    [Display(Name = "UUID del paciente identificado")]
+    [StringLength(100)]
+    public string? PacienteUuidConfirmado { get; set; }
+
+    [Display(Name = "Confirmé la identidad del paciente contra su identificación")]
+    public bool IdentidadConfirmada { get; set; }
+
     [Display(Name = "Observaciones de entrega (opcional)")]
     [StringLength(200)]
     public string? Observaciones { get; set; }
@@ -213,6 +222,11 @@ public sealed class FormularioRecetaManual
     [Display(Name = "Cédula del médico")]
     [StringLength(50)]
     public string CedulaMedico { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Escribe el UUID del médico para validar su cédula con Trabajo Social.")]
+    [Display(Name = "Médico (UUID de Trabajo Social)")]
+    [StringLength(100)]
+    public string MedicoPersonalUuid { get; set; } = string.Empty;
 
     [Display(Name = "Cédula Trabajo Social (opcional)")]
     [StringLength(50)]

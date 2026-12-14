@@ -17,9 +17,9 @@ Valida vigencia del vale y realiza la entrega física cuando el lote arriba al h
 
 ## Criterios de aceptación
 
-- [ ] Valida la vigencia y el estado del vale.
-- [ ] Surte con asignación PEPS cuando el lote ya está disponible.
-- [ ] Marca el vale como canjeado y bloquea un segundo canje.
+- [x] Valida la vigencia y el estado del vale.
+- [x] Surte con asignación PEPS cuando el lote ya está disponible.
+- [x] Marca el vale como canjeado y bloquea un segundo canje.
 
 ## Flujo principal
 

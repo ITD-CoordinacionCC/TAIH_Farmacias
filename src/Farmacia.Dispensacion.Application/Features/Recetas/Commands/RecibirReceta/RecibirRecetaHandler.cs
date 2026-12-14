@@ -60,6 +60,57 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsRepetida: true);
         }
 
+        // La receta no se procesa ni reserva inventario si Trabajo Social no confirma vigencia.
+        var derechoExterno = await _trabajoSocialClient.ValidarDerechosAsync(
+            request.CedulaTrabajoSocial,
+            request.NssCurp,
+            request.PacienteUuid,
+            cancellationToken);
+        var resultadoDerecho = !derechoExterno.ModuloDisponible
+            ? ResultadoDerecho.Pendiente
+            : derechoExterno.Vigente
+                ? ResultadoDerecho.Autorizado
+                : ResultadoDerecho.Rechazado;
+        var motivoDerecho = !derechoExterno.ModuloDisponible
+            ? derechoExterno.Observaciones ?? "No fue posible confirmar la vigencia con Trabajo Social."
+            : !derechoExterno.Vigente
+                ? derechoExterno.Observaciones ?? "El paciente no tiene vigencia de derechos activa."
+                : null;
+
+        _writeDb.ValidacionesDerecho.Add(new ValidacionDerecho
+        {
+            PacienteReferencia = request.PacienteUuid,
+            NssCurp = string.IsNullOrWhiteSpace(request.NssCurp) ? "NO_PROPORCIONADO" : request.NssCurp.Trim(),
+            CedulaTrabajoSocial = string.IsNullOrWhiteSpace(request.CedulaTrabajoSocial) ? null : request.CedulaTrabajoSocial.Trim(),
+            DerechoVigente = derechoExterno.Vigente,
+            Resultado = resultadoDerecho,
+            Observaciones = motivoDerecho ?? derechoExterno.Observaciones,
+            FechaValidacion = DateTimeOffset.UtcNow,
+            UsuarioReferencia = request.UsuarioReferencia?.Trim()
+        });
+        await _writeDb.SaveChangesAsync(cancellationToken);
+
+        if (motivoDerecho is not null)
+        {
+            var folioRechazada = ContratoNormalizer.GenerarFolio("REC");
+            var fechaRechazo = new DateTimeOffset(DateTime.SpecifyKind(request.FechaEmision, DateTimeKind.Local));
+            _writeDb.Recetas.Add(new Receta
+            {
+                Folio = folioRechazada,
+                PacienteReferencia = request.PacienteUuid,
+                MedicoCedula = request.CedulaMedico?.Trim() ?? "PENDIENTE_TS",
+                FechaPrescripcion = fechaRechazo.ToUniversalTime(),
+                FechaVigencia = DateOnly.FromDateTime(request.FechaEmision.AddDays(3)),
+                Origen = OrigenReceta.MapearDesdeCodigoModulo(moduloCodigo),
+                Estado = EstadoReceta.Rechazada,
+                EsResurtible = false,
+                Observaciones = $"{marcaReferencia} {motivoDerecho}",
+                FechaRegistro = DateTimeOffset.UtcNow
+            });
+            await _writeDb.SaveChangesAsync(cancellationToken);
+            return new RecibirRecetaResponse(folioRechazada, EstadoReceta.Rechazada, [], [], motivoDerecho, false);
+        }
+
         // Normalizar claves institucionales para soportar formato con puntos (ej. 010.000.1042.00) o sin puntos
         var partidasNormalizadas = request.Partidas
             .Select(p => p with { ClaveMedicamento = ContratoNormalizer.NormalizarClave(p.ClaveMedicamento) })
@@ -81,15 +132,18 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
         }
 
         var tipoReceta = request.TipoReceta.Trim().ToUpperInvariant();
-        var cedulaMedicoEfectiva = request.CedulaMedico?.Trim();
-        if (string.IsNullOrWhiteSpace(cedulaMedicoEfectiva) && !string.IsNullOrWhiteSpace(request.MedicoPersonalUuid))
+        if (tipoReceta == "RESURTIBLE" && request.IntervaloResurtidoDias is < 1 or > 180)
         {
-            var personal = await _trabajoSocialClient.ObtenerPersonalPorUuidAsync(
-                request.MedicoPersonalUuid.Trim(),
-                cancellationToken);
-            cedulaMedicoEfectiva = personal.CedulaProfesional ?? "PENDIENTE_TS";
+            throw new BusinessRuleException("INTERVALO_RESURTIDO_INVALIDO", "El intervalo de resurtido debe estar entre 1 y 180 días.", 400);
         }
-        cedulaMedicoEfectiva ??= "PENDIENTE_TS";
+        var personal = await _trabajoSocialClient.ObtenerPersonalPorUuidAsync(
+            request.MedicoPersonalUuid!.Trim(), cancellationToken);
+        if (!personal.ModuloDisponible || string.IsNullOrWhiteSpace(personal.CedulaProfesional))
+            throw new BusinessRuleException("MEDICO_NO_VALIDADO", "Trabajo Social no pudo confirmar la cédula profesional del médico; la receta no se procesa.", 503);
+        var cedulaMedicoEfectiva = personal.CedulaProfesional.Trim();
+        if (!personal.Simulado && !string.IsNullOrWhiteSpace(request.CedulaMedico)
+            && !string.Equals(request.CedulaMedico.Trim(), cedulaMedicoEfectiva, StringComparison.Ordinal))
+            throw new BusinessRuleException("CEDULA_MEDICO_NO_COINCIDE", "La cédula recibida no coincide con el registro de Trabajo Social.", 400);
 
         var ahora = DateTimeOffset.UtcNow;
         var fechaPrescripcion = new DateTimeOffset(DateTime.SpecifyKind(request.FechaEmision, DateTimeKind.Local));
@@ -161,6 +215,10 @@ public sealed class RecibirRecetaHandler : IRequestHandler<RecibirRecetaCommand,
                 EsResurtible = esResurtible,
                 NumeroResurtidos = esResurtible ? 1 : 0,
                 MaximoResurtidos = maxResurtidos,
+                IntervaloResurtidoDias = esResurtible ? request.IntervaloResurtidoDias : 30,
+                FechaSiguienteResurtido = esResurtible
+                    ? DateOnly.FromDateTime(DateTime.Today).AddDays(request.IntervaloResurtidoDias)
+                    : null,
                 Observaciones = $"{marcaReferencia} MedicoRef:{medicoRef}"
                                 + (request.AlergiasValidadasExpediente == true ? string.Empty : " [ALERGIAS:NO_VALIDADAS]"),
                 FechaRegistro = ahora

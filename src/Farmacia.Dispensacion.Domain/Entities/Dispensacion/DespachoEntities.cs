@@ -15,6 +15,11 @@ public sealed class SolicitudUrgente
     public DateTimeOffset FechaSolicitud { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? FechaAtencion { get; set; }
     public string? Observaciones { get; set; }
+    public string? PrecintoId { get; set; }
+    public DateTimeOffset? FechaAperturaPrecinto { get; set; }
+    public string EstadoConciliacion { get; set; } = "PENDIENTE";
+    public DateTimeOffset? FechaConciliacion { get; set; }
+    public string? ConciliadoPor { get; set; }
 }
 
 /// <summary>
@@ -32,6 +37,16 @@ public sealed class Despacho
     public DateTimeOffset? FechaEntrega { get; set; }
     public string? RecibidoPor { get; set; }
     public string? Observaciones { get; set; }
+    public DateTimeOffset? VentanaInicioUtc { get; set; }
+    public DateTimeOffset? VentanaFinUtc { get; set; }
+    public string? VersionOrdenes { get; set; }
+    public string? TipoIntervencion { get; set; }
+    public string? AnestesiologoUuid { get; set; }
+    public string? ConsumoRealJson { get; set; }
+    public string? HojaConsumoReferencia { get; set; }
+    public string EstadoConciliacionKit { get; set; } = "PENDIENTE";
+    public DateTimeOffset? FechaConciliacionKit { get; set; }
+    public string? ConciliadoPorKit { get; set; }
 
     public ICollection<DetalleDespacho> Detalles { get; set; } = [];
 }

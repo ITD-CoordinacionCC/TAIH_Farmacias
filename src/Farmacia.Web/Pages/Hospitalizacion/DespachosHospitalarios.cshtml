@@ -29,7 +29,26 @@
                     <div class="col-sm-6"><dt>Tipo de despacho</dt><dd>@Formato.Legible(d.TipoDespacho)</dd></div>
                     <div class="col-sm-6"><dt>Referencia externa</dt><dd>@(d.FolioReferencia ?? "—")</dd></div>
                     <div class="col-sm-6"><dt>Fecha</dt><dd>@Formato.Fecha(d.FechaDespacho)</dd></div>
+                    @if (d.TipoDespacho == "KIT_QUIRURGICO")
+                    {
+                        <div class="col-sm-6"><dt>Intervención</dt><dd>@(d.TipoIntervencion ?? "—")</dd></div>
+                        <div class="col-sm-6"><dt>Anestesiólogo asignado</dt><dd>@(d.AnestesiologoUuid ?? "—")</dd></div>
+                    }
                 </dl>
+                @if (d.Partidas is { Count: > 0 })
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr><th>Clave</th><th>Medicamento</th><th>Cantidad</th><th>Controlado</th></tr></thead>
+                            <tbody>
+                                @foreach (var p in d.Partidas)
+                                {
+                                    <tr><td>@p.ClaveMedicamento</td><td>@p.DenominacionGenerica</td><td>@p.Cantidad</td><td>@(p.EsControlado ? "Sí" : "No")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
 
                 @if (Model.PuedeDespachar)
                 {
@@ -39,6 +58,31 @@
                             <input asp-for="Salida.RecibidoPor" class="form-control" placeholder="Opcional (ej. Enfermería Sala 02)" />
                         </div>
                         <button type="submit" class="btn btn-success w-100">Confirmar despacho físico a sala</button>
+                    </form>
+                }
+                @if (d.TipoDespacho == "KIT_QUIRURGICO" && d.Estado == "DESPACHADO" && d.EstadoConciliacionKit != "CONCILIADA")
+                {
+                    <form method="post" asp-page-handler="ConciliarKit" asp-route-folio="@d.FolioDespacho" class="border-top pt-3 mt-2">
+                        <h3 class="h6">Conciliar narcóticos con hoja de consumo real</h3>
+                        <label asp-for="ConciliacionKit.HojaConsumoReferencia" class="form-label"></label>
+                        <input asp-for="ConciliacionKit.HojaConsumoReferencia" class="form-control mb-2" />
+                        @for (var i = 0; i < Model.ConciliacionKit.Partidas.Count; i++)
+                        {
+                            <input asp-for="ConciliacionKit.Partidas[i].ClaveMedicamento" type="hidden" />
+                            <div class="mb-2">
+                                <label class="form-label">@Model.ConciliacionKit.Partidas[i].ClaveMedicamento · asignado @Model.ConciliacionKit.Partidas[i].CantidadAsignada</label>
+                                <input asp-for="ConciliacionKit.Partidas[i].CantidadConsumida" type="number" min="0" class="form-control" />
+                            </div>
+                        }
+                        <button type="submit" class="btn btn-outline-primary w-100">Conciliar hoja transoperatoria</button>
+                    </form>
+                }
+                @if ((d.TipoDespacho is "SDU" or "UNIDOSIS_SDU") && d.Estado == "PREPARANDO")
+                {
+                    <form method="post" asp-page-handler="CancelarSnapshot" asp-route-folio="@d.FolioDespacho" class="border-top pt-3 mt-2">
+                        <label asp-for="Cancelacion.Motivo" class="form-label"></label>
+                        <input asp-for="Cancelacion.Motivo" class="form-control mb-2" placeholder="Ej. Nueva versión de órdenes, cambio o suspensión" />
+                        <button type="submit" class="btn btn-outline-danger w-100">Cancelar lote y liberar reservas para actualizar órdenes</button>
                     </form>
                 }
             </div>
@@ -77,15 +121,27 @@
                 <label asp-for="Formulario.AlergiasValidadas" class="form-check-label"></label>
             </div>
 
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Formulario.TipoIntervencion" class="form-label"></label>
+                    <input asp-for="Formulario.TipoIntervencion" class="form-control" placeholder="Ej. Colecistectomía programada (requerido para kit)" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Formulario.AnestesiologoUuid" class="form-label"></label>
+                    <input asp-for="Formulario.AnestesiologoUuid" class="form-control" placeholder="UUID del anestesiólogo (requerido para kit)" />
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table class="table align-middle mb-3">
                     <thead>
-                        <tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Cantidad</th></tr>
+                        <tr><th>Orden</th><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Cantidad</th><th>Suspendida</th></tr>
                     </thead>
                     <tbody>
                         @for (var i = 0; i < Model.Formulario.Partidas.Count; i++)
                         {
                             <tr>
+                                <td><input asp-for="Formulario.Partidas[i].OrdenUuid" class="form-control form-control-sm" aria-label="UUID de orden" /></td>
                                 <td style="min-width: 15rem">
                                     <select asp-for="Formulario.Partidas[i].ClaveMedicamento" asp-items="Model.Medicamentos" class="form-select form-select-sm" aria-label="Medicamento">
                                         <option value="">—</option>
@@ -94,6 +150,7 @@
                                 <td><input asp-for="Formulario.Partidas[i].Dosis" class="form-control form-control-sm" aria-label="Dosis" /></td>
                                 <td><input asp-for="Formulario.Partidas[i].ViaAdministracion" class="form-control form-control-sm" aria-label="Vía" /></td>
                                 <td style="max-width: 6rem"><input asp-for="Formulario.Partidas[i].CantidadSolicitada" type="number" min="1" class="form-control form-control-sm" aria-label="Cantidad" /></td>
+                                <td><input asp-for="Formulario.Partidas[i].Suspendida" class="form-check-input" aria-label="Suspendida" /></td>
                             </tr>
                         }
                     </tbody>

@@ -17,9 +17,9 @@ Unifica la preparación de cajetines individualizados de Dosis Unitaria (SDU) po
 
 ## Criterios de aceptación
 
-- [ ] Genera cajetines individualizados por paciente, cama y horario a partir de las órdenes médicas vigentes en lote de 24 h (incorporando cambios y suspensiones).
-- [ ] Arma y despacha el kit quirúrgico con insumos y anestésicos según el tipo de intervención programada.
-- [ ] Registra los narcóticos asignados al anestesiólogo y concilia el kit contra la hoja de consumo real transoperatorio.
+- [x] Procesa un snapshot versionado de órdenes médicas activas por paciente/cama en una ventana de 24 h; al cambiar o suspender órdenes, permite cancelar el lote anterior y liberar sus reservas antes de enviar el nuevo snapshot.
+- [x] Recibe y despacha las partidas de kit asociadas al tipo de intervención programada y conserva esa relación en el registro del despacho.
+- [x] Registra la asignación de medicamentos controlados al anestesiólogo y concilia sus cantidades contra una hoja de consumo real identificada.
 
 ## Flujo principal
 

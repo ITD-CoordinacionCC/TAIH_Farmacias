@@ -66,7 +66,8 @@ public sealed record PersonalSaludResult(
     string PersonalUuid,
     string? CedulaProfesional,
     string? NombreCompleto,
-    bool ModuloDisponible);
+    bool ModuloDisponible,
+    bool Simulado = false);
 
 /// <summary>
 /// Cliente intermodular para Trabajo Social (Sección 7 de CONTRATO-HOSPITAL.md: Simulado o Http).

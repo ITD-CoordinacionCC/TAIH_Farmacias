@@ -138,7 +138,8 @@ public sealed class TrabajoSocialClient : ITrabajoSocialClient
                 PersonalUuid: personalUuid,
                 CedulaProfesional: "SIM-7654321",
                 NombreCompleto: "Médico Simulado",
-                ModuloDisponible: true);
+                ModuloDisponible: true,
+                Simulado: true);
         }
 
         try

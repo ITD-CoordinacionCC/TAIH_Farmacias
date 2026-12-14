@@ -8,7 +8,8 @@ namespace Farmacia.Dispensacion.Application.Features.Derechos.Commands.ValidarDe
 public sealed record ValidarDerechoCommand(
     string PacienteUuid,
     string? NumeroCedulaTrabajoSocial,
-    string? NssCurp) : ICommand<ValidarDerechoResponse>;
+    string? NssCurp,
+    string? UsuarioReferencia = null) : ICommand<ValidarDerechoResponse>;
 
 public sealed record ValidarDerechoResponse(
     string PacienteUuid,

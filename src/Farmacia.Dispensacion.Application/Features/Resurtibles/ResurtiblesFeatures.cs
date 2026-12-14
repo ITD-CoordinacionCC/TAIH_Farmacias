@@ -15,7 +15,8 @@ public sealed record PartidaResurtibleEstadoDto(
     string ClaveMedicamento,
     string DenominacionGenerica,
     int CantidadPorEntrega,
-    int CantidadDispensadaAcumulada);
+    int CantidadDispensadaAcumulada,
+    int CantidadPendiente);
 
 public sealed record ConsultarResurtibleResponse(
     string FolioReceta,
@@ -27,7 +28,8 @@ public sealed record ConsultarResurtibleResponse(
     int EntregasRestantes,
     bool Agotada,
     string FechaVigencia,
-    IReadOnlyList<PartidaResurtibleEstadoDto> Partidas);
+    IReadOnlyList<PartidaResurtibleEstadoDto> Partidas,
+    string? FechaSiguienteResurtido = null);
 
 /// <summary>
 /// Query de seguimiento de receta resurtible hasta completar sus entregas autorizadas (CDU-03) en Réplica Read-Only.
@@ -83,7 +85,8 @@ public sealed class ConsultarResurtibleHandler : IRequestHandler<ConsultarResurt
                     ClaveMedicamento: med?.ClaveInstitucional ?? string.Empty,
                     DenominacionGenerica: med?.DenominacionGenerica ?? string.Empty,
                     CantidadPorEntrega: d.CantidadPrescrita,
-                    CantidadDispensadaAcumulada: d.CantidadDispensada);
+                    CantidadDispensadaAcumulada: d.CantidadDispensada,
+                    CantidadPendiente: Math.Max(0, (d.CantidadPrescrita * receta.MaximoResurtidos) - d.CantidadDispensada));
             })
             .ToList();
 
@@ -99,7 +102,8 @@ public sealed class ConsultarResurtibleHandler : IRequestHandler<ConsultarResurt
             EntregasRestantes: restantes,
             Agotada: restantes == 0,
             FechaVigencia: receta.FechaVigencia.ToString("yyyy-MM-dd"),
-            Partidas: partidas);
+            Partidas: partidas,
+            FechaSiguienteResurtido: receta.FechaSiguienteResurtido?.ToString("yyyy-MM-dd"));
     }
 }
 
@@ -120,7 +124,8 @@ public sealed record RegistrarEntregaResurtibleResponse(
     bool Agotada,
     IReadOnlyList<string> FoliosVales,
     string FechaEntrega,
-    bool EsRepetida);
+    bool EsRepetida,
+    string? FechaSiguienteResurtido = null);
 
 public sealed class RegistrarEntregaResurtibleValidator : AbstractValidator<RegistrarEntregaResurtibleCommand>
 {
@@ -183,7 +188,8 @@ public sealed class RegistrarEntregaResurtibleHandler
                     Agotada: restPrev == 0,
                     FoliosVales: [],
                     FechaEntrega: ContratoNormalizer.FormatearFechaHora(previa.FechaEntrega ?? previa.FechaRegistro),
-                    EsRepetida: true);
+                    EsRepetida: true,
+                    FechaSiguienteResurtido: receta.FechaSiguienteResurtido?.ToString("yyyy-MM-dd"));
             }
         }
 
@@ -193,6 +199,15 @@ public sealed class RegistrarEntregaResurtibleHandler
             receta.Estado = EstadoReceta.Vencida;
             await _writeDb.SaveChangesAsync(cancellationToken);
             throw new BusinessRuleException("RECETA_VENCIDA", $"La receta resurtible '{folio}' expiró el {receta.FechaVigencia:yyyy-MM-dd}.");
+        }
+
+        var fechaProgramada = receta.FechaSiguienteResurtido
+            ?? DateOnly.FromDateTime(receta.FechaPrescripcion.LocalDateTime).AddDays(receta.IntervaloResurtidoDias);
+        if (hoy < fechaProgramada)
+        {
+            throw new BusinessRuleException(
+                "RESURTIDO_ANTICIPADO",
+                $"La siguiente entrega de '{folio}' está programada para {fechaProgramada:yyyy-MM-dd}.");
         }
 
         if (receta.NumeroResurtidos >= receta.MaximoResurtidos)
@@ -281,6 +296,9 @@ public sealed class RegistrarEntregaResurtibleHandler
             }
 
             receta.NumeroResurtidos = numeroEntrega;
+            receta.FechaSiguienteResurtido = numeroEntrega < receta.MaximoResurtidos
+                ? hoy.AddDays(receta.IntervaloResurtidoDias)
+                : null;
 
             if (foliosVales.Count > 0)
             {
@@ -324,6 +342,7 @@ public sealed class RegistrarEntregaResurtibleHandler
             Agotada: restantes == 0,
             FoliosVales: foliosVales,
             FechaEntrega: ContratoNormalizer.FormatearFechaHora(ahora),
-            EsRepetida: false);
+            EsRepetida: false,
+            FechaSiguienteResurtido: receta.FechaSiguienteResurtido?.ToString("yyyy-MM-dd"));
     }
 }

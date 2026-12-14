@@ -17,9 +17,9 @@ El Auxiliar registra y entrega en ventanilla las dotaciones periódicas programa
 
 ## Criterios de aceptación
 
-- [ ] Identifica qué dotación periódica programada corresponde dentro del tratamiento del paciente crónico.
-- [ ] Impide surtir antes de la fecha programada o una vez agotado el saldo total prescrito.
-- [ ] Monitorea continuamente el consumo y actualiza el saldo pendiente de piezas hasta concluir la medicina prescrita.
+- [x] Identifica la siguiente dotación con el número de entrega y la fecha programada persistida en la receta.
+- [x] Impide surtir antes de la fecha programada, después del vencimiento o una vez agotadas las entregas autorizadas.
+- [x] Monitorea continuamente el consumo y actualiza el saldo pendiente de piezas hasta concluir la medicina prescrita.
 
 ## Flujo principal
 

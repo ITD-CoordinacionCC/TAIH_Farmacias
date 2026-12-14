@@ -22,6 +22,9 @@ public sealed class UrgenciasStatModel(FarmaciaApiClient api, CatalogoService ca
     [BindProperty]
     public FormularioUrgente Formulario { get; set; } = new();
 
+    [BindProperty]
+    public FormularioConciliarUrgencia Conciliacion { get; set; } = new();
+
     public EstadoDespachoWeb? DespachoConsultado { get; private set; }
     public List<SelectListItem> Medicamentos { get; private set; } = [];
 
@@ -72,6 +75,8 @@ public sealed class UrgenciasStatModel(FarmaciaApiClient api, CatalogoService ca
             ubicacionDestino = f.UbicacionDestino.Trim(),
             prioridad = f.Prioridad,
             motivo = string.IsNullOrWhiteSpace(f.Motivo) ? "Atención STAT / reposición Carro Rojo" : f.Motivo.Trim(),
+            precintoId = f.PrecintoId?.Trim(),
+            fechaAperturaPrecinto = string.IsNullOrWhiteSpace(f.PrecintoId) ? (DateTimeOffset?)null : DateTimeOffset.UtcNow,
             partidas = partidas.Select(p => new
             {
                 claveMedicamento = p.ClaveMedicamento,
@@ -90,6 +95,35 @@ public sealed class UrgenciasStatModel(FarmaciaApiClient api, CatalogoService ca
         return RedirectToPage(new { folio = d.FolioDespacho });
     }
 
+    public async Task<IActionResult> OnPostConciliarAsync(CancellationToken cancelacion)
+    {
+        if (string.IsNullOrWhiteSpace(Folio))
+        {
+            Errores.Add("Consulta el folio urgente antes de conciliarlo.");
+            await CargarAsync(cancelacion);
+            return Page();
+        }
+        var res = await api.PostAsync<ConciliacionUrgenciaResultado>(
+            $"api/urgencias/{FarmaciaApiClient.Segmento(Folio)}/conciliar",
+            "conciliacionUrgencia",
+            new
+            {
+                precintoId = Conciliacion.PrecintoId,
+                observaciones = Conciliacion.Observaciones,
+                fechaAperturaPrecinto = Conciliacion.FechaAperturaPrecinto.HasValue
+                    ? new DateTimeOffset(DateTime.SpecifyKind(Conciliacion.FechaAperturaPrecinto.Value, DateTimeKind.Local)).ToUniversalTime()
+                    : (DateTimeOffset?)null
+            },
+            cancelacion);
+        if (!Correcto(res))
+        {
+            await CargarAsync(cancelacion);
+            return Page();
+        }
+        Exito = $"La trazabilidad de {res.Datos!.FolioDespacho} quedó conciliada.";
+        return RedirectToPage(new { folio = res.Datos.FolioDespacho });
+    }
+
     private async Task CargarAsync(CancellationToken cancelacion)
     {
         Medicamentos = await catalogo.OpcionesMedicamentosAsync(cancelacion: cancelacion);
@@ -101,9 +135,25 @@ public sealed class UrgenciasStatModel(FarmaciaApiClient api, CatalogoService ca
             if (Correcto(res))
             {
                 DespachoConsultado = res.Datos;
+                Conciliacion.PrecintoId = res.Datos?.PrecintoId;
             }
         }
     }
+}
+
+public sealed class FormularioConciliarUrgencia
+{
+    [Display(Name = "Identificador del precinto abierto")]
+    [StringLength(80)]
+    public string? PrecintoId { get; set; }
+
+    [DataType(DataType.DateTime)]
+    [Display(Name = "Fecha y hora real de apertura del precinto")]
+    public DateTime? FechaAperturaPrecinto { get; set; }
+
+    [Display(Name = "Nota de conciliación (opcional)")]
+    [StringLength(500)]
+    public string? Observaciones { get; set; }
 }
 
 public sealed class FormularioUrgente
@@ -132,6 +182,10 @@ public sealed class FormularioUrgente
     [Display(Name = "Motivo clínico")]
     [StringLength(200)]
     public string? Motivo { get; set; }
+
+    [Display(Name = "Precinto abierto del carro (si está disponible)")]
+    [StringLength(80)]
+    public string? PrecintoId { get; set; }
 
     public List<PartidaUrgenteWeb> Partidas { get; set; } =
         Enumerable.Range(0, UrgenciasStatModel.Renglones).Select(_ => new PartidaUrgenteWeb()).ToList();

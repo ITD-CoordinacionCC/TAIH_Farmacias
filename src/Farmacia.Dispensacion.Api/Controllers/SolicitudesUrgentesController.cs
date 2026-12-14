@@ -43,4 +43,18 @@ public sealed class SolicitudesUrgentesController : ControllerBase
 
         return result.EsRepetida ? Ok(payload) : StatusCode(StatusCodes.Status201Created, payload);
     }
+
+    [HttpPost("/api/urgencias/{folioDespacho}/conciliar")]
+    public async Task<IActionResult> ConciliarUrgencia(string folioDespacho, [FromBody] ConciliarUrgenciaRequest? body, CancellationToken cancellationToken)
+    {
+        var usuario = User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var result = await _sender.Send(new ConciliarUrgenciaCommand(
+            folioDespacho, usuario, body?.Observaciones, body?.PrecintoId, body?.FechaAperturaPrecinto), cancellationToken);
+        return Ok(ContratoHelper.Envolver("conciliacionUrgencia", result));
+    }
 }
+
+public sealed record ConciliarUrgenciaRequest(
+    string? Observaciones = null,
+    string? PrecintoId = null,
+    DateTimeOffset? FechaAperturaPrecinto = null);
