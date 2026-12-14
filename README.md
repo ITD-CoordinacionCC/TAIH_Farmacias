@@ -16,6 +16,8 @@ Los 31 casos de uso tienen API e interfaz web.
 
 - [Arquitectura](docs/arquitectura.md): capas, CQRS, base de datos, qué datos sirve y recibe el módulo, seguridad, logs y configuración.
 - [Integración](docs/integracion.md): ejemplos observados en la API para FAR-1, FAR-2, FAR-3, FAR-4 y FAR-6, y variables de integración local.
+- [API](src/Farmacia.Dispensacion.Api/README.md): todos los endpoints por grupo, con los roles que los pueden usar.
+- [Interfaz web](src/Farmacia.Web/README.md): usuarios de prueba, pantallas de cada rol y configuración.
 - [Casos de uso](docs/casos-de-uso/README.md): los 31 CDU con su responsable, issue y estado.
 - [Flujo de ramas](docs/flujo-de-ramas.md): ramas, pull requests, commits y workflows.
 - Carga de trabajo de cada integrante en [docs/cargas](docs/cargas).
@@ -96,6 +98,39 @@ Solo en modo Development:
 - **Datos extra:** al arrancar la API se agregan una insulina NPH con existencia (alternativa de la glargina, que no
   tiene), epinefrina en Farmacia Central y dos lotes por caducar, para que el semáforo muestre rojo y amarillo.
 
+### Recorrido de prueba
+
+Un recorrido de unos diez minutos por la dispensación y la distribución, en la web y con la base en memoria. Cada
+paso usa un ejemplo del botón **Ejemplos** de la pantalla: elige el ejemplo, pulsa el botón que indica y compara con
+el resultado. La contraseña de todos los usuarios es `Farmacia2026!`.
+
+1. Levanta todo con `docker compose up --build` (o la API y la web con `dotnet run`) y abre `http://localhost:5209`.
+2. Entra como **`auxiliar`**.
+
+| # | Pantalla | Ejemplo | Resultado esperado |
+|---|----------|---------|--------------------|
+| 1 | Dispensación › Vigencia de derechos | Paciente con derechos vigentes | `Autorizado`, cobertura `DERECHOHABIENTE_IMSS` |
+| 2 | Dispensación › Recetas y ventanilla | Receta ordinaria (paracetamol) | Folio `FAR-REC-…` en «Lista para recoger» |
+| 3 | Dispensación › Recetas y ventanilla | Entregar la última receta | La receta pasa a «Entregada» |
+| 4 | Dispensación › Recetas y ventanilla | Receta de insulina glargina (genera vale) | «Parcial con vale» y un vale `FAR-VAL-…` |
+| 5 | Abasto › Recepción de lotes | Recibir 15 plumas de insulina glargina | El lote entra al inventario |
+| 6 | Dispensación › Vales por desabasto | Canjear el último vale | El vale pasa de «Pendiente» a «Canjeado» |
+| 7 | Dispensación › Recetas y ventanilla | Receta resurtible de metformina (3 entregas) | Primera entrega apartada; siguiente en 30 días |
+| 8 | Dispensación › Recetas resurtibles | Intentar la siguiente entrega antes de tiempo | Rechazo con la fecha programada de la siguiente entrega |
+| 9 | Distribución › Urgencias (Carro rojo) | Epinefrina urgente al carro rojo | Folio `FAR-URG-…` «Despachado», con precinto pendiente |
+| 10 | Distribución › Urgencias (Carro rojo) | Sin ejemplo: captura un precinto y su hora de apertura y pulsa **Cerrar conciliación de trazabilidad** | La trazabilidad queda conciliada |
+| 11 | Distribución › SDU y kits quirúrgicos | Kit quirúrgico con propofol y morfina | Orden `FAR-DSP-…` en preparación |
+| 12 | Distribución › SDU y kits quirúrgicos | Confirmar salida del último despacho | El kit queda «Despachado» |
+| 13 | Distribución › SDU y kits quirúrgicos | Conciliar el último kit | El consumo de morfina queda conciliado contra la hoja transoperatoria |
+| 14 | Distribución › Devoluciones | Devolución de paracetamol sellado | Folio `FAR-DEV-…`; el empaque íntegro reingresa al inventario |
+
+3. Sal y entra como **`farmaceutico`**: en Validación clínica › Validar prescripción, el ejemplo «Morfina oral a
+   dosis alta» muestra las alertas de vía, dosis máxima, alto riesgo y LASA.
+
+El kit de la demo se asigna al usuario `auxiliar` como anestesiólogo, porque solo el anestesiólogo asignado puede
+conciliarlo y la web no tiene un usuario de anestesiología. Las demás pantallas también traen ejemplos; cada uno
+indica con qué usuario hacerlo y, si depende de otro, en qué orden.
+
 ## Usar la API desde otro módulo
 
 Los servicios para otros módulos van de `FAR-1` a `FAR-12`. La lista completa, con quién usa cada uno, está en la
@@ -171,6 +206,8 @@ ellos.
 }
 ```
 
+- `fechaEmision` va en hora local, sin `Z`, y debe ser la fecha y hora en que se emitió la receta: una ordinaria se
+  rechaza pasadas 72 horas y una resurtible pasados 90 días. Si copias el ejemplo, cámbiala por la fecha actual.
 - Hace falta `medicoPersonalUuid`; Trabajo Social confirma la cédula profesional y los derechos antes del surtido.
 - `tipoReceta` es `ORDINARIA` o `RESURTIBLE`; la resurtible lleva además `entregasAutorizadas` (de 2 a 6).
 - Responde `201` con `folioReceta`, `estado`, `foliosVales`, `observacionesClinicas` y `motivoRechazo`. Si se repite
