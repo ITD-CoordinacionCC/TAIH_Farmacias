@@ -43,7 +43,8 @@ public sealed class ValidarDerechoHandler : IRequestHandler<ValidarDerechoComman
             DerechoVigente = externa.Vigente,
             Resultado = resultado,
             Observaciones = externa.Observaciones,
-            FechaValidacion = ahora
+            FechaValidacion = ahora,
+            UsuarioReferencia = request.UsuarioReferencia?.Trim()
         };
 
         _writeDb.ValidacionesDerecho.Add(registro);

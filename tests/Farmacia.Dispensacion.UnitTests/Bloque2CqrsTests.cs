@@ -94,7 +94,7 @@ public sealed class Bloque2CqrsTests
             ModuloOrigen: "CONSULTA_EXTERNA", // Alias completo aceptado por adaptabilidad
             FolioReferencia: "CE-ENT-001",
             PacienteUuid: "pac-ent-1",
-            MedicoPersonalUuid: null, // Campo opcional nulo tolerado
+            MedicoPersonalUuid: "med-1",
             CedulaMedico: "1234567",
             CedulaTrabajoSocial: "TS-ENT-01",
             NssCurp: null,
@@ -107,13 +107,15 @@ public sealed class Bloque2CqrsTests
         Assert.Equal(EstadoReceta.ListaParaRecoger, receta.Estado);
         Assert.Contains(receta.ObservacionesClinicas, o => o.Contains("alergiasValidadasExpediente=false"));
 
-        var entrega = await sender.Send(new ConfirmarEntregaCommand(receta.FolioReceta, "aux-uuid-1"));
+        var entrega = await sender.Send(new ConfirmarEntregaCommand(receta.FolioReceta, "aux-uuid-1",
+            PacienteUuidConfirmado: "pac-ent-1", IdentidadConfirmada: true));
         Assert.False(entrega.EsRepetida);
         Assert.Equal(EstadoReceta.Entregada, entrega.EstadoReceta);
         Assert.Equal(25, entrega.PiezasEntregadas);
 
         // Idempotencia si vuelven a confirmar entrega
-        var repetida = await sender.Send(new ConfirmarEntregaCommand(receta.FolioReceta, "aux-uuid-1"));
+        var repetida = await sender.Send(new ConfirmarEntregaCommand(receta.FolioReceta, "aux-uuid-1",
+            PacienteUuidConfirmado: "pac-ent-1", IdentidadConfirmada: true));
         Assert.True(repetida.EsRepetida);
         Assert.Equal(EstadoReceta.Entregada, repetida.EstadoReceta);
 
@@ -151,23 +153,11 @@ public sealed class Bloque2CqrsTests
         Assert.Equal(2, estadoInicial.EntregasRestantes);
         Assert.False(estadoInicial.Agotada);
 
-        var segunda = await sender.Send(new RegistrarEntregaResurtibleCommand(receta.FolioReceta, "aux-1", "ENT-2"));
-        Assert.Equal(2, segunda.EntregaNumero);
-        Assert.Equal(1, segunda.EntregasRestantes);
-        Assert.False(segunda.Agotada);
-
-        // Idempotencia por FolioReferenciaEntrega
-        var segundaDup = await sender.Send(new RegistrarEntregaResurtibleCommand(receta.FolioReceta, "aux-1", "ENT-2"));
-        Assert.True(segundaDup.EsRepetida);
-
-        var tercera = await sender.Send(new RegistrarEntregaResurtibleCommand(receta.FolioReceta, "aux-1", "ENT-3"));
-        Assert.Equal(3, tercera.EntregaNumero);
-        Assert.Equal(0, tercera.EntregasRestantes);
-        Assert.True(tercera.Agotada);
-        Assert.Equal(EstadoReceta.Entregada, tercera.Estado);
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            sender.Send(new RegistrarEntregaResurtibleCommand(receta.FolioReceta, "aux-1", "ENT-2")));
 
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            sender.Send(new RegistrarEntregaResurtibleCommand(receta.FolioReceta, "aux-1", "ENT-4")));
+            sender.Send(new RegistrarEntregaResurtibleCommand(receta.FolioReceta, "aux-1", "ENT-3")));
     }
 
     [Fact]
@@ -275,7 +265,9 @@ public sealed class Bloque2CqrsTests
             CamaOSala: "SALA-02",
             Prioridad: "NORMAL",
             AlergiasValidadasExpediente: true,
-            Partidas: [new PartidaDespachoHospitalarioItem("010.000.0242.00", "200 mg", "INTRAVENOSA", null, 5)]));
+            Partidas: [new PartidaDespachoHospitalarioItem("010.000.0242.00", "200 mg", "INTRAVENOSA", null, 5)],
+            TipoIntervencion: "Cirugía programada",
+            AnestesiologoUuid: "anest-qx-1"));
 
         Assert.Equal("PREPARANDO", kit.Estado);
         Assert.StartsWith("FAR-DSP-", kit.FolioDespacho);
@@ -283,7 +275,7 @@ public sealed class Bloque2CqrsTests
         var salida = await sender.Send(new ConfirmarSalidaDespachoCommand(kit.FolioDespacho, "enf-qx-1"));
         Assert.Equal("DESPACHADO", salida.Estado);
 
-        // 4. FAR-8 Despacho Especializado (Imagenología: bloqueo nefrotoxicidad vs éxito)
+        // 4. FAR-8: el booleano del consumidor no decide el bloqueo; Expediente simulado reporta TFG normal.
         var bloq = await sender.Send(new CrearDespachoEspecializadoCommand(
             ModuloOrigen: "IMG",
             FolioReferencia: "IMG-BLOQ-1",
@@ -296,7 +288,7 @@ public sealed class Bloque2CqrsTests
             FuncionRenalValidada: false,
             Motivo: "TAC Abdomen"));
 
-        Assert.Equal("BLOQUEADO_NEFROTOXICIDAD", bloq.Estado);
+        Assert.Equal("LISTO_PARA_ENTREGA", bloq.Estado);
 
         var esp = await sender.Send(new CrearDespachoEspecializadoCommand(
             ModuloOrigen: "IMG",

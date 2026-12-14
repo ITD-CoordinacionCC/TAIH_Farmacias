@@ -55,6 +55,15 @@
                 {
                     <form method="post" asp-page-handler="Entregar" asp-route-folio="@r.FolioReceta" class="border-top pt-3 mt-2">
                         <div class="mb-2">
+                            <label asp-for="Entrega.PacienteUuidConfirmado" class="form-label"></label>
+                            <input name="Entrega.PacienteUuidConfirmado" value="@r.PacienteUuid" class="form-control" />
+                            <div class="form-text">Compara este UUID con el identificador del paciente antes de confirmar.</div>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input asp-for="Entrega.IdentidadConfirmada" class="form-check-input" />
+                            <label asp-for="Entrega.IdentidadConfirmada" class="form-check-label"></label>
+                        </div>
+                        <div class="mb-2">
                             <label asp-for="Entrega.Observaciones" class="form-label"></label>
                             <input asp-for="Entrega.Observaciones" class="form-control" placeholder="Ej. Recoge paciente con identificación" />
                         </div>
@@ -138,6 +147,10 @@
                 </div>
             </div>
             <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="NuevaReceta.MedicoPersonalUuid" class="form-label"></label>
+                    <input asp-for="NuevaReceta.MedicoPersonalUuid" class="form-control" placeholder="UUID registrado en Trabajo Social" />
+                </div>
                 <div class="col-md-6">
                     <label asp-for="NuevaReceta.CedulaMedico" class="form-label"></label>
                     <input asp-for="NuevaReceta.CedulaMedico" class="form-control" placeholder="Ej. 7654321" />

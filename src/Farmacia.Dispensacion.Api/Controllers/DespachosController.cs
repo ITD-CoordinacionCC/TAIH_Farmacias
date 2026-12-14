@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Farmacia.Dispensacion.Api.Controllers;
 
 public sealed record ConfirmarSalidaDespachoRequest(string? RecibidoPor = null);
+public sealed record ConciliarConsumoKitRequest(string HojaConsumoReferencia, IReadOnlyList<PartidaConsumoTransoperatorio>? Partidas);
+public sealed record CancelarSnapshotSduRequest(string Motivo);
 
 [ApiController]
 [Authorize(Roles = $"{RolesFarmacia.Servicio},{RolesFarmacia.Auxiliar},{RolesFarmacia.Farmaceutico},{RolesFarmacia.Supervisor}")]
@@ -81,6 +83,36 @@ public sealed class DespachosController : ControllerBase
             result.Estado,
             result.FechaDespacho
         }));
+    }
+
+    [HttpPost("api/despachos-hospitalarios/{folioDespacho}/conciliar-consumo")]
+    public async Task<IActionResult> ConciliarConsumoKit(
+        [FromRoute] string folioDespacho,
+        [FromBody] ContratoEnvelope<ConciliarConsumoKitRequest> body,
+        CancellationToken cancellationToken)
+    {
+        if (body?.Data?.Attributes is null)
+            throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var result = await _sender.Send(new ConciliarConsumoKitCommand(
+            folioDespacho,
+            body.Data.Attributes.HojaConsumoReferencia,
+            actor,
+            body.Data.Attributes.Partidas ?? []), cancellationToken);
+        return Ok(ContratoHelper.Envolver("conciliacionKit", result));
+    }
+
+    [HttpPost("api/despachos-hospitalarios/{folioDespacho}/cancelar-snapshot")]
+    public async Task<IActionResult> CancelarSnapshotSdu(
+        [FromRoute] string folioDespacho,
+        [FromBody] ContratoEnvelope<CancelarSnapshotSduRequest> body,
+        CancellationToken cancellationToken)
+    {
+        if (body?.Data?.Attributes is null)
+            throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
+        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var result = await _sender.Send(new CancelarSnapshotSduCommand(folioDespacho, actor, body.Data.Attributes.Motivo), cancellationToken);
+        return Ok(ContratoHelper.Envolver("despachoHospitalario", result));
     }
 
     /// <summary>

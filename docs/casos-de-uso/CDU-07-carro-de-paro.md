@@ -17,9 +17,9 @@ Liberación inmediata sin bloqueo administrativo para reanimación; posterior co
 
 ## Criterios de aceptación
 
-- [ ] Libera los fármacos sin validaciones administrativas que bloqueen.
-- [ ] Registra el ID de urgencia y la apertura de precinto del carro de paro.
-- [ ] Genera un pendiente de conciliación de trazabilidad posterior.
+- [x] Libera los fármacos sin validaciones administrativas que bloqueen.
+- [x] Registra la referencia de urgencia, el identificador del precinto abierto y su fecha/hora; si el dato no está disponible durante la atención, lo exige al conciliar.
+- [x] Crea la conciliación en estado `PENDIENTE` y permite cerrarla después con usuario y observaciones.
 
 ## Flujo principal
 

@@ -151,9 +151,12 @@ public sealed class ValidacionPrescripcionTests
         Assert.False(evalCorrecta.AlertasLasaDetectadas);
 
         // FAR-6 SDU de Morfina 20 mg IV: dosis excedida y LASA en las observaciones
+        var inicioSdu = DateTimeOffset.UtcNow;
         var sdu = await sender.Send(new CrearDespachoHospitalarioCommand(
             "HOS", "HOS-PRESC-1", "pac-presc-2", "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f", "UNIDOSIS_SDU", "CAMA-12",
-            "NORMAL", true, [new PartidaDespachoHospitalarioItem(Morfina, "20 mg", "IV", 6, 2)]));
+            "NORMAL", true, [new PartidaDespachoHospitalarioItem(Morfina, "20 mg", "IV", 6, 2, OrdenUuid: "orden-sdu-1")],
+            VentanaInicioUtc: inicioSdu, VentanaFinUtc: inicioSdu.AddHours(24),
+            VersionOrdenes: "v1"));
         Assert.Contains(sdu.ObservacionesClinicas, o => o.Contains("Dosis de Morfina (Sulfato) excedida", StringComparison.Ordinal));
         Assert.Contains(sdu.ObservacionesClinicas, o => o.Contains("Alerta LASA", StringComparison.Ordinal));
 

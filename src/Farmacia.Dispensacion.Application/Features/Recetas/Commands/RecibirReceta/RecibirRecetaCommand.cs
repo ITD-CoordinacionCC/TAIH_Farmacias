@@ -25,7 +25,9 @@ public sealed record RecibirRecetaCommand(
     int? EntregasAutorizadas,
     bool? AlergiasValidadasExpediente,
     DateTime FechaEmision,
-    IReadOnlyList<PartidaRecetaItem> Partidas) : ICommand<RecibirRecetaResponse>;
+    IReadOnlyList<PartidaRecetaItem> Partidas,
+    string? UsuarioReferencia = null,
+    int IntervaloResurtidoDias = 30) : ICommand<RecibirRecetaResponse>;
 
 public sealed record RecibirRecetaResponse(
     string FolioReceta,

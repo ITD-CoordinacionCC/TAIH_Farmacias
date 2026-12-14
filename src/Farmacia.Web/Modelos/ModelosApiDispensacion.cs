@@ -115,6 +115,11 @@ public sealed record SolicitudUrgenteResultado(
     string FolioDespacho,
     string Estado);
 
+public sealed record ConciliacionUrgenciaResultado(
+    string FolioDespacho,
+    string EstadoConciliacion,
+    string FechaConciliacion);
+
 public sealed record DespachoHospitalarioResultado(
     string FolioDespacho,
     string Estado,
@@ -126,12 +131,27 @@ public sealed record EstadoDespachoWeb(
     string? FolioReferencia,
     string TipoDespacho,
     string Estado,
-    string FechaDespacho);
+    string FechaDespacho,
+    string? PrecintoId = null,
+    string? EstadoConciliacion = null,
+    string? AnestesiologoUuid = null,
+    string? TipoIntervencion = null,
+    string? EstadoConciliacionKit = null,
+    IReadOnlyList<PartidaDespachoWebEstado>? Partidas = null);
+
+public sealed record PartidaDespachoWebEstado(
+    string ClaveMedicamento,
+    string DenominacionGenerica,
+    int Cantidad,
+    bool EsControlado,
+    string? DetalleClinico);
 
 public sealed record ConfirmarSalidaDespachoResultado(
     string FolioDespacho,
     string Estado,
     string FechaDespacho);
+
+public sealed record ConciliarConsumoKitResultado(string FolioDespacho, string Estado, string FechaConciliacion);
 
 // CDU-09 (Devoluciones)
 public sealed record DevolucionResultado(

@@ -13,6 +13,7 @@ public sealed class ValidacionDerecho
     public string Resultado { get; set; } = string.Empty;
     public string? Observaciones { get; set; }
     public DateTimeOffset FechaValidacion { get; set; } = DateTimeOffset.UtcNow;
+    public string? UsuarioReferencia { get; set; }
 }
 
 /// <summary>
@@ -31,6 +32,8 @@ public sealed class Receta
     public bool EsResurtible { get; set; }
     public int NumeroResurtidos { get; set; }
     public int MaximoResurtidos { get; set; }
+    public int IntervaloResurtidoDias { get; set; } = 30;
+    public DateOnly? FechaSiguienteResurtido { get; set; }
     public string? Observaciones { get; set; }
     public DateTimeOffset FechaRegistro { get; set; } = DateTimeOffset.UtcNow;
 

@@ -17,10 +17,10 @@ Verifica folio único, fecha de prescripción, estatus no surtido y cédula prof
 
 ## Criterios de aceptación
 
-- [ ] Rechaza folios duplicados o ya surtidos.
-- [ ] Valida que la fecha de prescripción esté dentro de la vigencia de la receta.
-- [ ] Valida la cédula profesional del médico prescriptor.
-- [ ] Todo rechazo devuelve un motivo claro a Consulta Externa / Urgencias.
+- [x] Una repetición del mismo origen y folio devuelve el resultado previo sin crear otra receta ni duplicar reservas; una receta ya surtida no se vuelve a entregar.
+- [x] Valida que la fecha de prescripción esté dentro de la vigencia de la receta.
+- [x] Valida que la cédula profesional corresponda al médico identificado por su UUID en Trabajo Social.
+- [x] Todo rechazo devuelve un motivo claro a Consulta Externa / Urgencias.
 
 ## Flujo principal
 

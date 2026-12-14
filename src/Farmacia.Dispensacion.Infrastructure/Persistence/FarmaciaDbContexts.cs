@@ -57,14 +57,24 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        IncrementarVersionesDeExistencia();
         ValidarLibroControlInmutable();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        IncrementarVersionesDeExistencia();
         ValidarLibroControlInmutable();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void IncrementarVersionesDeExistencia()
+    {
+        foreach (var entry in ChangeTracker.Entries<Existencia>().Where(e => e.State == EntityState.Modified))
+        {
+            entry.Entity.RowVersion++;
+        }
     }
 
     /// <summary>
@@ -87,7 +97,14 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
         // InMemoryDatabase (usado en CI/UnitTests) no soporta transacciones relacionales.
         if (!Database.IsRelational())
         {
-            await operation(cancellationToken);
+            try
+            {
+                await operation(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new ConcurrencyConflictException("INVENTARIO_CONCURRENCIA", "Otra operación modificó las existencias; vuelva a consultar y reintente.");
+            }
             return;
         }
 
@@ -96,6 +113,11 @@ public sealed class FarmaciaWriteDbContext : DbContext, IWriteDbContext
         {
             await operation(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw new ConcurrencyConflictException("INVENTARIO_CONCURRENCIA", "Otra operación modificó las existencias; vuelva a consultar y reintente.");
         }
         catch
         {
