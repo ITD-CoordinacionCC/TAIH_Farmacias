@@ -43,7 +43,7 @@ autorización del equipo. `develop` es la rama por defecto; `main` nunca lo es.
 
 | Archivo | Cuándo corre | Qué hace |
 |---------|--------------|----------|
-| `actions.yml` | Push a cualquier rama de trabajo y PR hacia `develop`, `staging` o `main` | Restaura, compila y corre las pruebas; sube los resultados |
+| `actions.yml` | Push a `develop`, `staging`, `main`, `feature/**`, `fix/**` o `hotfix/**`, y PR hacia `develop`, `staging` o `main` (las ramas `chore/` y `docs/` solo se prueban en su PR) | Restaura, compila y corre las pruebas; construye las imágenes de Docker; sube los resultados |
 | `actionsvariables.yml` | Push a `develop`, `staging` o `main`, o a mano | Publica la API y la Web y sube el artefacto `farmacia-<rama>-<commit>` para el despliegue |
 | `validar-flujo-ramas.yml` | Cada PR | Revisa que el PR vaya al destino permitido |
 | `seguimiento-cdu.yml` | Al abrir y fusionar PRs | Mueve las etiquetas `estado:*` de los issues |

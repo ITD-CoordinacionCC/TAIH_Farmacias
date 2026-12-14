@@ -145,7 +145,9 @@ La respuesta observada fue HTTP `201 Created`:
 con la asociada al UUID. Antes de reservar, consulta la vigencia del paciente; una respuesta vencida o una
 indisponibilidad del servicio bloquea el surtido y deja auditoría con el usuario del token, hora y resultado.
 `tipoReceta` acepta `ORDINARIA` o `RESURTIBLE`; esta última también necesita `entregasAutorizadas` entre 2 y 6
-y puede indicar `intervaloResurtidoDias` (predeterminado: 30). `fechaEmision` se envía como hora local sin sufijo `Z`.
+y puede indicar `intervaloResurtidoDias` (predeterminado: 30). `fechaEmision` se envía como hora local sin sufijo `Z`
+y debe ser la de emisión real: una receta ordinaria con más de 72 horas, o una resurtible con más de 90 días, se
+registra como `RECHAZADA` con su `motivoRechazo`. Para repetir este ejemplo, cambia la fecha por la actual.
 Repetir la misma pareja `moduloOrigen` + `folioReferencia` es idempotente y responde HTTP `200`.
 
 ## FAR-4 — Consultar una receta
@@ -216,13 +218,18 @@ Content-Type: application/json
 }
 ```
 
-El lote SDU debe abarcar exactamente 24 horas, incluir una versión del snapshot y referenciar cada orden activa.
+El lote SDU debe abarcar exactamente 24 horas, incluir una versión del snapshot y referenciar cada orden activa
+(`ordenUuid`).
 Para aplicar cambios o suspensiones, Farmacia cancela el snapshot anterior sin despacharlo y libera sus reservas;
 el módulo de piso reenvía después el snapshot vigente con una nueva versión.
 
-Para kits, `tipoIntervencion` y `anestesiologoUuid` son obligatorios. El detalle queda ligado a la intervención y
-los medicamentos controlados se asignan al anestesiólogo. Una vez despachado, se registra el consumo real con
-`POST /api/despachos-hospitalarios/{folioDespacho}/conciliar-consumo` y el folio de la hoja transoperatoria.
+Para kits (`tipoDespacho: KIT_QUIRURGICO`) hace falta identificar al anestesiólogo, en `anestesiologoUuid` o, como lo
+manda Quirófano, en `personalUuid`; sin ninguno de los dos responde `400 DATOS_INVALIDOS`. `tipoIntervencion` es
+opcional: si no llega, el kit se registra con intervención no especificada y la respuesta lo avisa en
+`observacionesClinicas`. Los medicamentos controlados del kit quedan asignados al anestesiólogo. Una vez despachado,
+el anestesiólogo registra el consumo real con `POST /api/despachos-hospitalarios/{folioDespacho}/conciliar-consumo`,
+el folio de la hoja transoperatoria (`hojaConsumoReferencia`) y la cantidad consumida de cada narcótico; si lo
+intenta otra persona responde `403 ANESTESIOLOGO_NO_ASIGNADO`.
 
 La respuesta observada fue HTTP `201 Created`:
 

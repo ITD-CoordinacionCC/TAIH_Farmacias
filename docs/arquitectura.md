@@ -121,7 +121,7 @@ Todos usan el formato del contrato: `{ "data": { "type", "attributes" } }` y, en
 | Endpoint | Qué da | Lo usan |
 |----------|--------|---------|
 | `FAR-1` `GET /api/medicamentos` | Catálogo institucional de medicamentos (clave, genérico, presentación, vías, fracción controlada, red fría, alto riesgo) | CE, URG, HOS, QX, IMG, TS, ALM |
-| `FAR-2` `GET /api/existencias` | Existencias disponibles por lote y alternativas equivalentes | CE, URG, HOS, QX, TS |
+| `FAR-2` `GET /api/existencias` | Cantidad disponible de una clave (suma de sus lotes activos no caducados) y alternativas equivalentes con existencia | CE, URG, HOS, QX, TS |
 | `FAR-3` `POST /api/recetas` | Recibe la receta y responde el resultado de la validación y del surtido | CE, URG, HOS |
 | `FAR-4` `GET /api/recetas/{folioReceta}` | Estado de la receta, vales y entregas resurtibles | CE, URG, HOS |
 | `FAR-5` `POST /api/solicitudes-urgentes` | Suministro urgente a carro de paro | URG, HOS, QX |
@@ -182,6 +182,10 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 | `FAR_SUPERVISOR` | Bloqueo de lotes, bajas técnicas y gestión de requerimientos |
 | `SERVICIO` | Llamadas de otros módulos a los endpoints `FAR-*` |
 
+- **Quién queda registrado.** La web pide un token por usuario con su `personalUuid`, que la API pone en el claim
+  `personalUuid`. Al validar derechos, recibir y entregar recetas, conciliar urgencias y conciliar kits, la API
+  registra a esa persona; si el token no lo trae (otro módulo con su cuenta, o un token de Seguridad), registra el
+  sujeto del token (`sub`). La conciliación de un kit solo la acepta si esa persona es el anestesiólogo asignado.
 - La API no redirige a https (regla del contrato para que los módulos se puedan llamar entre sí en la red local).
 
 ## 8. Logs y auditoría
@@ -219,8 +223,9 @@ como variables de entorno.
 
 ## 10. Integración continua y artefactos
 
-- `actions.yml`: en cada push y pull request restaura, compila y corre las pruebas. Es obligatorio que pase para
-  poder fusionar en `develop`, `staging` y `main`.
+- `actions.yml`: restaura, compila y corre las pruebas en cada pull request hacia `develop`, `staging` o `main`, y en
+  cada push a esas ramas y a `feature/**`, `fix/**` y `hotfix/**`. Las ramas `chore/` y `docs/` se prueban solo al
+  abrir su pull request. Es obligatorio que pase para poder fusionar en `develop`, `staging` y `main`.
 - `actionsvariables.yml`: en cada push a `develop`, `staging` o `main` publica la API y la Web, genera su
   `appsettings.Production.json` con las variables del repositorio y sube el artefacto `farmacia-<rama>-<commit>`,
   que es el que se lleva al servidor para el despliegue.
