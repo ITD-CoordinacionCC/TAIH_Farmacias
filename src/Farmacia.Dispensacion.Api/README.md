@@ -160,4 +160,11 @@ dotnet test tests/Farmacia.Dispensacion.UnitTests
 Prueban los handlers y también endpoints completos con `WebApplicationFactory` y la base en memoria: autenticación y
 roles, formato de errores del contrato, idempotencia, la persona del token y los ejemplos de Swagger.
 
+Además de REST:
+
+- `GET /salud`: la API está arriba y alcanza la base (lo usa Docker).
+- `/hubs/eventos` (SignalR): avisa en vivo cada registro nuevo de la bitácora intermodular. Requiere token del
+  hospital (por encabezado, o `?access_token=` al abrir el WebSocket). El cliente escucha el mensaje `evento`:
+  `{ bitacoraId, tipoOperacion, moduloOrigen, moduloDestino, referenciaId, fecha }`.
+
 Más detalle en la [arquitectura](../../docs/arquitectura.md) y en los [casos de uso](../../docs/casos-de-uso/README.md).

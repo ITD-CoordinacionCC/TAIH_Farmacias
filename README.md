@@ -7,10 +7,10 @@ Los 31 casos de uso tienen API e interfaz web.
 
 | Pieza | Proyecto | Puerto |
 |-------|----------|--------|
-| API REST (CQRS, .NET 10) | [`src/Farmacia.Dispensacion.Api`](src/Farmacia.Dispensacion.Api/README.md) | 5109 (asignado por el contrato del hospital) |
+| API REST interna e intermodular (mismo servicio .NET 10) | [`src/Farmacia.Dispensacion.Api`](src/Farmacia.Dispensacion.Api/README.md) | Interna: red Docker · Intermodular: 5109 |
 | Interfaz web (Razor Pages) | [`src/Farmacia.Web`](src/Farmacia.Web/README.md) | 5209 |
-| Base de datos (PostgreSQL) | [`Hospitalin.sql`](Hospitalin.sql) | 5432 |
-| Contenedores (Docker Compose) | [`docker-compose.yml`](docker-compose.yml) | los tres de arriba |
+| Base de datos (PostgreSQL primario + réplica física) | [`Hospitalin.sql`](Hospitalin.sql) | primario: 5432 · réplica: red Docker |
+| Contenedores (Docker Compose) | [`docker-compose.yml`](docker-compose.yml) | cinco servicios |
 
 ## Documentación
 
@@ -30,16 +30,17 @@ Los 31 casos de uso tienen API e interfaz web.
 
 ## Cómo levantarlo
 
-**Todo junto con Docker** (PostgreSQL con `Hospitalin.sql`, API y web):
+**Todo junto con Docker** (PostgreSQL primario y réplica, API interna e intermodular y Web):
 
 ```bash
 cp docker.env.example .env              # opcional: puertos, contraseña y ambiente
 docker compose up --build
-# Web: http://localhost:5209 · Swagger: http://localhost:5109/swagger
+# Web: http://localhost:5209 · API intermodular: http://localhost:5109
 ```
 
 La base se carga solo la primera vez. Para empezar de cero: `docker compose down -v`. Si ya tienes PostgreSQL
-en el puerto 5432, cambia `FAR_PG_PUERTO` en `.env`. Detalles en [Arquitectura § 12](docs/arquitectura.md#12-contenedores-docker).
+en el puerto 5432, cambia `FAR_PG_PUERTO` en `.env`. En Development, Swagger de la API intermodular documenta
+solo los endpoints públicos FAR. Detalles en [Arquitectura § 12](docs/arquitectura.md#12-contenedores-docker).
 
 **API con base en memoria** (modo Development, con datos de demostración):
 

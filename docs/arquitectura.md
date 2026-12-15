@@ -10,35 +10,32 @@ endpoints) vienen del contrato del hospital (`CONTRATO-HOSPITAL.md`), que compar
   Navegador
      │  HTML (Razor Pages)  ·  avisos en vivo por WebSocket (/hubs/notificaciones)
      ▼
-┌──────────────────────┐   HTTP + JWT    ┌───────────────────────────────┐   EF Core   ┌──────────────────────┐
-│ Farmacia.Web  :5209  │ ──────────────► │ Farmacia.Dispensacion.Api     │ ──────────► │ PostgreSQL           │
-│ (servidor)           │ ◄────────────── │ :5109                         │             │ hospital_farmacia    │
-└──────────────────────┘  WebSocket      │                               │ ──────────► │ hospital_farmacia_   │
-                                         │                               │  (lectura)  │ lectura (réplica)    │
-                     (/hubs/eventos)     │                               │             └──────────────────────┘
-   Otros módulos (CE, URG, HOS, QX,      │                               │
-   IMG, BS, TS, ALM, EXP) ─────────────► │  FAR-1 … FAR-12               │
-                                         │                               │ ──────────► Trabajo Social, Expediente,
-                                         └───────────────────────────────┘             Almacén, Seguridad
+Farmacia.Web :5209 ──HTTP──► API interna (red Docker) ──escrituras──► PostgreSQL primario
+      ▲                       │                                 │                │ WAL
+      │                       └──lecturas──► PostgreSQL réplica ◄─┘                ▼
+ navegador   Otros módulos ──► API intermodular :5109 (FAR-1…FAR-12)        hot standby
+      │                       │ /hubs/eventos
+      └──── /hubs/notificaciones ◄── API interna e intermodular
 ```
 
-- **Una API** (`Farmacia.Dispensacion.Api`, puerto 5109) atiende tanto a otros módulos del hospital como a nuestra interfaz web.
+- **Dos instancias API** del mismo servicio y la misma imagen .NET: `api-interna` atiende a Farmacia.Web dentro de la red Docker; `api-intermodular` publica el contrato FAR en el puerto 5109 y oculta las rutas internas.
 - **Una interfaz web** (`Farmacia.Web`, puerto 5209) para el personal de Farmacia. El navegador solo habla con la Web,
   y es el servidor de la Web el que llama a la API. El contrato lo pide así para evitar problemas de CORS: las vistas
   de un módulo solo llaman a la API de su propio módulo.
-- **Una base PostgreSQL** (`hospital_farmacia`) con una réplica de lectura (`hospital_farmacia_lectura`).
+- **Una base lógica PostgreSQL** (`hospital_farmacia`) con primario transaccional y una réplica física en espera activa (hot standby) que recibe WAL y solo acepta lecturas. No son dos bases independientes.
 
-## 2. Por qué una sola API y no cuatro microservicios
+## 2. Límites de ejecución de la API
 
-La propuesta técnica inicial separaba el módulo en cuatro microservicios: Catálogo e Inventario, Dispensación,
-Validación Clínica y Medicamentos Controlados. Al implementar se decidió mantener **una sola API con cuatro dominios**:
+La propuesta inicial separaba el módulo en cuatro microservicios de negocio. Se conserva una sola base de código y
+los cuatro dominios dentro de la API para que los flujos que requieren una transacción sigan siendo atómicos. En
+Docker se ejecuta el mismo artefacto en dos contenedores con superficies de red distintas:
 
-1. **El contrato asigna un solo puerto (5109) y una sola base (`hospital_farmacia`) por módulo.** Cuatro servicios
-   necesitarían puertos que los demás módulos no conocen, o un gateway adicional.
-2. **Los otros módulos ven a Farmacia como una sola pieza.** Los endpoints `FAR-1` a `FAR-12` mezclan dominios
+1. **La API intermodular** es la única publicada al host en el puerto 5109 y aplica una lista permitida con FAR-1 a FAR-12, emisión de token, salud y hub de eventos.
+2. **La API interna** no publica puerto al host y solo la consumen Web y servicios dentro de Docker. Ahí viven los endpoints de operación del personal y los workers.
+3. **Los otros módulos ven a Farmacia como una sola pieza.** Los endpoints `FAR-1` a `FAR-12` mezclan dominios
    (por ejemplo, una receta pasa por dispensación, validación clínica e inventario en la misma petición), así que
    separarlos obligaría a hacer llamadas entre servicios dentro de una misma transacción.
-3. **Los dominios siguen separados dentro de la API**: cada uno tiene su esquema en la base y sus carpetas de
+4. **Los dominios siguen separados dentro de la API**: cada uno tiene su esquema en la base y sus carpetas de
    features, así que se podría dividir más adelante sin rediseñar.
 
 | Dominio | Esquema | Carpetas de `Application/Features` |
@@ -193,7 +190,7 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 - **Logs de ejecución:** `LoggingBehavior` registra cada command y query con su duración. `GlobalExceptionHandler`
   registra los errores no controlados y responde con el formato `errors` del contrato. Los workers
   (`SemaforoCaducidadesWorker` y `RequerimientosWorker`) registran cada corrida. Todo se escribe con `ILogger` en la
-  consola; con Docker se consulta con `docker compose logs api` o `docker compose logs web`.
+  consola; con Docker se consulta con `docker compose logs api-interna`, `docker compose logs api-intermodular` o `docker compose logs web`.
 - **Pista de auditoría:** los movimientos sensibles (asientos del libro de narcóticos, SRAM, bloqueos de lotes,
   recepciones y lecturas fuera de rango) dejan
   un evento en `inventario.bitacora_intermodular`, listo para enviarse a Seguridad Informática cuando publique `SEG-1`.
@@ -276,18 +273,21 @@ dejaban un registro en `inventario.bitacora_intermodular`; ahora además se avis
 
 ## 12. Contenedores (Docker)
 
-`docker-compose.yml` levanta tres servicios para la demostración y las pruebas de integración:
+`docker-compose.yml` levanta cinco servicios de larga duración y un trabajo de inicialización de replicación:
 
 | Servicio | Imagen | Puerto | Notas |
 |----------|--------|--------|-------|
-| `db` | `postgres:18` | 5432 (`FAR_PG_PUERTO`) | Carga `Hospitalin.sql` la primera vez que se crea el volumen `datos-postgres` |
-| `api` | `src/Farmacia.Dispensacion.Api/Dockerfile` | 5109 | Espera a que la base esté sana; siembra los datos de demostración |
-| `web` | `src/Farmacia.Web/Dockerfile` | 5209 | Espera a que la API esté sana; llaves de sesión en el volumen `llaves-web` |
+| `db-primary` | `postgres:18` | 5432 (`FAR_PG_PUERTO`) | Carga `Hospitalin.sql`; transacciones y WAL |
+| `db-replication-setup` | `postgres:18` | ninguno | Prepara cuenta y acceso de réplica; reutiliza también volúmenes PostgreSQL existentes |
+| `db-replica` | `postgres:18` | sin puerto publicado | Se inicializa con `pg_basebackup`, sigue al primario y sirve lecturas |
+| `api-interna` | `src/Farmacia.Dispensacion.Api/Dockerfile` | solo red Docker | Todos los endpoints internos; ejecuta workers y siembra de demostración |
+| `api-intermodular` | misma imagen | 5109 | Solo contrato FAR, autenticación, salud y SignalR; no inicia workers ni siembra; Swagger filtra rutas internas |
+| `web` | `src/Farmacia.Web/Dockerfile` | 5209 | Consume la API interna y escucha los hubs de las dos instancias |
 
 - Los Dockerfile son de dos etapas: se compila con la imagen del SDK de .NET 10 y se ejecuta con la de ASP.NET, como
   usuario sin privilegios (`app`).
 - Cada contenedor tiene health check contra `GET /salud`; el de la API también comprueba la conexión a la base.
-- En compose la réplica de lectura apunta a la misma base. Las variables se ajustan en `.env`
+- La API escribe en `db-primary` y consulta `db-replica`; esta es una réplica física en espera activa y de solo lectura. Las variables se ajustan en `.env`
   (ver `docker.env.example`); las de otros módulos se toman de `farmacia-integracion.env` si existe. Dentro del
   contenedor `localhost` es el propio contenedor: para llegar a un módulo que corre en tu máquina usa
   `http://host.docker.internal:<puerto>`.

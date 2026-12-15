@@ -10,6 +10,9 @@ public sealed class OpcionesApi
     /// <summary>URL base de Farmacia.Dispensacion.Api. El navegador nunca la llama: solo el servidor de la Web.</summary>
     public string UrlBase { get; set; } = "http://localhost:5109";
 
+    /// <summary>Instancias API cuyas notificaciones deben retransmitirse a los navegadores.</summary>
+    public List<string> UrlsEventos { get; set; } = [];
+
     /// <summary>Cuenta con la que la Web pide los tokens a <c>POST /api/auth/token</c>.</summary>
     public string ClientId { get; set; } = "farmacia";
 
