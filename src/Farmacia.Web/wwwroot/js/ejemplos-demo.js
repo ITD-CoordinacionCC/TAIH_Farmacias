@@ -462,8 +462,6 @@
         ]
     };
 
-    window.EJEMPLOS_DEMO = EJEMPLOS;
-
     const PENDIENTE = 'farmacia-ejemplo-pendiente';
     const normalizar = texto => (texto ?? '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const dos = n => String(n).padStart(2, '0');
@@ -605,8 +603,21 @@
         if (!contenedor || !ejemplos) {
             return;
         }
+
+        const rolesUsuario = new Set((contenedor.dataset.roles ?? '').split(/\s+/).map(normalizar).filter(Boolean));
+        const ejemplosVisibles = ejemplos.filter(ejemplo =>
+            normalizar(ejemplo.rol) === 'cualquiera' || rolesUsuario.has(normalizar(ejemplo.rol)));
+        const pendiente = JSON.parse(sessionStorage.getItem(PENDIENTE) ?? 'null');
+        if (pendiente?.ruta === rutaActual()) {
+            sessionStorage.removeItem(PENDIENTE);
+        }
+        if (ejemplosVisibles.length === 0) {
+            return;
+        }
+
+        window.EJEMPLOS_DEMO = ejemplosVisibles;
         const lista = contenedor.querySelector('ul');
-        for (const ejemplo of ejemplos) {
+        for (const ejemplo of ejemplosVisibles) {
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.className = 'dropdown-item';
@@ -618,9 +629,7 @@
         }
         contenedor.hidden = false;
 
-        const pendiente = JSON.parse(sessionStorage.getItem(PENDIENTE) ?? 'null');
-        sessionStorage.removeItem(PENDIENTE);
-        const ejemplo = pendiente?.ruta === rutaActual() ? ejemplos.find(e => e.titulo === pendiente.titulo) : null;
+        const ejemplo = pendiente?.ruta === rutaActual() ? ejemplosVisibles.find(e => e.titulo === pendiente.titulo) : null;
         if (ejemplo) {
             cargar(ejemplo);
         }
