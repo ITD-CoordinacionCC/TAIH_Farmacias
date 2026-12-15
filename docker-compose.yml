@@ -131,7 +131,6 @@ services:
       ASPNETCORE_ENVIRONMENT: ${FAR_AMBIENTE_WEB:-Development}
       Api__UrlBase: http://api-interna:5109
       Api__UrlsEventos__0: http://api-interna:5109
-      Api__UrlsEventos__1: http://api-intermodular:5109
       Api__ClientSecret: ${FAR_WEB_CLIENT_SECRET:-farmacia-web-desarrollo}
     volumes:
       - llaves-web:/home/app/.aspnet/DataProtection-Keys

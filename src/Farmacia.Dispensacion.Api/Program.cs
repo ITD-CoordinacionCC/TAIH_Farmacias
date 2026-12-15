@@ -24,9 +24,14 @@ if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URL
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Tiempo real: los registros nuevos de la bitácora intermodular se publican en /hubs/eventos.
-builder.Services.AddSignalR();
-builder.Services.Replace(ServiceDescriptor.Singleton<INotificadorEventos, NotificadorSignalR>());
+var esSuperficieIntermodular = string.Equals(builder.Configuration["Api:Superficie"], "Intermodular", StringComparison.OrdinalIgnoreCase);
+
+// Tiempo real: solo la superficie Interna publica el hub /hubs/eventos (CONTRATO-HOSPITAL.md prohíbe avisos push entre módulos).
+if (!esSuperficieIntermodular)
+{
+    builder.Services.AddSignalR();
+    builder.Services.Replace(ServiceDescriptor.Singleton<INotificadorEventos, NotificadorSignalR>());
+}
 
 builder.Services.AddHealthChecks()
     .AddCheck<SaludBaseDatos>("base-de-datos");
@@ -142,7 +147,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHub<EventosHub>(EventosHub.Ruta);
+if (!esSuperficieIntermodular)
+{
+    app.MapHub<EventosHub>(EventosHub.Ruta);
+}
 app.MapHealthChecks("/salud").AllowAnonymous();
 
 // Sembrado automático en modo InMemory para pruebas locales sin Postgres.

@@ -21,13 +21,14 @@ public sealed class TiempoRealTests
 {
     private const string LlaveJwtPruebas = "test-unit-hospitalin-tai-clave-compartida-no-usar-en-produccion-64chars";
 
-    private static WebApplicationFactory<Program> CrearFactory() =>
+    private static WebApplicationFactory<Program> CrearFactory(string superficie = "Interna") =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((_, cfg) =>
             {
                 cfg.AddInMemoryCollection(new Dictionary<string, string?>
                 {
+                    ["Api:Superficie"] = superficie,
                     ["UseInMemoryDatabase"] = "true",
                     ["InMemoryDatabaseName"] = $"TiempoReal_{Guid.NewGuid():N}",
                     ["Jwt:Llave"] = LlaveJwtPruebas,
@@ -38,6 +39,21 @@ public sealed class TiempoRealTests
                 });
             });
         });
+
+    [Fact]
+    public async Task SuperficieIntermodular_BloqueaHubEventosCon404()
+    {
+        await using var factory = CrearFactory("Intermodular");
+        var client = factory.CreateClient();
+        var token = await ObtenerTokenAsync(client, RolesFarmacia.Servicio);
+
+        var negotiate = await client.PostAsync($"/hubs/eventos/negotiate?negotiateVersion=1&access_token={token}", null);
+        Assert.Equal(HttpStatusCode.NotFound, negotiate.StatusCode);
+
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"/hubs/eventos?access_token={token}");
+        var stream = await client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.NotFound, stream.StatusCode);
+    }
 
     [Fact]
     public async Task Hub_SinToken_Rechaza401()

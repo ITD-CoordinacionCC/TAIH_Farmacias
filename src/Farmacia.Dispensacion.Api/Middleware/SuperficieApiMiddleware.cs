@@ -39,12 +39,6 @@ public sealed class SuperficieApiMiddleware(RequestDelegate next, IConfiguration
         var ruta = path;
         if (method.Equals("GET", StringComparison.OrdinalIgnoreCase) && ruta.Equals("/salud", StringComparison.OrdinalIgnoreCase))
             return true;
-        if (ruta.Equals("/hubs/eventos", StringComparison.OrdinalIgnoreCase)
-            && method.Equals("GET", StringComparison.OrdinalIgnoreCase))
-            return true;
-        if (ruta.Equals("/hubs/eventos/negotiate", StringComparison.OrdinalIgnoreCase)
-            && method.Equals("POST", StringComparison.OrdinalIgnoreCase))
-            return true;
 
         return RutasPublicas.Any(rutaPublica =>
             method.Equals(rutaPublica.Method, StringComparison.OrdinalIgnoreCase)
