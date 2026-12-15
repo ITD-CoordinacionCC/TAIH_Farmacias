@@ -31,8 +31,9 @@ public static class ClaimsFarmacia
 }
 
 /// <summary>
-/// Valida cuentas locales y abre una sesión de demo cuando el SSO está apagado. La Web solicita un token de API y
-/// lo conserva en una cookie protegida. Si OIDC está activo, rechaza este flujo y autentica con Seguridad.
+/// Abre una sesión de demo con cuentas locales cuando el SSO está apagado. Si OIDC está activo,
+/// rechaza este flujo y la Web autentica contra Seguridad Informática.
+///
 /// </summary>
 public sealed class AutenticacionService(
     HttpClient http,
@@ -61,7 +62,7 @@ public sealed class AutenticacionService(
             return EstadoLogin.CredencialesInvalidas;
         }
 
-        var token = await PedirTokenAsync(cuenta, cancelacion);
+        var token = await PedirTokenAsync(cuenta.Rol, cuenta.PersonalUuid, cancelacion);
         if (token is null)
         {
             return EstadoLogin.ServicioNoDisponible;
@@ -96,9 +97,9 @@ public sealed class AutenticacionService(
     /// Token de la propia Web, sin usuario: la API le asigna el rol SERVICIO. Lo usa el relevo de eventos en tiempo real.
     /// </summary>
     public Task<(string AccessToken, int ExpiresIn)?> PedirTokenServicioAsync(CancellationToken cancelacion) =>
-        PedirTokenAsync(null, cancelacion);
+        PedirTokenAsync(null, null, cancelacion);
 
-    private async Task<(string AccessToken, int ExpiresIn)?> PedirTokenAsync(UsuarioWeb? cuenta, CancellationToken cancelacion)
+    private async Task<(string AccessToken, int ExpiresIn)?> PedirTokenAsync(string? rol, string? personalUuid, CancellationToken cancelacion)
     {
         var opciones = api.Value;
         var campos = new Dictionary<string, string>
@@ -106,10 +107,14 @@ public sealed class AutenticacionService(
             ["client_id"] = opciones.ClientId,
             ["client_secret"] = opciones.ClientSecret
         };
-        if (cuenta is not null)
+        if (!string.IsNullOrWhiteSpace(rol))
         {
-            campos["rol"] = cuenta.Rol;
-            campos["personal_uuid"] = cuenta.PersonalUuid;
+            campos["rol"] = rol;
+        }
+
+        if (!string.IsNullOrWhiteSpace(personalUuid))
+        {
+            campos["personal_uuid"] = personalUuid;
         }
 
         var formulario = new FormUrlEncodedContent(campos);
