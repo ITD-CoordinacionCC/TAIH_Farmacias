@@ -83,6 +83,14 @@ builder.Services.AddSwaggerGen(opciones =>
         [new OpenApiSecuritySchemeReference("Bearer", documento)] = []
     });
     opciones.OperationFilter<EjemplosOperationFilter>();
+    if (string.Equals(builder.Configuration["Api:Superficie"], "Intermodular", StringComparison.OrdinalIgnoreCase))
+    {
+        opciones.DocInclusionPredicate((_, descripcion) =>
+        {
+            var ruta = "/" + (descripcion.RelativePath ?? string.Empty).Split('?')[0];
+            return SuperficieApiMiddleware.EsRutaPublica(descripcion.HttpMethod ?? string.Empty, ruta);
+        });
+    }
 });
 
 builder.Services.AddCors(options =>
@@ -98,6 +106,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages(ErroresContrato.SinCuerpoAsync);
+// Debe ejecutarse antes de Swagger y de la autorización para que la instancia intermodular
+// tampoco revele las rutas internas en la documentación.
+app.UseMiddleware<SuperficieApiMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
