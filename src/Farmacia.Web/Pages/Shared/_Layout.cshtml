@@ -1,5 +1,14 @@
 ﻿@inject IConfiguration Configuracion
-@{ var ejemplosDemo = Configuracion.GetValue<bool>("Demo:Ejemplos") && User.Identity?.IsAuthenticated == true; }
+@{
+    var ejemplosDemo = Configuracion.GetValue<bool>("Demo:Ejemplos") && User.Identity?.IsAuthenticated == true;
+    var rolesEjemplos = new[]
+    {
+        User.IsInRole(RolesFarmacia.Auxiliar) ? "auxiliar" : null,
+        User.IsInRole(RolesFarmacia.Farmaceutico) ? "farmaceutico" : null,
+        User.IsInRole(RolesFarmacia.ResponsableSanitario) ? "responsable" : null,
+        User.IsInRole(RolesFarmacia.Supervisor) ? "supervisor" : null
+    }.Where(rol => rol is not null);
+}
 <!DOCTYPE html>
 <html lang="es-MX">
 <head>
@@ -62,7 +71,7 @@
 
     @if (ejemplosDemo)
     {
-        <div id="ejemplos-demo" class="dropup position-fixed bottom-0 end-0 m-4" hidden>
+        <div id="ejemplos-demo" class="dropup position-fixed bottom-0 end-0 m-4" data-roles="@string.Join(" ", rolesEjemplos)" hidden>
             <button type="button" class="btn btn-warning shadow dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Ejemplos</button>
             <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Llenar el formulario con datos de prueba</h6></li></ul>
         </div>
