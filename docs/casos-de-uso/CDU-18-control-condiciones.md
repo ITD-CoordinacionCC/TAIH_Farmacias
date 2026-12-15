@@ -36,6 +36,13 @@ Monitorea humedad relativa, temperatura ambiente controlada, protección lumíni
    - Los controlados solo van a bóveda y requieren custodio activo; los de red fría solo van a refrigerador.
 5. Cada cambio de custodio y cada resguardo deja un evento de auditoría hacia Seguridad Informática en la bitácora intermodular, pendiente hasta que exista `SEG-1`.
 
+## Pantallas en `Farmacia.Web`
+
+Este caso de uso se divide en dos pantallas según el perfil operativo y la segregación de funciones:
+
+1. **Condiciones ambientales y fotoprotección (`/Inventario/CondicionesAmbientales` · `CDU-18 (Ambiente)`):** lecturas de temperatura/humedad/iluminación y verificación de fotoprotección (`RolesWeb.CondicionesAmbientales`: todos los roles).
+2. **Custodias y resguardos (`/Controlados/Resguardos` · `CDU-18 (Resguardo)`):** asignación de custodio de bóveda y resguardo físico de lotes en `ANAQUEL`, `BOVEDA` o `REFRIGERADOR` (`RolesWeb.Resguardos`: solo `ResponsableSanitario` y `Supervisor`).
+
 ## Flujos alternos / excepciones
 
 - Almacén inexistente: `404 ALMACEN_NO_ENCONTRADO`. Lote sin existencias en ese almacén: `404 EXISTENCIA_NO_ENCONTRADA`.
