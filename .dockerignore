@@ -10,6 +10,8 @@
 .github/
 tests/
 docs/
+# Excepto el reporte de dependencias, que la web muestra en Sistema › Estado de servicios.
+!docs/dependencias.md
 resultados-pruebas/
 *.env
 .env*
