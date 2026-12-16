@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Vales por desabasto y canje", "CDU-05 · CDU-06", "Busca un vale por folio o código de barras y realiza el canje en cuanto ingrese stock disponible.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Almacen } })
 
 <div class="row g-4">
     <div class="col-lg-5">

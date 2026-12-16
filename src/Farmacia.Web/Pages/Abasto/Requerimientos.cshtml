@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Requerimientos (qué pedir)", "CDU-21", "Lo que Farmacia necesita pedir: reposiciones a Almacén por bajas, stock mínimo o vales pendientes, y datos clínicos a otros módulos. Se consolidan de forma automática.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Almacen } })
 
 <form method="get" class="tarjeta">
     <div class="row g-2 align-items-end">

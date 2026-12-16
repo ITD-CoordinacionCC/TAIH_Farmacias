@@ -1,0 +1,9 @@
+@using Farmacia.Web.Componentes
+@model IReadOnlyList<ServicioEstado>
+<div class="alert alert-warning aviso-dependencias" role="status">
+    @foreach (var servicio in Model)
+    {
+        <p class="mb-1"><strong>@servicio.Nombre no responde:</strong> @AvisoDependenciasViewComponent.Consecuencias.GetValueOrDefault(servicio.Clave)</p>
+    }
+    <a class="small" asp-page="/Sistema/EstadoServicios">Ver el estado de los servicios</a>
+</div>

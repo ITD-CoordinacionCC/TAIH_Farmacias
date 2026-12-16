@@ -45,6 +45,7 @@
                             }
                         </ul>
                         <div class="d-flex align-items-center gap-3 text-white">
+                            @await Component.InvokeAsync("IndicadorServicios")
                             <div class="text-end lh-sm">
                                 <div class="small fw-semibold">@User.Identity.Name</div>
                                 <div class="small opacity-75">@RolesWeb.Nombre(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</div>

@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Seguimiento de recetas resurtibles", "CDU-03", "Monitorea el avance de entregas mensuales autorizadas y registra el siguiente surtimiento hasta que concluya el tratamiento.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Almacen } })
 
 <form method="get" class="tarjeta">
     <h2>Buscar receta resurtible</h2>

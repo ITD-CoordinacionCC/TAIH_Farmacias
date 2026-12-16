@@ -130,6 +130,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${FAR_AMBIENTE_WEB:-Development}
       Api__UrlBase: http://api-interna:5109
+      Api__UrlSaludExterna: http://api-intermodular:5109/salud
       Api__UrlsEventos__0: http://api-interna:5109
       Api__ClientSecret: ${FAR_WEB_CLIENT_SECRET:-farmacia-web-desarrollo}
     volumes:

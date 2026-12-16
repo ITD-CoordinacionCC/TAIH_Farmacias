@@ -60,6 +60,9 @@ public static class RolesWeb
     public const string RecepcionLotes = $"{Aux},{Sup}";
     public const string BitacoraEnvios = $"{Aux},{Farm},{Sup}";
 
+    // Sistema: cualquiera que inicie sesión ve si un servicio no responde.
+    public const string EstadoServicios = Todos;
+
     /// <summary>Indica si el usuario tiene alguno de los roles de la lista separada por comas.</summary>
     public static bool Tiene(ClaimsPrincipal usuario, string roles) =>
         roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(usuario.IsInRole);
