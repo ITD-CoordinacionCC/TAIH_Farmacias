@@ -57,6 +57,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
 }
 
+// Las respuestas sin cuerpo (404 de una ruta inexistente o de una pantalla de otro rol) se muestran con la página de error.
+app.UseStatusCodePagesWithReExecute("/Error", "?codigo={0}");
+
 // Sin redirección a https, igual que la API (contrato del hospital, sección 5).
 app.Use(async (contexto, siguiente) =>
 {

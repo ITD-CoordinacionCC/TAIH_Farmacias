@@ -66,7 +66,13 @@ public static class SsoAuthentication
         autenticacion.AddCookie(options =>
         {
             options.LoginPath = "/Login";
-            options.AccessDeniedPath = "/AccesoDenegado";
+            // Lo que el rol no puede usar no existe para él: responde 404, igual que una ruta inexistente,
+            // en lugar de mandar a un aviso de "no tienes acceso".
+            options.Events.OnRedirectToAccessDenied = contexto =>
+            {
+                contexto.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            };
             options.Cookie.Name = ".Farmacia.Sesion";
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Lax;

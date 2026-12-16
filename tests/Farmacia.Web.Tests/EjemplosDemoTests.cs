@@ -56,18 +56,30 @@ public sealed partial class EjemplosDemoTests
     public async Task CadaPantallaDeLosEjemplosExiste()
     {
         using var fabrica = new FabricaWeb();
-        var cliente = fabrica.NuevoCliente();
-        await FabricaWeb.IniciarSesionAsync(cliente, "supervisor");
+        var clientes = new List<HttpClient>();
+        foreach (var usuario in new[] { "auxiliar", "farmaceutico", "responsable", "supervisor" })
+        {
+            var cliente = fabrica.NuevoCliente();
+            await FabricaWeb.IniciarSesionAsync(cliente, usuario);
+            clientes.Add(cliente);
+        }
 
-        var script = await cliente.GetStringAsync("/js/ejemplos-demo.js");
+        var script = await clientes[0].GetStringAsync("/js/ejemplos-demo.js");
         var rutas = RutaDeEjemplos().Matches(script).Select(m => m.Groups[1].Value).ToList();
 
         Assert.True(rutas.Count >= 29, $"Se esperaban las 29 pantallas con ejemplos y hay {rutas.Count}.");
         foreach (var ruta in rutas)
         {
-            var respuesta = await cliente.GetAsync(ruta);
-            // 302 = la pantalla existe pero es de otro rol (AccesoDenegado); lo que no puede pasar es un 404.
-            Assert.True(respuesta.StatusCode is HttpStatusCode.OK or HttpStatusCode.Redirect, $"{ruta} respondió {(int)respuesta.StatusCode}.");
+            // Una pantalla de otro rol responde 404 como si no existiera: basta con que algún rol la abra
+            // (200, o 302 si sin folio regresa a su lista).
+            var estados = new List<HttpStatusCode>();
+            foreach (var cliente in clientes)
+            {
+                estados.Add((await cliente.GetAsync(ruta)).StatusCode);
+            }
+
+            Assert.True(estados.Any(e => e is HttpStatusCode.OK or HttpStatusCode.Redirect),
+                $"Ningún rol pudo abrir {ruta}: {string.Join(", ", estados.Select(e => (int)e))}.");
         }
     }
 
