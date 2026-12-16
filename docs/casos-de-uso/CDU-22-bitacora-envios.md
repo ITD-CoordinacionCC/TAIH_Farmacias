@@ -27,7 +27,7 @@ Registra y da seguimiento en bitácora a todas las entregas programadas, kits, d
 
 1. La creación de un despacho hospitalario, especializado o urgente agrega una entrada `PENDIENTE` en `inventario.bitacora_intermodular` dentro de la misma operación que registra el despacho.
 2. Al confirmar la salida física, Farmacia registra `EN_TRANSITO` y conserva quién hizo el cambio y cuándo.
-3. El módulo receptor registra el acuse con `POST /api/bitacora-envios/{folio}/acuse`, indicando el usuario receptor. Farmacia guarda `ENTREGADO`, la fecha y hora y el usuario que recibió.
+3. El módulo receptor registra el acuse con `POST /api/bitacora-envios/{folio}/acuse`, indicando el usuario receptor. Farmacia guarda `ENTREGADO`, la fecha y hora y el usuario que recibió. El módulo lo manda a la API externa (puerto 5109), donde la ruta se publicó el 15 de diciembre (PR #101).
 4. `GET /api/bitacora-envios` consulta los envíos y `GET /api/bitacora-envios/{folio}` devuelve el historial de estados.
 5. Las devoluciones físicas recibidas por Farmacia se registran con su módulo de origen, partida, usuario y acuse en la bitácora.
 

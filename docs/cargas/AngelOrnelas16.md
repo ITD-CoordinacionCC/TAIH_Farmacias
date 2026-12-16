@@ -17,7 +17,12 @@ La numeración sigue el título de los issues (catálogo v3.0), que es la que us
 | CDU-30 | Administración de Reglas de Interacciones Medicamentosas y Dosis Máximas | #30 | #50 |
 | CDU-31 | Reposición Periódica de Carros Rojos, Botiquines y Traspasos Internos | #31 | #50 |
 
-También aportó la estructura de la base de datos PostgreSQL (`Hospitalin.sql`, PR #38 y #50).
+También aportó:
+
+- La estructura de la base de datos PostgreSQL (`Hospitalin.sql`, PR #38 y #50).
+- El inicio de sesión único con Seguridad en la web y el token para Trabajo Social (PR #66).
+- El botón **Ejemplos** filtrado por rol: cada perfil solo ve los ejemplos de lo que puede hacer (PR #99).
+- La revisión de código y pruebas del equipo.
 
 ## Avance
 

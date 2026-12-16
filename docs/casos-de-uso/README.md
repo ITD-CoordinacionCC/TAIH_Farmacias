@@ -47,6 +47,9 @@ Notas:
 - CDU-22 a CDU-25 y CDU-28 a CDU-31 los implementó @AngelOrnelas16 (PR #50).
 - Interfaz web: CDU-01 a CDU-10 las hizo @BolstAlex (PR #54); el resto, @22041153ems (PR #53 y el PR de las pantallas de CDU-16,
   CDU-22 a CDU-25 y CDU-27 a CDU-31). CDU-23 y CDU-24 se trabajan desde la pantalla de requerimientos.
+- Las rutas que llaman otros módulos (los `FAR-*` y las de CDU-01, CDU-08, CDU-22, CDU-25 y CDU-28) están en la API
+  externa, puerto 5109; las demás solo en la API interna ([guía de integración](../integracion.md#rutas-que-publica-la-api-externa)).
+  Lo que depende de otros módulos y todavía no se cumple está en el [reporte de dependencias](../dependencias.md).
 
 ## Histórico
 

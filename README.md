@@ -7,15 +7,28 @@ Los 31 casos de uso tienen API e interfaz web.
 
 | Pieza | Proyecto | Puerto |
 |-------|----------|--------|
-| API REST interna e intermodular (mismo servicio .NET 10) | [`src/Farmacia.Dispensacion.Api`](src/Farmacia.Dispensacion.Api/README.md) | Interna: red Docker · Intermodular: 5109 |
+| **API interna**: la usa solo la web de Farmacia y tiene todos los endpoints | [`src/Farmacia.Dispensacion.Api`](src/Farmacia.Dispensacion.Api/README.md) con `Api__Superficie=Interna` | Sin puerto en el host (red Docker) |
+| **API externa** (intermodular): la usan los otros módulos; solo deja pasar el contrato FAR | La misma imagen, con `Api__Superficie=Intermodular` | 5109 |
 | Interfaz web (Razor Pages) | [`src/Farmacia.Web`](src/Farmacia.Web/README.md) | 5209 |
-| Base de datos (PostgreSQL primario + réplica física) | [`Hospitalin.sql`](Hospitalin.sql) | primario: 5432 · réplica: red Docker |
-| Contenedores (Docker Compose) | [`docker-compose.yml`](docker-compose.yml) | cinco servicios |
+| **Base transaccional** (PostgreSQL primario): recibe todas las escrituras | [`Hospitalin.sql`](Hospitalin.sql) | 5432 |
+| **Base réplica** (PostgreSQL en espera activa): solo lecturas, la copia el primario por streaming | La misma base, copiada con `pg_basebackup` | Sin puerto en el host (red Docker) |
+| Contenedores (Docker Compose) | [`docker-compose.yml`](docker-compose.yml) | Seis servicios, dos redes |
+
+## Observaciones de la revisión anterior
+
+| Observación | Cómo quedó | Dónde verlo | PR |
+|-------------|------------|-------------|----|
+| Una API interna para el módulo y una externa para los demás | Dos contenedores de la misma API. La externa responde `404` a todo lo que no sea del contrato | `SuperficieApiMiddleware`, `docker-compose.yml` | #97, #100, #101 |
+| Una base transaccional y otra réplica de solo lectura | Los commands escriben en el primario (`IWriteDbContext`) y las queries leen de la réplica (`IReadDbContext`) | `db/docker`, `docker-compose.yml` | #97 |
+| Reporte de las dependencias que no se cumplieron | Qué pide Farmacia a cada módulo y qué le piden, con su estado y evidencia | [docs/dependencias.md](docs/dependencias.md) | #103 |
+| Que no se vea lo que un perfil no puede usar | El menú, la portada, los formularios y los ejemplos solo muestran lo del rol; la pantalla de otro rol responde «No encontramos esta página» (`404`), igual que una que no existe | `Navegacion/Menu.cs`, `Seguridad/RolesWeb.cs` | #99, #101 |
+| Reflejar la disponibilidad de los servicios | Indicador en la barra, panel **Sistema › Estado de servicios** y aviso en cada pantalla que depende de un módulo caído | `Salud/MonitorServicios.cs`, `Componentes/` de la web | #102 |
 
 ## Documentación
 
 - [Arquitectura](docs/arquitectura.md): capas, CQRS, base de datos, qué datos sirve y recibe el módulo, seguridad, logs y configuración.
-- [Integración](docs/integracion.md): ejemplos observados en la API para FAR-1, FAR-2, FAR-3, FAR-4 y FAR-6, y variables de integración local.
+- [Integración](docs/integracion.md): rutas que publica la API externa, ejemplos de FAR-1, FAR-2, FAR-3, FAR-4 y FAR-6, y variables de integración local.
+- [Dependencias](docs/dependencias.md): lo que Farmacia necesita de cada módulo y lo que le piden, qué se cumplió y qué no.
 - [API](src/Farmacia.Dispensacion.Api/README.md): todos los endpoints por grupo, con los roles que los pueden usar.
 - [Interfaz web](src/Farmacia.Web/README.md): usuarios de prueba, pantallas de cada rol y configuración.
 - [Casos de uso](docs/casos-de-uso/README.md): los 31 CDU con su responsable, issue y estado.
@@ -30,12 +43,20 @@ Los 31 casos de uso tienen API e interfaz web.
 
 ## Cómo levantarlo
 
-**Todo junto con Docker** (PostgreSQL primario y réplica, API interna e intermodular y Web):
+**Todo junto con Docker** (base transaccional y réplica, API interna y externa, y Web):
 
 ```bash
 cp docker.env.example .env              # opcional: puertos, contraseña y ambiente
 docker compose up --build
-# Web: http://localhost:5209 · API intermodular: http://localhost:5109
+# Web: http://localhost:5209 · API externa: http://localhost:5109
+```
+
+Para comprobar las dos APIs y las dos bases:
+
+```bash
+curl -i http://localhost:5109/api/medicamentos       # 401: es del contrato, pide token
+curl -i http://localhost:5109/api/libro-control      # 404: es interna, la API externa no la publica
+docker compose exec db-replica psql -U postgres -d hospital_farmacia -tAc "select pg_is_in_recovery()"   # t: es réplica
 ```
 
 La base se carga solo la primera vez. Para empezar de cero: `docker compose down -v`. Si ya tienes PostgreSQL
@@ -80,6 +101,12 @@ dotnet run --project src/Farmacia.Web
 ```
 
 En modo Development hay un usuario de prueba por rol: ver el [README de la web](src/Farmacia.Web/README.md).
+
+**Estado de los servicios:** la barra de la web dice si todo está en línea y lleva a **Sistema › Estado de servicios**,
+con las dos APIs, las dos bases y los módulos del hospital de los que depende Farmacia. Para ver una caída:
+`docker compose stop db-replica` y, al pulsar **Actualizar** en el panel (o en menos de un minuto), la réplica aparece
+«Sin respuesta». Ver
+[Arquitectura § 13](docs/arquitectura.md#13-disponibilidad-de-los-servicios).
 
 **Avisos en tiempo real:** con la API y la web levantadas, lo que se registra en la bitácora intermodular (vales
 listos para canje, bloqueos de lotes, alertas de frío, recepciones…) aparece como aviso en las pantallas abiertas de
@@ -135,7 +162,9 @@ indica con qué usuario hacerlo y, si depende de otro, en qué orden.
 ## Usar la API desde otro módulo
 
 Los servicios para otros módulos van de `FAR-1` a `FAR-12`. La lista completa, con quién usa cada uno, está en la
-[sección 5 de la arquitectura](docs/arquitectura.md#5-datos-que-sirve-farmacia).
+[sección 5 de la arquitectura](docs/arquitectura.md#5-datos-que-sirve-farmacia). Los otros módulos llaman solo a la
+API externa (puerto 5109), que publica únicamente las rutas del contrato; la lista está en la
+[guía de integración](docs/integracion.md#rutas-que-publica-la-api-externa).
 
 **1. Pedir el token:**
 
@@ -219,14 +248,15 @@ Los errores llegan en una lista `errors` con `code` y `detail`.
 ## Integración con otros módulos
 
 Todas las llamadas salientes vienen **simuladas**. Cada módulo se activa en `Modulos:<Modulo>` con `Modo=Http` y su
-`UrlBase` (como variable de entorno, `Modulos__Almacen__Modo=Http`).
+`UrlBase` (como variable de entorno, `Modulos__Almacen__Modo=Http`). El detalle, con la rama y el commit de cada
+módulo que se revisó, está en el [reporte de dependencias](docs/dependencias.md).
 
-| Módulo | Para qué lo usa Farmacia | Estado de la conexión real |
-|--------|--------------------------|----------------------------|
-| Seguridad (`Seguridad`) | Aceptar sus tokens y pedir el token de servicio (`CuentaServicio:ClientId` y `ClientSecret`) | Probada con su módulo levantado en local; falta el registro en su ambiente |
-| Trabajo Social (`TrabajoSocial`) | Vigencia de derechos y cédula del médico (con el token de servicio de Seguridad) | Sin probar |
-| Expediente (`Expediente`) | Resumen clínico para el ajuste de dosis (no incluye laboratorios) | Sin probar |
-| Almacén (`Almacen`) | Solicitar resurtido, seguirlo y confirmar la recepción | Sin probar. Almacén espera `Modulos__Almacen__ModuloOrigen=FARMACIA` |
+| Módulo | Para qué lo usa Farmacia | Estado al 15 de diciembre |
+|--------|--------------------------|---------------------------|
+| Seguridad (`Seguridad`) | Aceptar sus tokens y pedir el token de servicio (`CuentaServicio:ClientId` y `ClientSecret`) | Probada en local; falta que registren `far-backend` y la web y nos den los secretos. Ya publicó la ruta de auditoría, que Farmacia aún no usa |
+| Trabajo Social (`TrabajoSocial`) | Vigencia de derechos y cédula del médico | Sus dos rutas existen y su script de integración ya llama a Farmacia; falta su dirección en el despliegue |
+| Expediente (`Expediente`) | Resumen clínico para el ajuste de dosis | Edad y peso ya están en su `main`; no publica laboratorios |
+| Almacén (`Almacen`) | Solicitar resurtido, seguirlo y confirmar la recepción | Sus rutas existen y aceptan `FARMACIA`; falta la cuenta de servicio de Farmacia |
 
 El SSO OIDC de Seguridad está disponible en la Web, apagado por defecto para conservar el acceso local de Development.
 
@@ -247,12 +277,16 @@ El resto de las claves está en la [sección 9 de la arquitectura](docs/arquitec
 dotnet test TAIH_Farmacias.sln
 ```
 
-Hay pruebas de la API (`tests/Farmacia.Dispensacion.UnitTests`) y de la interfaz web (`tests/Farmacia.Web.Tests`).
+Son 267 pruebas: 156 de la API (`tests/Farmacia.Dispensacion.UnitTests`) y 111 de la interfaz web
+(`tests/Farmacia.Web.Tests`). Entre ellas, que la API externa publique solo las rutas del contrato, que cada perfil
+reciba «No encontramos esta página» en las pantallas de otro rol y que el panel de estado marque un módulo caído.
 
 ## Equipo
 
-| Integrante | Rama |
-|------------|------|
-| @22041153ems | `feature/22041153ems` |
-| @BolstAlex | `feature/bolstalex` |
-| @AngelOrnelas16 | `feature/angelornelas16` |
+| Integrante | Rama | Qué hizo |
+|------------|------|----------|
+| @BolstAlex | `feature/bolstalex` | Base de la solución y contratos `FAR-1` a `FAR-10`; casos de uso 01 a 10 y 27; pantallas de los casos 01 a 10; las dos APIs, la réplica y el Docker de dos superficies (#97, #100) |
+| @AngelOrnelas16 | `feature/angelornelas16` | Estructura de la base (`Hospitalin.sql`); casos de uso 22 a 25 y 28 a 31; SSO de Seguridad en la web (#66); ejemplos por rol (#99) |
+| @22041153ems | `feature/22041153ems` | Casos de uso 11 a 21 y 26; interfaz web y pantallas de los casos 11 a 31; CI, Docker Compose y avisos en tiempo real (#52, #87); API externa completa, pantallas ocultas por perfil, panel de estado y el reporte de dependencias (#101, #102, #103) |
+
+La carga de cada quien, con issues y PRs, está en [docs/cargas](docs/cargas).
