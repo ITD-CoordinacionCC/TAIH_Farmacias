@@ -122,7 +122,9 @@ Solo en modo Development:
   `src/Farmacia.Dispensacion.Api/Swagger/ejemplos-swagger.json`.
 - **La web** muestra un botón **Ejemplos** abajo a la derecha. Llena el formulario de la pantalla, dice qué botón
   pulsar y qué resultado esperar; los que necesitan un folio (entregar la última receta, canjear el último vale…)
-  abren solos ese folio. Se apaga con `Demo:Ejemplos=false`; los ejemplos están en `wwwroot/js/ejemplos-demo.js`.
+  abren solos ese folio. Cada perfil tiene ejemplos en todas las pantallas que puede abrir, solo de lo que puede
+  hacer o consultar ahí: por ejemplo, el supervisor consulta el libro de narcóticos y el responsable sanitario
+  registra sus asientos. Se apaga con `Demo:Ejemplos=false`; los ejemplos están en `wwwroot/js/ejemplos-demo.js`.
 - **Datos extra:** al arrancar la API se agregan una insulina NPH con existencia (alternativa de la glargina, que no
   tiene), epinefrina en Farmacia Central y dos lotes por caducar, para que el semáforo muestre rojo y amarillo.
 

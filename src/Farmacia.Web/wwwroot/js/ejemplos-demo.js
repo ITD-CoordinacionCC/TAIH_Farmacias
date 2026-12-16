@@ -1,27 +1,33 @@
 // Ejemplos para la demostración: el botón "Ejemplos" llena el formulario de la pantalla con datos que funcionan
 // contra los datos de demostración de la API. Solo se carga cuando Demo:Ejemplos=true (Development).
-// Marcadores: {hhmmss}, {hoy}, {ahora}, {hoy+12m}, {hoy-2m}, {claveNueva} y {folio:nombre}, que toma el último
-// folio que regresó la API (por ejemplo {folio:folioReceta}).
+// Marcadores: {hhmmss}, {hoy}, {ahora}, {hoy+12m}, {hoy-2m}, {claveNueva}, {yo} (el personalUuid de quien inició
+// sesión) y {folio:nombre}, que toma el último folio que regresó la API (por ejemplo {folio:folioReceta}).
+// Cada ejemplo dice qué perfiles lo ven ("roles"): los que pueden hacer esa acción, igual que RolesWeb y la API.
+// Así cada perfil tiene ejemplos en todas las pantallas que puede abrir, y solo de lo que puede hacer o consultar.
 (() => {
     'use strict';
+
+    const AUX = 'auxiliar';
+    const FARM = 'farmaceutico';
+    const RESP = 'responsable';
+    const SUP = 'supervisor';
+    const NOMBRES = { auxiliar: 'Auxiliar', farmaceutico: 'Farmacéutico', responsable: 'Responsable sanitario', supervisor: 'Supervisor' };
 
     const PACIENTE = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
     // Médico que Trabajo Social (en modo simulado) reconoce con cédula.
     const MEDICO = 'afcfc87c-6389-4d72-8916-a13ec498d5b3';
-    // personalUuid del usuario de prueba "auxiliar" (appsettings.Development.json de la Web).
-    const AUXILIAR = '668d98d4-6014-49e2-b057-06a24b89c005';
 
     const EJEMPLOS = {
         '/dispensacion/derechos': [
             {
-                titulo: 'CDU-01 · Paciente con derechos vigentes', rol: 'auxiliar', boton: 'Validar vigencia en Trabajo Social',
+                titulo: 'CDU-01 · Paciente con derechos vigentes', roles: [AUX, FARM, SUP], boton: 'Validar vigencia en Trabajo Social',
                 esperado: 'Resultado "Autorizado" con la cobertura vigente (Trabajo Social está en modo simulado).',
                 campos: { 'Formulario.PacienteUuid': PACIENTE, 'Formulario.NumeroCedulaTrabajoSocial': 'TS-2026-00412' }
             }
         ],
         '/dispensacion/ventanilla': [
             {
-                titulo: 'CDU-02 · Receta ordinaria (paracetamol)', rol: 'auxiliar', boton: 'Procesar receta y apartar stock PEPS',
+                titulo: 'CDU-02 · Receta ordinaria (paracetamol)', roles: [AUX, FARM, SUP], boton: 'Procesar receta y apartar stock PEPS',
                 esperado: 'Folio FAR-REC-… en estado "Lista para recoger". Después usa "CDU-04 · Entregar la última receta".',
                 campos: {
                     'NuevaReceta.ModuloOrigen': 'CE', 'NuevaReceta.TipoReceta': 'ORDINARIA', 'NuevaReceta.PacienteUuid': PACIENTE,
@@ -32,7 +38,7 @@
                 }
             },
             {
-                titulo: 'CDU-03 · Receta resurtible de metformina (3 entregas)', rol: 'auxiliar', boton: 'Procesar receta y apartar stock PEPS',
+                titulo: 'CDU-03 · Receta resurtible de metformina (3 entregas)', roles: [AUX, FARM, SUP], boton: 'Procesar receta y apartar stock PEPS',
                 esperado: 'Folio FAR-REC-… resurtible con la primera entrega apartada. En Resurtibles se ve 1 de 3 y la fecha de la siguiente (30 días después).',
                 campos: {
                     'NuevaReceta.ModuloOrigen': 'CE', 'NuevaReceta.TipoReceta': 'RESURTIBLE', 'NuevaReceta.EntregasAutorizadas': 3,
@@ -44,7 +50,7 @@
                 }
             },
             {
-                titulo: 'CDU-05 · Receta de insulina glargina (genera vale)', rol: 'auxiliar', boton: 'Procesar receta y apartar stock PEPS',
+                titulo: 'CDU-05 · Receta de insulina glargina (genera vale)', roles: [AUX, FARM, SUP], boton: 'Procesar receta y apartar stock PEPS',
                 pasos: 'Hazlo antes de recibir glargina (CDU-26): si ya hay existencia, la receta se surte completa y no sale vale. Pulsa «Procesar receta y apartar stock PEPS».',
                 esperado: 'La glargina no tiene existencia: la receta queda "Parcial con vale" y se genera un folio FAR-VAL-….',
                 campos: {
@@ -56,20 +62,20 @@
                 }
             },
             {
-                titulo: 'CDU-04 · Entregar la última receta', rol: 'auxiliar', boton: 'Confirmar entrega física al paciente',
+                titulo: 'CDU-04 · Entregar la última receta', roles: [AUX, FARM, SUP], boton: 'Confirmar entrega física al paciente',
                 url: '?folio={folio:folioReceta}',
                 esperado: 'La receta pasa a "Entregada".',
                 campos: { 'Entrega.IdentidadConfirmada': true, 'Entrega.Observaciones': 'Recoge el paciente con identificación oficial' }
             },
             {
-                titulo: 'CDU-16 · Existencias de insulina glargina (con alternativa)', rol: 'auxiliar', boton: 'Ver stock',
+                titulo: 'CDU-16 · Existencias de insulina glargina (con alternativa)', roles: [AUX, FARM, SUP], boton: 'Ver stock',
                 esperado: 'Sin existencia de glargina; si ya registraste la alternativa (CDU-25), aparece la insulina NPH.',
                 campos: { 'ClaveExistencia': '010000415000' }
             }
         ],
         '/dispensacion/resurtibles': [
             {
-                titulo: 'CDU-03 · Intentar la siguiente entrega antes de tiempo', rol: 'auxiliar', boton: 'Registrar entrega',
+                titulo: 'CDU-03 · Intentar la siguiente entrega antes de tiempo', roles: [AUX, FARM, SUP], boton: 'Registrar entrega',
                 url: '?folio={folio:folioReceta}',
                 pasos: 'Antes registra una receta resurtible (ejemplo CDU-03 en Ventanilla). Pulsa «Registrar entrega».',
                 esperado: 'Farmacia no surte antes de tiempo: responde con la fecha programada de la siguiente entrega.',
@@ -78,7 +84,7 @@
         ],
         '/dispensacion/vales': [
             {
-                titulo: 'CDU-06 · Canjear el último vale', rol: 'auxiliar', boton: 'Canjear vale contra stock',
+                titulo: 'CDU-06 · Canjear el último vale', roles: [AUX, FARM, SUP], boton: 'Canjear vale contra stock',
                 url: '?folio={folio:foliosVales}',
                 pasos: 'Antes registra la recepción de insulina glargina (Abasto › Recepción de lotes). Pulsa «Canjear vale contra stock».',
                 esperado: 'El vale pasa de "Pendiente" a "Canjeado".',
@@ -87,7 +93,7 @@
         ],
         '/hospitalizacion/urgenciasstat': [
             {
-                titulo: 'CDU-07 · Epinefrina urgente al carro rojo', rol: 'auxiliar', boton: 'Despachar suministro STAT',
+                titulo: 'CDU-07 · Epinefrina urgente al carro rojo', roles: [AUX, FARM, SUP], boton: 'Despachar suministro STAT',
                 esperado: 'Folio de despacho STAT en estado "Despachado".',
                 campos: {
                     'Formulario.ModuloOrigen': 'URG', 'Formulario.Prioridad': 'URGENTE', 'Formulario.UbicacionDestino': 'CARRO_ROJO_URG_01',
@@ -99,13 +105,13 @@
         ],
         '/hospitalizacion/despachoshospitalarios': [
             {
-                titulo: 'CDU-08 · Kit quirúrgico con propofol y morfina', rol: 'auxiliar', boton: 'Generar orden y reservar lotes',
+                titulo: 'CDU-08 · Kit quirúrgico con propofol y morfina', roles: [AUX, FARM, SUP], boton: 'Generar orden y reservar lotes',
                 pasos: 'El anestesiólogo del kit es tu propio usuario: la API solo acepta la conciliación del anestesiólogo asignado y en la Web no hay usuario de anestesiología. Pulsa «Generar orden y reservar lotes».',
                 esperado: 'Orden FAR-DSP-… en preparación. Después usa "Confirmar salida del último despacho" y "Conciliar el último kit".',
                 campos: {
                     'Formulario.ModuloOrigen': 'QX', 'Formulario.TipoDespacho': 'KIT_QUIRURGICO', 'Formulario.CamaOSala': 'SALA-QX-02',
                     'Formulario.PacienteUuid': PACIENTE, 'Formulario.FolioReferencia': 'QX-DEMO-{hhmmss}', 'Formulario.AlergiasValidadas': true,
-                    'Formulario.TipoIntervencion': 'Colecistectomía laparoscópica programada', 'Formulario.AnestesiologoUuid': AUXILIAR,
+                    'Formulario.TipoIntervencion': 'Colecistectomía laparoscópica programada', 'Formulario.AnestesiologoUuid': '{yo}',
                     'Formulario.Partidas[0].ClaveMedicamento': '010000024200', 'Formulario.Partidas[0].Dosis': '200 mg',
                     'Formulario.Partidas[0].ViaAdministracion': 'INTRAVENOSA', 'Formulario.Partidas[0].CantidadSolicitada': 1,
                     'Formulario.Partidas[1].ClaveMedicamento': '010000210200', 'Formulario.Partidas[1].Dosis': '10 mg',
@@ -113,20 +119,20 @@
                 }
             },
             {
-                titulo: 'CDU-08 · Confirmar salida del último despacho', rol: 'auxiliar', boton: 'Confirmar despacho físico a sala',
+                titulo: 'CDU-08 · Confirmar salida del último despacho', roles: [AUX, FARM, SUP], boton: 'Confirmar despacho físico a sala',
                 url: '?folio={folio:/api/despachos-hospitalarios:folioDespacho}',
                 esperado: 'El despacho queda "Despachado".',
                 campos: { 'Salida.RecibidoPor': 'Enf. Laura Gómez' }
             },
             {
-                titulo: 'CDU-08 · Conciliar el último kit', rol: 'auxiliar', boton: 'Conciliar hoja transoperatoria',
+                titulo: 'CDU-08 · Conciliar el último kit', roles: [AUX, FARM, SUP], boton: 'Conciliar hoja transoperatoria',
                 url: '?folio={folio:/api/despachos-hospitalarios:folioDespacho}',
                 pasos: 'Antes crea el kit y confirma su salida con los dos ejemplos anteriores. Pulsa «Conciliar hoja transoperatoria».',
                 esperado: 'El consumo real de morfina queda conciliado contra la hoja transoperatoria.',
                 campos: { 'ConciliacionKit.HojaConsumoReferencia': 'HOJA-QX-{hhmmss}', 'ConciliacionKit.Partidas[0].CantidadConsumida': 1 }
             },
             {
-                titulo: 'CDU-08 · Dosis unitaria a piso (cama 204-B)', rol: 'auxiliar', boton: 'Generar orden y reservar lotes',
+                titulo: 'CDU-08 · Dosis unitaria a piso (cama 204-B)', roles: [AUX, FARM, SUP], boton: 'Generar orden y reservar lotes',
                 esperado: 'Folio FAR-DSP-… de dosis unitaria.',
                 campos: {
                     'Formulario.ModuloOrigen': 'HOS', 'Formulario.TipoDespacho': 'UNIDOSIS_SDU', 'Formulario.CamaOSala': '204-B',
@@ -139,7 +145,7 @@
         ],
         '/hospitalizacion/despachosespecializados': [
             {
-                titulo: 'CDU-27 · Medio de contraste para tomografía', rol: 'auxiliar', boton: 'Registrar despacho',
+                titulo: 'CDU-27 · Medio de contraste para tomografía', roles: [AUX, FARM, SUP], boton: 'Registrar despacho',
                 esperado: 'Despacho FAR-ESP-… listo para entrega. Después usa "Confirmar salida del último despacho".',
                 campos: {
                     'Solicitud.ModuloOrigen': 'IMG', 'Solicitud.FolioReferencia': 'IMG-DEMO-{hhmmss}', 'Solicitud.PacienteUuid': PACIENTE,
@@ -148,7 +154,7 @@
                 }
             },
             {
-                titulo: 'CDU-27 · Confirmar salida del último despacho', rol: 'auxiliar', boton: 'Confirmar salida',
+                titulo: 'CDU-27 · Confirmar salida del último despacho', roles: [AUX, FARM, SUP], boton: 'Confirmar salida',
                 url: '?folio={folio:/api/despachos-especializados:folioDespacho}',
                 esperado: 'El despacho queda "Despachado".',
                 campos: { 'RecibidoPor': 'Téc. Radiólogo Carlos Ruiz' }
@@ -156,7 +162,7 @@
         ],
         '/hospitalizacion/devoluciones': [
             {
-                titulo: 'CDU-09 · Devolución de paracetamol sellado', rol: 'auxiliar', boton: 'Conciliar devolución',
+                titulo: 'CDU-09 · Devolución de paracetamol sellado', roles: [AUX, FARM, RESP, SUP], boton: 'Conciliar devolución',
                 esperado: 'Folio FAR-DEV-…; el empaque íntegro reingresa al inventario.',
                 campos: {
                     'Formulario.ModuloOrigen': 'HOS', 'Formulario.FolioReferencia': 'DEV-DEMO-{hhmmss}', 'Formulario.PacienteUuid': PACIENTE,
@@ -168,7 +174,7 @@
         ],
         '/validacionclinica/interacciones': [
             {
-                titulo: 'CDU-10 · Metformina con medio de contraste', rol: 'auxiliar', boton: 'Evaluar interacciones y duplicidades',
+                titulo: 'CDU-10 · Metformina con medio de contraste', roles: [AUX, FARM, RESP, SUP], boton: 'Evaluar interacciones y duplicidades',
                 esperado: 'Resultado con alerta de interacción (no bloquea la receta).',
                 campos: {
                     'Formulario.PacienteUuid': PACIENTE, 'Formulario.FolioReceta': '{folio:folioReceta}',
@@ -178,7 +184,7 @@
         ],
         '/validacionclinica/prescripcion': [
             {
-                titulo: 'CDU-11 · Morfina oral a dosis alta', rol: 'farmaceutico', boton: 'Validar',
+                titulo: 'CDU-11 · Morfina oral a dosis alta', roles: [FARM, SUP], boton: 'Validar',
                 pasos: 'Usa el folio de una receta ya registrada (se llena con la última).',
                 esperado: 'Alertas de vía no autorizada, dosis excedida, alto riesgo y LASA (morfina / hidromorfona).',
                 campos: {
@@ -190,13 +196,13 @@
         ],
         '/validacionclinica/ajusteposologico': [
             {
-                titulo: 'CDU-12 · Falla renal con metformina', rol: 'farmaceutico', boton: 'Evaluar',
+                titulo: 'CDU-12 · Falla renal con metformina', roles: [FARM, SUP], boton: 'Evaluar',
                 pasos: 'Usa la última receta: funciona mejor si es la resurtible de metformina (ejemplo CDU-03 en Ventanilla). Pulsa «Evaluar».',
-                esperado: 'Sugerencia FAR-AJP-… por TFG de 25 mL/min. Después usa "Decidir la última sugerencia".',
+                esperado: 'Sugerencia FAR-AJP-… por TFG de 25 mL/min. La decide el farmacéutico con "Decidir la última sugerencia".',
                 campos: { 'Formulario.FolioReceta': '{folio:folioReceta}', 'Formulario.Tfg': 25, 'Formulario.CreatininaSerica': 2.8 }
             },
             {
-                titulo: 'CDU-12 · Decidir la última sugerencia', rol: 'farmaceutico', boton: 'Aceptar sugerencia',
+                titulo: 'CDU-12 · Decidir la última sugerencia', roles: [FARM], boton: 'Aceptar sugerencia',
                 url: '?folio={folio:folioAjuste}',
                 esperado: 'Decisión registrada: aceptada.',
                 campos: { 'Decision.Motivo': 'Se reduce la dosis por TFG menor a 30 mL/min' }
@@ -204,7 +210,7 @@
         ],
         '/controlados/librocontrol': [
             {
-                titulo: 'CDU-13 · Entrada de morfina (saldo inicial)', rol: 'responsable', boton: 'Registrar asiento',
+                titulo: 'CDU-13 · Entrada de morfina (saldo inicial)', roles: [RESP], boton: 'Registrar asiento',
                 esperado: 'Asiento de entrada con saldo 20. Haz esto antes de la salida.',
                 campos: {
                     'Formulario.ClaveMedicamento': '010000210200', 'Formulario.NumeroLote': 'LOT-MOR-2026A', 'Formulario.Cantidad': 20,
@@ -213,24 +219,30 @@
                 }
             },
             {
-                titulo: 'CDU-13 · Salida de morfina por receta', rol: 'responsable', boton: 'Registrar asiento',
+                titulo: 'CDU-13 · Salida de morfina por receta', roles: [RESP], boton: 'Registrar asiento',
                 esperado: 'Asiento de salida; el saldo baja 2. Los asientos no se pueden editar ni borrar.',
                 campos: {
                     'Formulario.ClaveMedicamento': '010000210200', 'Formulario.NumeroLote': 'LOT-MOR-2026A', 'Formulario.Cantidad': 2,
                     'Formulario.TipoRegistro': 'SALIDA', 'Formulario.FolioReceta': 'NAR-DEMO-{hhmmss}', 'Formulario.CedulaMedico': '12345678',
                     'Formulario.Almacen': 'Farmacia Central', 'Formulario.Observaciones': 'Salida por receta de dolor postoperatorio'
                 }
+            },
+            {
+                titulo: 'CDU-13 · Consultar el saldo del lote de morfina', roles: [RESP, SUP], boton: 'Consultar',
+                esperado: 'Los asientos del lote con su saldo continuo; si todavía no hay, dice «No hay asientos» hasta que el responsable sanitario registre la entrada. Nadie los edita ni los borra.',
+                campos: { 'Clave': '010000210200', 'Lote': 'LOT-MOR-2026A' }
             }
         ],
         '/controlados/resguardos': [
             {
-                titulo: 'CDU-18 · Asignar custodio de la bóveda', rol: 'responsable', boton: 'Asignar',
+                titulo: 'CDU-18 · Asignar custodio de la bóveda', roles: [RESP], boton: 'Asignar',
                 esperado: 'La bóveda de Farmacia Central queda con custodio. Hazlo antes del resguardo.',
                 campos: { 'Custodia.Almacen': 'Farmacia Central', 'Custodia.Cargo': 'Responsable sanitario', 'Custodia.Observaciones': 'Custodia del turno matutino' }
             },
             {
-                titulo: 'CDU-18 · Resguardar morfina en bóveda', rol: 'responsable', boton: 'Guardar resguardo',
-                esperado: 'El lote de morfina queda resguardado en la bóveda B-01.',
+                titulo: 'CDU-18 · Resguardar morfina en bóveda', roles: [RESP, SUP], boton: 'Guardar resguardo',
+                pasos: 'La bóveda necesita custodio: si no lo tiene, el responsable sanitario lo asigna antes con "Asignar custodio de la bóveda". Pulsa «Guardar resguardo».',
+                esperado: 'El lote de morfina queda resguardado en la bóveda B-01. Sin custodio, Farmacia lo rechaza y lo dice.',
                 campos: {
                     'Resguardo.ClaveMedicamento': '010000210200', 'Resguardo.NumeroLote': 'LOT-MOR-2026A', 'Resguardo.Almacen': 'Farmacia Central',
                     'Resguardo.TipoResguardo': 'BOVEDA', 'Resguardo.UbicacionFisica': 'Bóveda B-01', 'Resguardo.Observaciones': 'Resguardo bajo llave doble'
@@ -239,7 +251,7 @@
         ],
         '/farmacovigilancia/reaccionesadversas': [
             {
-                titulo: 'CDU-14 · Reacción adversa a metformina', rol: 'farmaceutico', boton: 'Registrar SRAM',
+                titulo: 'CDU-14 · Reacción adversa a metformina', roles: [FARM], boton: 'Registrar SRAM',
                 esperado: 'Folio FAR-SRAM-… en sospecha. Después usa "Evaluar la última SRAM".',
                 campos: {
                     'Registro.PacienteUuid': PACIENTE, 'Registro.FechaIncidente': '{ahora}', 'Registro.ClaveMedicamento': '010000104200',
@@ -248,7 +260,7 @@
                 }
             },
             {
-                titulo: 'CDU-14 · Evaluar la última SRAM', rol: 'farmaceutico', boton: 'Confirmar SRAM',
+                titulo: 'CDU-14 · Evaluar la última SRAM', roles: [FARM], boton: 'Confirmar SRAM',
                 url: '?folio={folio:folioSram}',
                 esperado: 'La SRAM queda confirmada con causalidad probable.',
                 campos: { 'Evaluacion.Causalidad': 'PROBABLE', 'Evaluacion.Observaciones': 'Relación temporal compatible; mejora al suspender el medicamento' }
@@ -256,7 +268,7 @@
         ],
         '/inventario/bloqueolotes': [
             {
-                titulo: 'CDU-15 · Bloquear lote de albúmina', rol: 'supervisor', boton: 'Aplicar',
+                titulo: 'CDU-15 · Bloquear lote de albúmina', roles: [SUP], boton: 'Aplicar',
                 esperado: 'El lote LOT-ALB-2026A queda "Bloqueado" y ya no se entrega.',
                 campos: {
                     'Formulario.ClaveMedicamento': '010000382000', 'Formulario.NumeroLote': 'LOT-ALB-2026A', 'Formulario.Accion': 'BLOQUEAR',
@@ -264,7 +276,7 @@
                 }
             },
             {
-                titulo: 'CDU-15 · Liberar el lote de albúmina', rol: 'supervisor', boton: 'Aplicar',
+                titulo: 'CDU-15 · Liberar el lote de albúmina', roles: [SUP], boton: 'Aplicar',
                 esperado: 'El lote vuelve a "Activo".',
                 campos: {
                     'Formulario.ClaveMedicamento': '010000382000', 'Formulario.NumeroLote': 'LOT-ALB-2026A', 'Formulario.Accion': 'LIBERAR',
@@ -274,14 +286,14 @@
         ],
         '/inventario/catalogo': [
             {
-                titulo: 'CDU-16 · Buscar insulinas', rol: 'cualquiera', boton: 'Buscar',
+                titulo: 'CDU-16 · Buscar insulinas', roles: [AUX, FARM, RESP, SUP], boton: 'Buscar',
                 esperado: 'Glargina sin existencia y NPH con existencia; con la alternativa registrada, la NPH aparece como sustituta.',
                 campos: { 'Busqueda': 'Insulina' }
             }
         ],
         '/inventario/cadenafrio': [
             {
-                titulo: 'CDU-17 · Refrigerador fuera de rango (10.5 °C)', rol: 'auxiliar', boton: 'Registrar lectura',
+                titulo: 'CDU-17 · Refrigerador fuera de rango (10.5 °C)', roles: [AUX, FARM, SUP], boton: 'Registrar lectura',
                 esperado: 'Alarma de excursión térmica (fuera de 2 a 8 °C) y lista de lotes en riesgo.',
                 campos: {
                     'Formulario.Almacen': 'Farmacia Central', 'Formulario.OrigenSensor': 'RF-02', 'Formulario.Temperatura': 10.5,
@@ -291,7 +303,7 @@
         ],
         '/inventario/condicionesambientales': [
             {
-                titulo: 'CDU-18 · Lectura ambiental normal', rol: 'auxiliar', boton: 'Registrar lectura',
+                titulo: 'CDU-18 · Lectura ambiental normal', roles: [AUX, FARM, RESP, SUP], boton: 'Registrar lectura',
                 esperado: 'Lectura "Conforme", sin desviaciones.',
                 campos: {
                     'Lectura.Almacen': 'Farmacia Central', 'Lectura.OrigenSensor': 'AMB-01', 'Lectura.Temperatura': 22, 'Lectura.Humedad': 45,
@@ -299,7 +311,7 @@
                 }
             },
             {
-                titulo: 'CDU-18 · Fotoprotección del medio de contraste', rol: 'auxiliar', boton: 'Registrar verificación',
+                titulo: 'CDU-18 · Fotoprotección del medio de contraste', roles: [AUX, FARM, RESP, SUP], boton: 'Registrar verificación',
                 esperado: 'Verificación registrada para el lote de iohexol.',
                 campos: {
                     'Fotoproteccion.ClaveMedicamento': '010000412200', 'Fotoproteccion.NumeroLote': 'LOT-IOH-2026A',
@@ -310,14 +322,14 @@
         ],
         '/inventario/caducidades': [
             {
-                titulo: 'CDU-19 · Lotes en rojo', rol: 'auxiliar', boton: 'Filtrar',
+                titulo: 'CDU-19 · Lotes en rojo', roles: [AUX, FARM, SUP], boton: 'Filtrar',
                 esperado: 'El lote de paracetamol que caduca en menos de 3 meses. Prueba también AMARILLO (metformina, menos de 6 meses).',
                 campos: { 'Color': 'ROJO' }
             }
         ],
         '/inventario/bajastecnicas': [
             {
-                titulo: 'CDU-20 · Baja de un frasco roto de iohexol', rol: 'supervisor', boton: 'Dar de baja',
+                titulo: 'CDU-20 · Baja de un frasco roto de iohexol', roles: [SUP], boton: 'Dar de baja',
                 esperado: 'Descuenta 1 pieza, genera el acta y un requerimiento de reposición (CDU-21).',
                 campos: {
                     'Formulario.ClaveMedicamento': '010000412200', 'Formulario.NumeroLote': 'LOT-IOH-2026A', 'Formulario.Motivo': 'DANO_FISICO',
@@ -327,39 +339,47 @@
         ],
         '/abasto/requerimientos': [
             {
-                titulo: 'CDU-21 · Requerimientos pendientes', rol: 'auxiliar', boton: 'Filtrar',
+                titulo: 'CDU-21 · Requerimientos pendientes', roles: [AUX, FARM, RESP, SUP], boton: 'Filtrar',
                 esperado: 'Lista lo que Farmacia tiene que pedir (por ejemplo, la reposición de la baja técnica).',
                 campos: { 'Estado': 'PENDIENTE' }
             },
             {
-                titulo: 'CDU-23 · Abrir el último requerimiento', rol: 'supervisor', boton: 'Enviar requerimiento',
+                titulo: 'CDU-23 · Abrir el último requerimiento', roles: [AUX, FARM, RESP, SUP],
                 url: '/Abasto/Requerimiento?folio={folio:folioRequerimiento}',
-                esperado: 'Se abre el detalle; ahí usa "Ejemplos" otra vez para enviarlo y darle seguimiento.',
+                pasos: 'Se abre el detalle del último requerimiento.',
+                esperado: 'Ahí usa "Ejemplos" otra vez: el auxiliar y el supervisor lo envían a Almacén y le dan seguimiento; los demás perfiles consultan cómo va.',
                 campos: {}
             }
         ],
         '/abasto/requerimiento': [
             {
-                titulo: 'CDU-23 · Enviar el requerimiento a Almacén', rol: 'supervisor', boton: 'Enviar requerimiento',
+                titulo: 'CDU-23 · Enviar el requerimiento a Almacén', roles: [AUX, SUP], boton: 'Enviar requerimiento',
                 url: '?folio={folio:folioRequerimiento}',
                 esperado: 'Se envía a Almacén (simulado) y regresa su folio ALM-REQ-….',
                 campos: {}
             },
             {
-                titulo: 'CDU-24 · Seguimiento: pasar a "En proceso"', rol: 'supervisor', boton: 'Guardar',
+                titulo: 'CDU-24 · Seguimiento: pasar a "En proceso"', roles: [AUX, SUP], boton: 'Guardar',
                 url: '?folio={folio:folioRequerimiento}',
                 esperado: 'El requerimiento cambia a "En proceso" con tu observación.',
                 campos: { 'Formulario.Estado': 'EN_PROCESO', 'Formulario.Observaciones': 'Se revisa con Almacén' }
+            },
+            {
+                titulo: 'CDU-24 · Consultar el seguimiento en Almacén', roles: [AUX, FARM, RESP, SUP],
+                url: '?folio={folio:folioRequerimiento}&seguimiento=true',
+                pasos: 'Funciona cuando el requerimiento ya se envió a Almacén (lo hace el auxiliar o el supervisor con "Enviar el requerimiento a Almacén").',
+                esperado: 'Estado en Almacén, folios de salida, si ya se recibió y qué vales se pueden canjear.',
+                campos: {}
             }
         ],
         '/abasto/bitacoraenvios': [
             {
-                titulo: 'CDU-22 · Envíos en tránsito', rol: 'auxiliar', boton: 'Filtrar',
+                titulo: 'CDU-22 · Envíos en tránsito', roles: [AUX, FARM, SUP], boton: 'Filtrar',
                 esperado: 'Lista lo que Farmacia ya mandó a otros módulos y espera acuse.',
                 campos: { 'Estado': 'EN_TRANSITO' }
             },
             {
-                titulo: 'CDU-22 · Acuse del último despacho', rol: 'auxiliar', boton: 'Registrar acuse de recibo',
+                titulo: 'CDU-22 · Acuse del último despacho', roles: [AUX, FARM, SUP], boton: 'Registrar acuse de recibo',
                 url: '?estado=EN_TRANSITO&folio={folio:/api/bitacora-envios:folio|folioDespacho}',
                 esperado: 'El envío queda recibido con el nombre de quien lo recibió.',
                 campos: { 'Movimiento.Usuario': 'Enf. Laura Gómez', 'Movimiento.Observaciones': 'Recibido completo' }
@@ -367,7 +387,7 @@
         ],
         '/abasto/recepcionlotes': [
             {
-                titulo: 'CDU-26 · Recibir 15 plumas de insulina glargina', rol: 'auxiliar', boton: 'Registrar recepción',
+                titulo: 'CDU-26 · Recibir 15 plumas de insulina glargina', roles: [AUX, SUP], boton: 'Registrar recepción',
                 esperado: 'El lote entra al inventario y ya se puede canjear el vale de glargina (CDU-06).',
                 campos: {
                     'Formulario.FolioSolicitud': 'SOL-DEMO-{hhmmss}', 'Formulario.FolioSalida': 'REM-DEMO-{hhmmss}',
@@ -380,18 +400,23 @@
         ],
         '/validacionclinica/alternativas': [
             {
-                titulo: 'CDU-25 · NPH como alternativa de glargina', rol: 'farmaceutico', boton: 'Guardar',
+                titulo: 'CDU-25 · NPH como alternativa de glargina', roles: [FARM], boton: 'Guardar',
                 esperado: 'La equivalencia queda activa; la consulta de existencias de glargina ya muestra la NPH.',
                 campos: {
                     'Equivalencia.ClaveOrigen': '010000415000', 'Equivalencia.ClaveAlternativa': '010000105000',
                     'Equivalencia.Justificacion': 'Insulina basal alternativa ante desabasto; el médico ajusta la dosis',
                     'Equivalencia.RequiereAutorizacionMedica': true, 'Equivalencia.Activa': true, 'Clave': '010000415000'
                 }
+            },
+            {
+                titulo: 'CDU-25 · Alternativas de la insulina glargina', roles: [FARM, RESP], boton: 'Consultar',
+                esperado: 'La insulina NPH como equivalencia activa, si el farmacéutico ya la registró. Solo el farmacéutico agrega o edita equivalencias.',
+                campos: { 'Clave': '010000415000' }
             }
         ],
         '/inventario/administrarcatalogo': [
             {
-                titulo: 'CDU-28 · Alta de ibuprofeno', rol: 'farmaceutico', boton: 'Dar de alta',
+                titulo: 'CDU-28 · Alta de ibuprofeno', roles: [FARM, RESP], boton: 'Dar de alta',
                 esperado: 'La clave nueva aparece en el catálogo (Inventario › Catálogo).',
                 campos: {
                     'Formulario.ClaveInstitucional': '{claveNueva}', 'Formulario.DenominacionGenerica': 'Ibuprofeno',
@@ -402,12 +427,12 @@
         ],
         '/inventario/auditorias': [
             {
-                titulo: 'CDU-29 · Auditoría del anaquel de epinefrina', rol: 'supervisor', boton: 'Generar hoja',
+                titulo: 'CDU-29 · Auditoría del anaquel de epinefrina', roles: [SUP], boton: 'Generar hoja',
                 esperado: 'Hoja ciega FAR-AUD-… con un renglón. Después usa "Contar la última hoja".',
                 campos: { 'Nueva.Almacen': 'Farmacia Central', 'Nueva.UbicacionFisica': 'Anaquel C-01' }
             },
             {
-                titulo: 'CDU-29 · Contar la última hoja', rol: 'supervisor', boton: 'Registrar conteo',
+                titulo: 'CDU-29 · Contar la última hoja', roles: [SUP], boton: 'Registrar conteo',
                 url: '?folio={folio:/api/auditorias-inventario:folio}',
                 esperado: 'Calcula la diferencia contra el teórico y ajusta el inventario.',
                 campos: { 'Conteos[0].CantidadFisica': 29, 'Conteos[0].Justificacion': 'Conteo cíclico semanal: falta 1 ampolleta' }
@@ -415,7 +440,7 @@
         ],
         '/validacionclinica/reglasclinicas': [
             {
-                titulo: 'CDU-30 · Interacción morfina + propofol', rol: 'farmaceutico', boton: 'Guardar', url: '?tipo=interacciones',
+                titulo: 'CDU-30 · Interacción morfina + propofol', roles: [FARM], boton: 'Guardar', url: '?tipo=interacciones',
                 esperado: 'La regla queda activa y se aplica de inmediato en las validaciones.',
                 campos: {
                     'Interaccion.ClaveA': '010000210200', 'Interaccion.ClaveB': '010000024200', 'Interaccion.Severidad': 'GRAVE',
@@ -424,7 +449,7 @@
                 }
             },
             {
-                titulo: 'CDU-30 · Dosis máxima pediátrica de paracetamol', rol: 'farmaceutico', boton: 'Guardar', url: '?tipo=dosis',
+                titulo: 'CDU-30 · Dosis máxima pediátrica de paracetamol', roles: [FARM], boton: 'Guardar', url: '?tipo=dosis',
                 esperado: 'Regla de 60 mg/kg al día para pediatría.',
                 campos: {
                     'ReglaDosis.ClaveMedicamento': '010000010400', 'ReglaDosis.GrupoEtario': 'PEDIATRICO', 'ReglaDosis.PeriodoReferencia': 'DIA',
@@ -433,18 +458,30 @@
                 }
             },
             {
-                titulo: 'CDU-30 · Alerta LASA entre insulinas', rol: 'farmaceutico', boton: 'Guardar', url: '?tipo=lasa',
+                titulo: 'CDU-30 · Alerta LASA entre insulinas', roles: [FARM], boton: 'Guardar', url: '?tipo=lasa',
                 esperado: 'Alerta activa entre glargina y NPH.',
                 campos: {
                     'AlertaLasa.ClaveA': '010000415000', 'AlertaLasa.ClaveB': '010000105000', 'AlertaLasa.TipoSimilitud': 'NOMBRE',
                     'AlertaLasa.Descripcion': 'Dos insulinas con nombre y presentación parecidos',
                     'AlertaLasa.MedidaPrevencion': 'Separar en el refrigerador y verificar el nombre en voz alta', 'AlertaLasa.Activa': true
                 }
+            },
+            {
+                titulo: 'CDU-30 · Interacciones que aplica la validación', roles: [RESP, SUP], url: '?tipo=interacciones',
+                pasos: 'Revisa la tabla de interacciones. Solo el farmacéutico agrega o edita reglas.',
+                esperado: 'Cada interacción con su severidad y descripción (por ejemplo, morfina con propofol si ya se registró).',
+                campos: {}
+            },
+            {
+                titulo: 'CDU-30 · Alertas LASA activas', roles: [RESP, SUP], url: '?tipo=lasa',
+                pasos: 'Revisa la pestaña de medicamentos que se parecen o suenan igual (LASA).',
+                esperado: 'Los pares LASA con su medida de prevención (por ejemplo, glargina y NPH si ya se registró).',
+                campos: {}
             }
         ],
         '/inventario/traspasos': [
             {
-                titulo: 'CDU-31 · Traspaso de epinefrina a Urgencias', rol: 'auxiliar', boton: 'Traspasar',
+                titulo: 'CDU-31 · Traspaso de epinefrina a Urgencias', roles: [AUX, FARM, SUP], boton: 'Traspasar',
                 esperado: 'Descuenta 2 de Farmacia Central y los suma al Subalmacén Urgencias.',
                 campos: {
                     'Traspaso.ClaveMedicamento': '010000061100', 'Traspaso.NumeroLote': 'LOT-EPI-2026A', 'Traspaso.Cantidad': 2,
@@ -452,12 +489,20 @@
                 }
             },
             {
-                titulo: 'CDU-31 · Consumo del carro rojo de Urgencias', rol: 'auxiliar', boton: 'Registrar consumo',
+                titulo: 'CDU-31 · Consumo del carro rojo de Urgencias', roles: [AUX, FARM, SUP], boton: 'Registrar consumo',
                 esperado: 'Registra el consumo y genera la reposición desde Farmacia Central.',
                 campos: {
                     'Consumo.AlmacenDestino': 'Subalmacén Urgencias', 'Consumo.Partidas[0].ClaveMedicamento': '010000061100',
                     'Consumo.Partidas[0].Cantidad': 1
                 }
+            }
+        ],
+        '/sistema/estadoservicios': [
+            {
+                titulo: 'Disponibilidad · Revisar los servicios ahora', roles: [AUX, FARM, RESP, SUP], boton: 'Revisar ahora',
+                pasos: 'Pulsa «Revisar ahora». Para ver un servicio caído, detén la réplica con «docker compose stop db-replica», vuelve a revisar y enciéndela con «docker compose start db-replica».',
+                esperado: 'Las APIs, las dos bases y los módulos del hospital con su estado y tiempo de respuesta; con la réplica detenida, sale «Sin respuesta».',
+                campos: {}
             }
         ]
     };
@@ -495,6 +540,7 @@
                 case 'hoy': return fecha(ahora);
                 case 'ahora': return `${fecha(ahora)}T${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
                 case 'claveNueva': return `0100${dos(ahora.getHours())}${dos(ahora.getMinutes())}${dos(ahora.getSeconds())}00`;
+                case 'yo': return document.getElementById('ejemplos-demo')?.dataset.personal ?? '';
                 default: return '';
             }
         });
@@ -605,8 +651,7 @@
         }
 
         const rolesUsuario = new Set((contenedor.dataset.roles ?? '').split(/\s+/).map(normalizar).filter(Boolean));
-        const ejemplosVisibles = ejemplos.filter(ejemplo =>
-            normalizar(ejemplo.rol) === 'cualquiera' || rolesUsuario.has(normalizar(ejemplo.rol)));
+        const ejemplosVisibles = ejemplos.filter(ejemplo => ejemplo.roles.some(rol => rolesUsuario.has(rol)));
         const pendiente = JSON.parse(sessionStorage.getItem(PENDIENTE) ?? 'null');
         if (pendiente?.ruta === rutaActual()) {
             sessionStorage.removeItem(PENDIENTE);
@@ -621,7 +666,8 @@
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.className = 'dropdown-item';
-            boton.innerHTML = `${ejemplo.titulo}<div class="small text-body-secondary">Rol: ${ejemplo.rol}</div>`;
+            const perfiles = ejemplo.roles.map(rol => NOMBRES[rol]).join(', ');
+            boton.innerHTML = `${ejemplo.titulo}<div class="small text-body-secondary">${ejemplo.roles.length === 1 ? 'Perfil' : 'Perfiles'}: ${perfiles}</div>`;
             boton.addEventListener('click', () => cargar(ejemplo));
             const li = document.createElement('li');
             li.appendChild(boton);
