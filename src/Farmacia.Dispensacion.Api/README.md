@@ -1,18 +1,45 @@
 # Farmacia.Dispensacion.Api
 
-API REST del Servicio de Farmacias (.NET 10, puerto 5109). Cómo levantarla y llamarla desde otro módulo está en el
-[README principal](../../README.md); ejemplos completos de petición y respuesta, en la
-[guía de integración](../../docs/integracion.md).
+API REST del Servicio de Farmacias (.NET 10, puerto 5109). La misma imagen corre como dos APIs: la **interna**, para
+la web de Farmacia, y la **externa**, para los otros módulos ([abajo](#dos-apis-interna-y-externa)). Cómo levantarla
+y llamarla desde otro módulo está en el [README principal](../../README.md); ejemplos completos de petición y
+respuesta, en la [guía de integración](../../docs/integracion.md).
 
 | Proyecto | Qué tiene |
 |----------|-----------|
-| `Farmacia.Dispensacion.Api` | Controladores, autenticación, manejo de errores, procesos en segundo plano y el hub de eventos (`Hubs/`) |
+| `Farmacia.Dispensacion.Api` | Controladores, autenticación, manejo de errores, procesos en segundo plano, el hub de eventos (`Hubs/`), la lista de rutas de la API externa (`Middleware/SuperficieApiMiddleware.cs`) y la revisión de servicios (`Salud/`) |
 | `Farmacia.Dispensacion.Application` | Commands y queries (MediatR) y sus validadores, en `Features/` |
 | `Farmacia.Dispensacion.Domain` | Entidades, enumeraciones y excepciones |
 | `Farmacia.Dispensacion.Infrastructure` | Persistencia (escritura y réplica de lectura) y clientes de otros módulos (`ExternalClients/`) |
 
 En modo Development, Swagger (`/swagger`) muestra todos los endpoints con un ejemplo que funciona contra los datos de
 demostración y, en cada uno, los roles que lo pueden usar.
+
+## Dos APIs: interna y externa
+
+`Api:Superficie` decide qué es cada contenedor:
+
+| | API interna (`Interna`, por defecto) | API externa (`Intermodular`) |
+|---|---|---|
+| Quién la usa | Solo `Farmacia.Web` | Los otros módulos del hospital |
+| Puerto en Docker | Ninguno en el host (red `red-interna`) | 5109 (red `red-intermodular`) |
+| Rutas | Todas | Solo las del contrato; las demás responden `404` |
+| Hub de eventos y revisión de servicios | Sí | No |
+| Workers y siembra de demostración | Sí | No (apagados en `docker-compose.yml`) |
+| Swagger (Development) | Todos los endpoints | Solo los públicos |
+
+La API externa deja pasar:
+
+- `POST /api/auth/token` y `GET /salud`;
+- `FAR-1` a `FAR-12` y `POST /api/derechos/validar`;
+- `POST /api/despachos-hospitalarios/{folio}/cancelar-snapshot` y `.../conciliar-consumo` (caso de uso 08);
+- `POST /api/bitacora-envios/{folio}/acuse` (caso de uso 22);
+- `POST /api/alternativas-terapeuticas/propuestas/{folio}/autorizar` (caso de uso 25);
+- `GET /api/medicamentos/cambios` (caso de uso 28).
+
+La tabla con quién llama cada una está en la
+[guía de integración](../../docs/integracion.md#rutas-que-publica-la-api-externa). Para publicar una ruta nueva hay
+que agregarla a `RutasPublicas` en `SuperficieApiMiddleware` y a `SuperficieApiTests`.
 
 ## Llamar a la API
 
@@ -127,14 +154,25 @@ Roles: **Serv** = `SERVICIO` (otros módulos), **Aux** = `FAR_AUXILIAR`, **Farm*
 | `POST /api/bitacora-envios/{folio}/transito`, `POST .../{folio}/acuse` | Marcar en tránsito y registrar el acuse | Serv, Aux, Farm, Sup |
 | `POST /api/recepciones-lotes`, `GET .../{folioRecepcion}` | Recepción de lotes de Almacén | Serv, Aux, Sup |
 
+### Estado de servicios
+
+| Método y ruta | Para qué | Roles |
+|---------------|----------|-------|
+| `GET /api/estado-servicios` | Estado de las dos bases y de Seguridad, Almacén, Expediente y Trabajo Social, con su tiempo de respuesta. `?actualizar=true` revisa en ese momento en lugar de usar la última revisión | Aux, Farm, Resp, Sup |
+
+Solo existe en la API interna. `MonitorServiciosWorker` revisa cada 30 segundos (`EstadoServicios:IntervaloSegundos`):
+las bases con `CanConnect` (y en la réplica, `pg_is_in_recovery()`), y cada módulo en `Http` con un `GET` a su
+`UrlBase` más `RutaSalud`. Cualquier código HTTP en menos de 3 segundos es `DISPONIBLE`; si no contesta, es
+`SIN_RESPUESTA`; un módulo en `Simulado` no se llama y aparece `SIMULADO`. La respuesta no trae URLs ni secretos.
+
 ### Fuera de REST
 
 - `GET /salud`: la API está arriba y alcanza la base (lo usa Docker). Sin autenticación.
-- `/hubs/eventos` (SignalR): avisa en vivo cada registro nuevo de la bitácora intermodular. Requiere token del
-  hospital (por encabezado, o `?access_token=` al abrir el WebSocket). El cliente escucha el mensaje `evento`:
+- `/hubs/eventos` (SignalR), solo en la API interna: avisa en vivo cada registro nuevo de la bitácora intermodular.
+  Requiere token (por encabezado, o `?access_token=` al abrir el WebSocket). El cliente escucha el mensaje `evento`:
   `{ bitacoraId, tipoOperacion, moduloOrigen, moduloDestino, referenciaId, fecha }`.
-- `GET /api/demo/ultimos-folios`: solo en Development, con token. Los últimos folios que regresó la API, para los
-  ejemplos de Swagger y de la web.
+- `GET /api/demo/ultimos-folios`: solo en Development y en la API interna, con token. Los últimos folios que regresó
+  la API, para los ejemplos de Swagger y de la web.
 
 ## Configuración
 
@@ -146,7 +184,10 @@ Las claves principales (la lista completa está en la [arquitectura § 9](../../
 | `SembrarDatosDemo` | Carga el catálogo de demostración al arrancar |
 | `ConnectionStrings:WriteDatabase` / `ReadDatabase` | Base principal y réplica de lectura |
 | `Jwt:Llave` | Llave común del hospital; vacía, usa la de desarrollo |
+| `Api:Superficie` | `Interna` (por defecto) o `Intermodular` |
 | `Modulos:<Modulo>:Modo` y `UrlBase` | `Simulado` o `Http` para Seguridad, Trabajo Social, Expediente y Almacén |
+| `Modulos:<Modulo>:RutaSalud` | Ruta que revisa el estado de servicios (por defecto `/`) |
+| `EstadoServicios:IntervaloSegundos` y `RevisionAutomatica` | Cada cuánto se revisan los servicios (30) y si se revisan solos (`true`) |
 | `CuentaServicio:ClientId` y `ClientSecret` | Token de servicio que se pide a Seguridad |
 
 La API escucha en `http://0.0.0.0:5109`, salvo que se defina `ASPNETCORE_URLS`.
@@ -157,14 +198,9 @@ La API escucha en `http://0.0.0.0:5109`, salvo que se defina `ASPNETCORE_URLS`.
 dotnet test tests/Farmacia.Dispensacion.UnitTests
 ```
 
-Prueban los handlers y también endpoints completos con `WebApplicationFactory` y la base en memoria: autenticación y
-roles, formato de errores del contrato, idempotencia, la persona del token y los ejemplos de Swagger.
-
-Además de REST:
-
-- `GET /salud`: la API está arriba y alcanza la base (lo usa Docker).
-- `/hubs/eventos` (SignalR): avisa en vivo cada registro nuevo de la bitácora intermodular. Requiere token del
-  hospital (por encabezado, o `?access_token=` al abrir el WebSocket). El cliente escucha el mensaje `evento`:
-  `{ bitacoraId, tipoOperacion, moduloOrigen, moduloDestino, referenciaId, fecha }`.
+Son 156 pruebas. Prueban los handlers y también endpoints completos con `WebApplicationFactory` y la base en memoria:
+autenticación y roles, formato de errores del contrato, idempotencia, la persona del token y los ejemplos de Swagger.
+`SuperficieApiTests` revisa qué rutas publica la API externa y `EstadoServiciosTests` los tres estados de un módulo
+(con un servidor falso que contesta, otro que tarda y otro que rechaza la conexión).
 
 Más detalle en la [arquitectura](../../docs/arquitectura.md) y en los [casos de uso](../../docs/casos-de-uso/README.md).

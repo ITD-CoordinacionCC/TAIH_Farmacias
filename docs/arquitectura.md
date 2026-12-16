@@ -8,21 +8,30 @@ endpoints) vienen del contrato del hospital (`CONTRATO-HOSPITAL.md`), que compar
 
 ```
   Navegador
-     │  HTML (Razor Pages)  ·  avisos en vivo por WebSocket (/hubs/notificaciones)
+     │  HTML (Razor Pages) · avisos en vivo por WebSocket (/hubs/notificaciones)
      ▼
-Farmacia.Web :5209 ──HTTP──► API interna (red Docker) ──escrituras──► PostgreSQL primario
-      ▲                       │                                 │                │ WAL
-      │                       └──lecturas──► PostgreSQL réplica ◄─┘                ▼
- navegador   Otros módulos ──► API intermodular :5109 (FAR-1…FAR-12)        hot standby
-      │                       │ /hubs/eventos
-      └──── /hubs/notificaciones ◄── API interna e intermodular
+Farmacia.Web :5209 ──HTTP──► API interna            ──┐
+     ▲                       sin puerto en el host    │  escrituras
+     └──── avisos ────────── /hubs/eventos            ├──────────────► PostgreSQL primario :5432
+                                                      │                (transaccional)
+Otros módulos ─────HTTP────► API externa :5109      ──┤                      │ WAL por streaming
+                             solo el contrato FAR     │  lecturas            ▼
+                                                      └──────────────► PostgreSQL réplica
+                                                                       (hot standby, solo lectura)
 ```
 
-- **Dos instancias API** del mismo servicio y la misma imagen .NET: `api-interna` atiende a Farmacia.Web dentro de la red Docker; `api-intermodular` publica el contrato FAR en el puerto 5109 y oculta las rutas internas.
+- **Dos APIs** del mismo servicio y la misma imagen .NET:
+  - `api-interna` atiende solo a Farmacia.Web dentro de la red Docker. Tiene todos los endpoints, los workers, el hub
+    de eventos y la revisión de servicios.
+  - `api-intermodular` (la **API externa**) publica en el puerto 5109 solo el contrato FAR y responde `404` a todo lo
+    demás. Es la única que ven los otros módulos.
 - **Una interfaz web** (`Farmacia.Web`, puerto 5209) para el personal de Farmacia. El navegador solo habla con la Web,
   y es el servidor de la Web el que llama a la API. El contrato lo pide así para evitar problemas de CORS: las vistas
   de un módulo solo llaman a la API de su propio módulo.
-- **Una base lógica PostgreSQL** (`hospital_farmacia`) con primario transaccional y una réplica física en espera activa (hot standby) que recibe WAL y solo acepta lecturas. No son dos bases independientes.
+- **Dos bases de datos PostgreSQL:** el primario **transaccional**, que recibe todas las escrituras, y una **réplica**
+  física en espera activa (hot standby) que recibe el WAL por streaming y solo acepta lecturas. Tienen el mismo
+  esquema (`hospital_farmacia`) porque la réplica es una copia exacta del primario; si se intenta escribir en ella,
+  PostgreSQL lo rechaza.
 
 ## 2. Límites de ejecución de la API
 
@@ -30,8 +39,12 @@ La propuesta inicial separaba el módulo en cuatro microservicios de negocio. Se
 los cuatro dominios dentro de la API para que los flujos que requieren una transacción sigan siendo atómicos. En
 Docker se ejecuta el mismo artefacto en dos contenedores con superficies de red distintas:
 
-1. **La API intermodular** es la única publicada al host en el puerto 5109 y aplica una lista permitida con FAR-1 a FAR-12, emisión de token, salud y hub de eventos.
-2. **La API interna** no publica puerto al host y solo la consumen Web y servicios dentro de Docker. Ahí viven los endpoints de operación del personal y los workers.
+1. **La API externa** (`api-intermodular`) es la única publicada al host, en el puerto 5109. `SuperficieApiMiddleware`
+   deja pasar solo `FAR-1` a `FAR-12`, las rutas que llaman otros módulos en los casos de uso 01, 08, 22, 25 y 28, la
+   emisión de token y la salud. Todo lo demás responde `404`, también el hub de eventos. La lista completa está en la
+   [guía de integración](integracion.md#rutas-que-publica-la-api-externa).
+2. **La API interna** no publica puerto al host y solo la consume la Web dentro de Docker. Ahí viven los endpoints de
+   operación del personal, los workers, el hub de eventos y el estado de servicios.
 3. **Los otros módulos ven a Farmacia como una sola pieza.** Los endpoints `FAR-1` a `FAR-12` mezclan dominios
    (por ejemplo, una receta pasa por dispensación, validación clínica e inventario en la misma petición), así que
    separarlos obligaría a hacer llamadas entre servicios dentro de una misma transacción.
@@ -148,7 +161,10 @@ y las reglas clínicas), que solo usa Farmacia para editar sus propios registros
 | Trabajo Social (`TS`) | Vigencia de derechos del paciente y datos del personal (cédula del médico) | Validar al paciente y al prescriptor |
 | Expediente Clínico (`EXP`) | Resumen clínico del paciente: edad y peso. Hoy no incluye laboratorios renales ni hepáticos | Ajuste posológico (los laboratorios se capturan en la petición) |
 | Almacén General (`ALM`) | Seguimiento de solicitudes de insumos, comprobantes de salida y lotes remitidos | Pedir resurtido y recibir lotes |
-| Seguridad Informática (`SEG`) | Tokens JWT (RS256 propios de Seguridad, o con la llave común) y, cuando exista, el registro de auditoría `SEG-1` | Autenticación y pista de auditoría |
+| Seguridad Informática (`SEG`) | Tokens JWT (RS256 propios de Seguridad, o con la llave común) y el registro de auditoría `SEG-1` (`POST /api/bitacora/actividades`, publicado por Seguridad el 13-dic; Farmacia todavía no lo llama) | Autenticación y pista de auditoría |
+
+Qué se cumplió y qué no de cada una, con la rama y el commit revisados, está en el
+[reporte de dependencias](dependencias.md).
 
 **Integraciones.** Cada llamada a otro módulo está detrás de una interfaz (`IExternalClients`) con dos versiones:
 una **simulada**, que responde los ejemplos del contrato, y una **HTTP**, que hace la llamada real. Cuál se usa
@@ -189,11 +205,13 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 
 - **Logs de ejecución:** `LoggingBehavior` registra cada command y query con su duración. `GlobalExceptionHandler`
   registra los errores no controlados y responde con el formato `errors` del contrato. Los workers
-  (`SemaforoCaducidadesWorker` y `RequerimientosWorker`) registran cada corrida. Todo se escribe con `ILogger` en la
+  (`SemaforoCaducidadesWorker`, `RequerimientosWorker` y `MonitorServiciosWorker`) registran cada corrida. Todo se escribe con `ILogger` en la
   consola; con Docker se consulta con `docker compose logs api-interna`, `docker compose logs api-intermodular` o `docker compose logs web`.
 - **Pista de auditoría:** los movimientos sensibles (asientos del libro de narcóticos, SRAM, bloqueos de lotes,
   recepciones y lecturas fuera de rango) dejan
-  un evento en `inventario.bitacora_intermodular`, listo para enviarse a Seguridad Informática cuando publique `SEG-1`.
+  un evento en `inventario.bitacora_intermodular`, listo para enviarse a Seguridad Informática por `SEG-1`
+  (`POST /api/bitacora/actividades`). Seguridad ya lo publicó; Farmacia lo mandará cuando tenga el token de servicio de
+  `far-backend` ([dependencias](dependencias.md)).
 
 ## 9. Configuración (`appsettings`)
 
@@ -209,11 +227,15 @@ en `inventario.bitacora_intermodular` con su módulo destino y si ya hubo acuse 
 | `SembrarDatosDemo` | Carga el catálogo de demostración al arrancar |
 | `ConnectionStrings:WriteDatabase` / `ReadDatabase` | Base principal y réplica de lectura |
 | `Jwt:Emisor`, `Jwt:Audiencia`, `Jwt:Llave` | Validación de tokens |
+| `Api:Superficie` | `Interna` (por defecto) o `Intermodular`: qué API es este contenedor |
 | `Modulos:<Modulo>:UrlBase` y `Modo` | URL de cada módulo y si se usa el cliente `Simulado` o `Http` |
+| `Modulos:<Modulo>:RutaSalud` | Ruta que revisa el panel de estado (por defecto `/`) |
+| `EstadoServicios:IntervaloSegundos`, `RevisionAutomatica` | Cada cuánto se revisan los servicios (30 s) y si se revisan solos (`true`) |
 | `CuentaServicio:ClientId` y `ClientSecret` | Credenciales que entrega Seguridad para el token de servicio |
 | `Modulos:Almacen:ModuloOrigen` | Código de origen que se manda a Almacén (por defecto `FAR`; Almacén espera `FARMACIA`) |
 | `Seguridad:Sso:Habilitado`, `Authority`, `ClientId`, `ClientSecret` | Inicio de sesión único en la interfaz web (en `Farmacia.Web`; apagado por defecto) |
 | `Api:TiempoReal` | En `Farmacia.Web`: escucha los eventos de la API y los reenvía al navegador (`true` por defecto) |
+| `Api:UrlSaludExterna` | En `Farmacia.Web`: `/salud` de la API externa, para mostrarla en el panel (vacía, no aparece) |
 
 Los secretos (contraseñas de base de datos y la llave JWT) no se suben al repositorio: en el servidor se ponen
 como variables de entorno.
@@ -244,7 +266,7 @@ dejaban un registro en `inventario.bitacora_intermodular`; ahora además se avis
                                           PublicarBitacoraInterceptor (Infrastructure)
                                                                │  INotificadorEventos
                                                                ▼
-                         API  /hubs/eventos  (JWT; Web de Farmacia y otros módulos con token SERVICIO)
+                         API interna  /hubs/eventos  (JWT; solo la Web de Farmacia)
                                                                │
                                           RelevoEventosApi (servidor de la Web)
                                                                │  aviso legible + pantalla + roles destino
@@ -267,9 +289,9 @@ dejaban un registro en `inventario.bitacora_intermodular`; ahora además se avis
   el usuario está capturando; si es de otra, ofrece **Ver**.
 - **Token por query solo en los hubs.** Los navegadores no pueden mandar encabezados al abrir un WebSocket, así que
   la API acepta `?access_token=` únicamente en rutas que empiezan con `/hubs`.
-- **Otros módulos** (por ejemplo Consulta Externa para el canje de vales) pueden suscribirse a
-  `ws://<farmacia>:5109/hubs/eventos` con su token del hospital y escuchar el mensaje `evento`. El GET de
-  seguimiento sigue siendo la fuente de verdad; el aviso solo indica que conviene volver a consultar.
+- **Solo en la API interna.** Desde el PR #100 la API externa no publica el hub (responde `404`), porque el contrato
+  no prevé avisos push entre módulos. Los otros módulos consultan el estado con el GET de su contrato (por ejemplo
+  `FAR-4` o `FAR-7`), que es la fuente de verdad.
 
 ## 12. Contenedores (Docker)
 
@@ -280,9 +302,12 @@ dejaban un registro en `inventario.bitacora_intermodular`; ahora además se avis
 | `db-primary` | `postgres:18` | 5432 (`FAR_PG_PUERTO`) | Carga `Hospitalin.sql`; transacciones y WAL |
 | `db-replication-setup` | `postgres:18` | ninguno | Prepara cuenta y acceso de réplica; reutiliza también volúmenes PostgreSQL existentes |
 | `db-replica` | `postgres:18` | sin puerto publicado | Se inicializa con `pg_basebackup`, sigue al primario y sirve lecturas |
-| `api-interna` | `src/Farmacia.Dispensacion.Api/Dockerfile` | solo red Docker | Todos los endpoints internos; ejecuta workers y siembra de demostración |
-| `api-intermodular` | misma imagen | 5109 | Solo contrato FAR, autenticación, salud y SignalR; no inicia workers ni siembra; Swagger filtra rutas internas |
-| `web` | `src/Farmacia.Web/Dockerfile` | 5209 | Consume la API interna y escucha los hubs de las dos instancias |
+| `api-interna` | `src/Farmacia.Dispensacion.Api/Dockerfile` | solo red Docker | Todos los endpoints; ejecuta los workers, la siembra de demostración, el hub de eventos y la revisión de servicios |
+| `api-intermodular` | misma imagen | 5109 | Solo el contrato FAR, la emisión de token y la salud; no inicia workers, no siembra ni publica el hub; Swagger filtra rutas internas |
+| `web` | `src/Farmacia.Web/Dockerfile` | 5209 | Consume la API interna, escucha su hub de eventos y revisa la salud de la API externa para el panel |
+
+Hay dos redes. `red-interna` une a la Web, la API interna y las dos bases. `red-intermodular` une a la API externa,
+la Web, las dos bases y la preparación de la réplica. La API externa no comparte red con la interna.
 
 - Los Dockerfile son de dos etapas: se compila con la imagen del SDK de .NET 10 y se ejecuta con la de ASP.NET, como
   usuario sin privilegios (`app`).
@@ -291,3 +316,38 @@ dejaban un registro en `inventario.bitacora_intermodular`; ahora además se avis
   (ver `docker.env.example`); las de otros módulos se toman de `farmacia-integracion.env` si existe. Dentro del
   contenedor `localhost` es el propio contenedor: para llegar a un módulo que corre en tu máquina usa
   `http://host.docker.internal:<puerto>`.
+
+## 13. Disponibilidad de los servicios
+
+La web dice en todo momento qué servicios contestan, para que el personal sepa por qué una pantalla no puede
+completar algo (PR #102).
+
+```
+ MonitorServiciosWorker (API interna, cada 30 s)
+   ├─ base transaccional y réplica: CanConnect, máximo 3 s; en la réplica, además, pg_is_in_recovery()
+   └─ Seguridad, Almacén, Expediente y Trabajo Social: GET a su UrlBase + RutaSalud, máximo 3 s
+                     │
+       GET /api/estado-servicios (roles de Farmacia; no está en la API externa)
+                     │
+ EstadoServiciosService (Web, caché de 15 s) ─ agrega la API interna y, con Api:UrlSaludExterna, la externa
+                     │
+   indicador en la barra · panel Sistema › Estado de servicios · aviso en cada pantalla afectada
+```
+
+| Estado | Cuándo |
+|--------|--------|
+| `DISPONIBLE` | Contestó a tiempo. En un módulo cuenta cualquier código HTTP, porque el contrato no define una ruta de salud común |
+| `SIN_RESPUESTA` | Rechazó la conexión, falló o no contestó en 3 segundos |
+| `SIMULADO` | El módulo está en `Modo=Simulado`: no se le llama |
+
+- **Para todos los perfiles.** El indicador y el panel los ve cualquier rol de Farmacia; la respuesta no trae URLs ni
+  secretos.
+- **Aviso por pantalla.** Cada pantalla declara de qué módulos depende y, si alguno no responde, explica qué pasa
+  mientras tanto: Trabajo Social en Vigencia de derechos y Recetas y ventanilla; Almacén en Recetas y ventanilla,
+  Recetas resurtibles, Vales, Urgencias (Carro rojo), SDU y kits quirúrgicos, Medios de contraste y hemoderivados,
+  Requerimientos y Recepción de lotes; Expediente en Medios de contraste y hemoderivados y en Ajuste posológico. Si un módulo está en `Http` y Seguridad no responde, Seguridad también aparece, porque sin ella no hay
+  token de servicio.
+- **Si la API interna se cae,** la web la marca «Sin respuesta» y deja los demás como «Sin datos».
+- **Configuración:** `EstadoServicios:IntervaloSegundos` (de 5 a 3600; 30 por defecto),
+  `EstadoServicios:RevisionAutomatica` y `Modulos:<Modulo>:RutaSalud` en la API; `Api:UrlSaludExterna` en la Web.
+- Las dependencias que todavía no se cumplen están en el [reporte de dependencias](dependencias.md).

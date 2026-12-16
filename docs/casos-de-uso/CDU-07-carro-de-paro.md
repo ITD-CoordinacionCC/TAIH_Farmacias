@@ -38,7 +38,8 @@ Liberación inmediata sin bloqueo administrativo para reanimación; posterior co
    despacho se consulta con `FAR-7`, que muestra el precinto.
 7. Pasada la atención, se cierra la conciliación con `POST /api/urgencias/{folioDespacho}/conciliar` (en la web,
    **Cerrar conciliación de trazabilidad**): precinto y fecha de apertura si no se registraron al inicio, y
-   observaciones. Queda `CONCILIADA` con la fecha y el usuario (la persona del token).
+   observaciones. Queda `CONCILIADA` con la fecha y el usuario (la persona del token). Es una ruta de la API
+   interna: la conciliación la cierra el personal de Farmacia desde la web, así que la API externa no la publica.
 
 ## Flujos alternos / excepciones
 
