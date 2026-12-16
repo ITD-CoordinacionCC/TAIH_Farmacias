@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using Farmacia.Web.Servicios;
 using Farmacia.Web.Tests.Infraestructura;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -147,6 +149,58 @@ public sealed class EstadoServiciosTests
         Assert.Contains("API interna (para esta web)", html);
         Assert.Contains("API externa (para los otros módulos)", html);
         Assert.Contains("No contesta: los otros módulos no pueden llamar a Farmacia.", html);
+    }
+
+    [Theory]
+    [InlineData("auxiliar")]
+    [InlineData("responsable")]
+    public async Task ElPanelIncluyeElReporteDeDependencias(string usuario)
+    {
+        using var fabrica = new FabricaWeb();
+        Reportar(fabrica);
+        var cliente = await ClienteAsync(fabrica, usuario);
+
+        var html = WebUtility.HtmlDecode(await cliente.GetStringAsync("/Sistema/EstadoServicios"));
+
+        Assert.Contains("href=\"#dependencias\"", html);
+        Assert.Contains("id=\"dependencias\"", html);
+        Assert.Contains(">Reporte de dependencias con otros módulos</h2>", html);
+        Assert.Contains(">Resumen: lo que no se cumplió</h3>", html);
+        Assert.Contains("Cuenta de servicio de Farmacia en Almacén", html);
+        // Las tablas del Markdown salen como tablas, no como texto con barras.
+        Assert.Contains("<div class=\"table-responsive\"><table class=\"table\">", html);
+        Assert.DoesNotContain("|-----", html);
+    }
+
+    [Fact]
+    public async Task CadaModuloDelHospitalEnlazaASuSeccionDelReporte()
+    {
+        using var fabrica = new FabricaWeb();
+        Reportar(fabrica);
+        var cliente = await ClienteAsync(fabrica, "supervisor");
+
+        var html = WebUtility.HtmlDecode(await cliente.GetStringAsync("/Sistema/EstadoServicios"));
+
+        Assert.Equal(4, ReporteDependencias.AnclaPorModulo.Count);
+        foreach (var ancla in ReporteDependencias.AnclaPorModulo.Values)
+        {
+            Assert.Contains($"href=\"#{ancla}\"", html);
+            Assert.Contains($"id=\"{ancla}\"", html);
+        }
+    }
+
+    [Fact]
+    public void LosEnlacesInternosDelReporteLlevanASuSeccion()
+    {
+        var html = ReporteDependencias.ComoHtml();
+
+        // Markdig codifica el enlace (#c%C3%B3mo-…) y el navegador lo decodifica antes de buscar el id.
+        var enlaces = Regex.Matches(html, "href=\"#([^\"]+)\"").Select(m => Uri.UnescapeDataString(m.Groups[1].Value)).ToList();
+        Assert.NotEmpty(enlaces);
+        foreach (var ancla in enlaces)
+        {
+            Assert.Contains($"id=\"{ancla}\"", html);
+        }
     }
 
     private static async Task<HttpClient> ClienteAsync(FabricaWeb fabrica, string usuario)

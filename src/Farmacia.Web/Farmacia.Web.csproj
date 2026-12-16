@@ -10,6 +10,12 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
+    <PackageReference Include="Markdig" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Sistema › Estado de servicios muestra el reporte de dependencias: es el mismo archivo de docs/. -->
+    <EmbeddedResource Include="..\..\docs\dependencias.md" LogicalName="Farmacia.Web.Docs.dependencias.md" Link="Docs\dependencias.md" />
   </ItemGroup>
 
   <ItemGroup>

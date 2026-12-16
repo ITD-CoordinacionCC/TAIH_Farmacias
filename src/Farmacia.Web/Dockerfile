@@ -9,6 +9,8 @@ RUN dotnet restore src/Farmacia.Web/Farmacia.Web.csproj
 
 COPY src/Farmacia.Dispensacion.Domain/ src/Farmacia.Dispensacion.Domain/
 COPY src/Farmacia.Web/ src/Farmacia.Web/
+# El reporte de dependencias va incrustado en la web (Sistema › Estado de servicios).
+COPY docs/dependencias.md docs/
 RUN dotnet publish src/Farmacia.Web/Farmacia.Web.csproj \
     -c Release -o /app --no-restore /p:UseAppHost=false
 

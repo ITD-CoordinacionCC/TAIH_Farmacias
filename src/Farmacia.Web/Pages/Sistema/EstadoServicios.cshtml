@@ -32,6 +32,7 @@
             Consultado: @Model.Panel.Consultado.ToLocalTime().ToString("HH:mm:ss")
         </div>
         <a class="btn btn-outline-primary" asp-page="/Sistema/EstadoServicios" asp-route-actualizar="true">Revisar ahora</a>
+        <a class="btn btn-outline-secondary" href="#dependencias">Reporte de dependencias</a>
     </div>
 </div>
 
@@ -50,7 +51,13 @@
                         <tr data-servicio="@s.Clave">
                             <td class="fw-semibold">@s.Nombre</td>
                             <td><span class="badge @EstadosServicio.ClaseEtiqueta(s.Estado)">@EstadosServicio.Texto(s.Estado)</span></td>
-                            <td class="small">@s.Detalle</td>
+                            <td class="small">
+                                @s.Detalle
+                                @if (ReporteDependencias.AnclaPorModulo.TryGetValue(s.Clave, out var ancla))
+                                {
+                                    <a class="d-block" href="#@ancla">Qué necesita Farmacia de este módulo</a>
+                                }
+                            </td>
                             <td class="text-end small text-body-secondary">@(s.LatenciaMs is { } ms ? $"{ms} ms" : "—")</td>
                         </tr>
                     }
@@ -74,6 +81,10 @@
     </dl>
 </div>
 
+<div class="tarjeta reporte-dependencias" id="dependencias">
+    @Html.Raw(ReporteDependencias.ComoHtml())
+</div>
+
 @section Scripts {
     <script>
         // La hora se muestra en la zona del navegador (en Docker el servidor está en UTC).
@@ -82,7 +93,16 @@
             const fecha = new Date(consultado.dataset.consultado);
             consultado.textContent = 'Consultado: ' + fecha.toLocaleTimeString('es-MX');
         }
-        // El panel se actualiza solo cada 30 segundos, igual que la revisión de la API.
-        setTimeout(() => window.location.replace(window.location.pathname), 30000);
+        // El panel se actualiza solo cada 30 segundos, igual que la revisión de la API, salvo mientras se lee el
+        // reporte de dependencias: recargar regresaría al principio de la página.
+        const reporte = document.getElementById('dependencias');
+        const recargar = () => {
+            if (reporte && reporte.getBoundingClientRect().top < window.innerHeight / 2) {
+                setTimeout(recargar, 30000);
+                return;
+            }
+            window.location.replace(window.location.pathname);
+        };
+        setTimeout(recargar, 30000);
     </script>
 }
