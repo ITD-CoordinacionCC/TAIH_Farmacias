@@ -28,7 +28,7 @@ Gestiona altas y actualizaciones de claves del Cuadro Básico (12 a 14 dígitos)
 1. El usuario autorizado registra el medicamento con `POST /api/medicamentos` o modifica una ficha con `PUT /api/medicamentos/{id}`.
 2. La validación revisa clave institucional, denominación, concentración, presentación, vías de administración, grupo terapéutico, fracción controlada, red fría y alto riesgo.
 3. La operación guarda la ficha y una entrada auditable de cambio de catálogo.
-4. Los módulos consumidores consultan el catálogo con `GET /api/medicamentos` y sondean `GET /api/medicamentos/cambios?desde={fecha}` para recuperar las actualizaciones.
+4. Los módulos consumidores consultan el catálogo con `GET /api/medicamentos` y sondean `GET /api/medicamentos/cambios?desde={fecha}` para recuperar las actualizaciones. Las dos rutas están en la API externa (puerto 5109); la de cambios se publicó ahí el 15 de diciembre (PR #101).
 
 ## Flujos alternos / excepciones
 

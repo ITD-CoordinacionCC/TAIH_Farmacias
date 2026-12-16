@@ -1,0 +1,16 @@
+@model PanelServicios
+@{
+    var general = Model.EstadoGeneral;
+    var caidos = Model.SinRespuesta.Count;
+    var (clase, texto) = general switch
+    {
+        EstadosServicio.SinRespuesta => ("indicador-servicios-alerta", caidos == 1 ? "1 servicio sin respuesta" : $"{caidos} servicios sin respuesta"),
+        EstadosServicio.Simulado => ("indicador-servicios-simulado", $"Servicios en línea · {Model.Simulados} simulados"),
+        _ => ("indicador-servicios-ok", "Servicios en línea")
+    };
+    var detalle = caidos > 0 ? "Sin respuesta: " + string.Join(", ", Model.SinRespuesta.Select(s => s.Nombre)) : "Ver el estado de cada servicio";
+}
+<a class="indicador-servicios @clase" asp-page="/Sistema/EstadoServicios" title="@detalle" data-estado="@general">
+    <span class="indicador-servicios-punto" aria-hidden="true"></span>
+    <span>@texto</span>
+</a>

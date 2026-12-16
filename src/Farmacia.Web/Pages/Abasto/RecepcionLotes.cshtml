@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Recepción técnica de lotes", "CDU-26", "Revisa lo que surte Almacén: empaque, registro sanitario, caducidad y temperatura de arribo. Lo que no cumple se rechaza con acta.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Almacen } })
 
 <form method="post" class="tarjeta">
     <h2>Nueva recepción</h2>

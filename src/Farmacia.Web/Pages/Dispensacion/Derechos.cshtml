@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Validar vigencia de derechos", "CDU-01", "Consulta cobertura IMSS definitiva o estudio socioeconómico provisional (72 h) en Trabajo Social antes de dispensar.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.TrabajoSocial } })
 
 <div class="row g-4">
     <div class="col-lg-5">

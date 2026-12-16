@@ -32,7 +32,14 @@ public sealed class RelevoEventosApi(
             return;
         }
 
-        var url = new Uri(new Uri(api.Value.UrlBase.TrimEnd('/') + "/"), RutaHubApi);
+        var bases = api.Value.UrlsEventos.Count > 0 ? api.Value.UrlsEventos : [api.Value.UrlBase];
+        await Task.WhenAll(bases.Distinct(StringComparer.OrdinalIgnoreCase).Select(urlBase =>
+            EscucharApiAsync(urlBase, stoppingToken)));
+    }
+
+    private async Task EscucharApiAsync(string urlBase, CancellationToken stoppingToken)
+    {
+        var url = new Uri(new Uri(urlBase.TrimEnd('/') + "/"), RutaHubApi);
         await using var conexion = new HubConnectionBuilder()
             .WithUrl(url, opciones => opciones.AccessTokenProvider = () => ObtenerTokenAsync(stoppingToken))
             .WithAutomaticReconnect(new ReintentoSinFin())
