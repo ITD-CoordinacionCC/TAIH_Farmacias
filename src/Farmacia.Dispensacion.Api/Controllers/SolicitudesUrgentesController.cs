@@ -1,3 +1,4 @@
+using Farmacia.Dispensacion.Api.Extensions;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Features.Urgencias;
 using Farmacia.Dispensacion.Domain.Enums;
@@ -44,10 +45,15 @@ public sealed class SolicitudesUrgentesController : ControllerBase
         return result.EsRepetida ? Ok(payload) : StatusCode(StatusCodes.Status201Created, payload);
     }
 
+    /// <summary>
+    /// CDU-07: Cierra la conciliación de una urgencia. Acepta el cuerpo con envoltorio del contrato (como lo manda la
+    /// Web) o plano.
+    /// </summary>
     [HttpPost("/api/urgencias/{folioDespacho}/conciliar")]
-    public async Task<IActionResult> ConciliarUrgencia(string folioDespacho, [FromBody] ConciliarUrgenciaRequest? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConciliarUrgencia(string folioDespacho, CancellationToken cancellationToken)
     {
-        var usuario = User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var body = await ContratoRequestReader.LeerAtributosAsync<ConciliarUrgenciaRequest>(Request, cancellationToken);
+        var usuario = User.Actor() ?? string.Empty;
         var result = await _sender.Send(new ConciliarUrgenciaCommand(
             folioDespacho, usuario, body?.Observaciones, body?.PrecintoId, body?.FechaAperturaPrecinto), cancellationToken);
         return Ok(ContratoHelper.Envolver("conciliacionUrgencia", result));

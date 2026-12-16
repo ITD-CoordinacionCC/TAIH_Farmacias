@@ -6,6 +6,10 @@
     'use strict';
 
     const PACIENTE = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+    // Médico que Trabajo Social (en modo simulado) reconoce con cédula.
+    const MEDICO = 'afcfc87c-6389-4d72-8916-a13ec498d5b3';
+    // personalUuid del usuario de prueba "auxiliar" (appsettings.Development.json de la Web).
+    const AUXILIAR = '668d98d4-6014-49e2-b057-06a24b89c005';
 
     const EJEMPLOS = {
         '/dispensacion/derechos': [
@@ -21,17 +25,19 @@
                 esperado: 'Folio FAR-REC-… en estado "Lista para recoger". Después usa "CDU-04 · Entregar la última receta".',
                 campos: {
                     'NuevaReceta.ModuloOrigen': 'CE', 'NuevaReceta.TipoReceta': 'ORDINARIA', 'NuevaReceta.PacienteUuid': PACIENTE,
-                    'NuevaReceta.FolioReferencia': 'CE-DEMO-{hhmmss}', 'NuevaReceta.CedulaMedico': '12345678', 'NuevaReceta.AlergiasValidadas': true,
+                    'NuevaReceta.FolioReferencia': 'CE-DEMO-{hhmmss}', 'NuevaReceta.MedicoPersonalUuid': MEDICO,
+                    'NuevaReceta.CedulaMedico': '12345678', 'NuevaReceta.AlergiasValidadas': true,
                     'NuevaReceta.Partidas[0].ClaveMedicamento': '010000010400', 'NuevaReceta.Partidas[0].Dosis': '500 mg',
                     'NuevaReceta.Partidas[0].ViaAdministracion': 'ORAL', 'NuevaReceta.Partidas[0].CantidadSolicitada': 2
                 }
             },
             {
                 titulo: 'CDU-03 · Receta resurtible de metformina (3 entregas)', rol: 'auxiliar', boton: 'Procesar receta y apartar stock PEPS',
-                esperado: 'Folio FAR-REC-… resurtible. Luego, en Resurtibles, registra las entregas (1/3, 2/3, 3/3).',
+                esperado: 'Folio FAR-REC-… resurtible con la primera entrega apartada. En Resurtibles se ve 1 de 3 y la fecha de la siguiente (30 días después).',
                 campos: {
                     'NuevaReceta.ModuloOrigen': 'CE', 'NuevaReceta.TipoReceta': 'RESURTIBLE', 'NuevaReceta.EntregasAutorizadas': 3,
-                    'NuevaReceta.PacienteUuid': PACIENTE, 'NuevaReceta.FolioReferencia': 'CE-RES-{hhmmss}', 'NuevaReceta.CedulaMedico': '12345678',
+                    'NuevaReceta.PacienteUuid': PACIENTE, 'NuevaReceta.FolioReferencia': 'CE-RES-{hhmmss}',
+                    'NuevaReceta.MedicoPersonalUuid': MEDICO, 'NuevaReceta.CedulaMedico': '12345678',
                     'NuevaReceta.AlergiasValidadas': true, 'NuevaReceta.Partidas[0].ClaveMedicamento': '010000104200',
                     'NuevaReceta.Partidas[0].Dosis': '850 mg', 'NuevaReceta.Partidas[0].ViaAdministracion': 'ORAL',
                     'NuevaReceta.Partidas[0].CantidadSolicitada': 2
@@ -43,7 +49,8 @@
                 esperado: 'La glargina no tiene existencia: la receta queda "Parcial con vale" y se genera un folio FAR-VAL-….',
                 campos: {
                     'NuevaReceta.ModuloOrigen': 'CE', 'NuevaReceta.TipoReceta': 'ORDINARIA', 'NuevaReceta.PacienteUuid': PACIENTE,
-                    'NuevaReceta.FolioReferencia': 'CE-VAL-{hhmmss}', 'NuevaReceta.CedulaMedico': '12345678', 'NuevaReceta.AlergiasValidadas': true,
+                    'NuevaReceta.FolioReferencia': 'CE-VAL-{hhmmss}', 'NuevaReceta.MedicoPersonalUuid': MEDICO,
+                    'NuevaReceta.CedulaMedico': '12345678', 'NuevaReceta.AlergiasValidadas': true,
                     'NuevaReceta.Partidas[0].ClaveMedicamento': '010000415000', 'NuevaReceta.Partidas[0].Dosis': '10 UI',
                     'NuevaReceta.Partidas[0].ViaAdministracion': 'SUBCUTANEA', 'NuevaReceta.Partidas[0].CantidadSolicitada': 1
                 }
@@ -52,7 +59,7 @@
                 titulo: 'CDU-04 · Entregar la última receta', rol: 'auxiliar', boton: 'Confirmar entrega física al paciente',
                 url: '?folio={folio:folioReceta}',
                 esperado: 'La receta pasa a "Entregada".',
-                campos: { 'Entrega.Observaciones': 'Recoge el paciente con identificación oficial' }
+                campos: { 'Entrega.IdentidadConfirmada': true, 'Entrega.Observaciones': 'Recoge el paciente con identificación oficial' }
             },
             {
                 titulo: 'CDU-16 · Existencias de insulina glargina (con alternativa)', rol: 'auxiliar', boton: 'Ver stock',
@@ -62,10 +69,10 @@
         ],
         '/dispensacion/resurtibles': [
             {
-                titulo: 'CDU-03 · Siguiente entrega de la última receta', rol: 'auxiliar', boton: 'Registrar entrega',
+                titulo: 'CDU-03 · Intentar la siguiente entrega antes de tiempo', rol: 'auxiliar', boton: 'Registrar entrega',
                 url: '?folio={folio:folioReceta}',
                 pasos: 'Antes registra una receta resurtible (ejemplo CDU-03 en Ventanilla). Pulsa «Registrar entrega».',
-                esperado: 'La barra de avance sube una entrega.',
+                esperado: 'Farmacia no surte antes de tiempo: responde con la fecha programada de la siguiente entrega.',
                 campos: {}
             }
         ],
@@ -92,13 +99,17 @@
         ],
         '/hospitalizacion/despachoshospitalarios': [
             {
-                titulo: 'CDU-08 · Kit quirúrgico con propofol', rol: 'auxiliar', boton: 'Generar orden y reservar lotes',
-                esperado: 'Orden FAR-DSP-… en preparación. Después usa "Confirmar salida del último despacho".',
+                titulo: 'CDU-08 · Kit quirúrgico con propofol y morfina', rol: 'auxiliar', boton: 'Generar orden y reservar lotes',
+                pasos: 'El anestesiólogo del kit es tu propio usuario: la API solo acepta la conciliación del anestesiólogo asignado y en la Web no hay usuario de anestesiología. Pulsa «Generar orden y reservar lotes».',
+                esperado: 'Orden FAR-DSP-… en preparación. Después usa "Confirmar salida del último despacho" y "Conciliar el último kit".',
                 campos: {
                     'Formulario.ModuloOrigen': 'QX', 'Formulario.TipoDespacho': 'KIT_QUIRURGICO', 'Formulario.CamaOSala': 'SALA-QX-02',
                     'Formulario.PacienteUuid': PACIENTE, 'Formulario.FolioReferencia': 'QX-DEMO-{hhmmss}', 'Formulario.AlergiasValidadas': true,
+                    'Formulario.TipoIntervencion': 'Colecistectomía laparoscópica programada', 'Formulario.AnestesiologoUuid': AUXILIAR,
                     'Formulario.Partidas[0].ClaveMedicamento': '010000024200', 'Formulario.Partidas[0].Dosis': '200 mg',
-                    'Formulario.Partidas[0].ViaAdministracion': 'INTRAVENOSA', 'Formulario.Partidas[0].CantidadSolicitada': 1
+                    'Formulario.Partidas[0].ViaAdministracion': 'INTRAVENOSA', 'Formulario.Partidas[0].CantidadSolicitada': 1,
+                    'Formulario.Partidas[1].ClaveMedicamento': '010000210200', 'Formulario.Partidas[1].Dosis': '10 mg',
+                    'Formulario.Partidas[1].ViaAdministracion': 'INTRAVENOSA', 'Formulario.Partidas[1].CantidadSolicitada': 2
                 }
             },
             {
@@ -108,13 +119,21 @@
                 campos: { 'Salida.RecibidoPor': 'Enf. Laura Gómez' }
             },
             {
+                titulo: 'CDU-08 · Conciliar el último kit', rol: 'auxiliar', boton: 'Conciliar hoja transoperatoria',
+                url: '?folio={folio:/api/despachos-hospitalarios:folioDespacho}',
+                pasos: 'Antes crea el kit y confirma su salida con los dos ejemplos anteriores. Pulsa «Conciliar hoja transoperatoria».',
+                esperado: 'El consumo real de morfina queda conciliado contra la hoja transoperatoria.',
+                campos: { 'ConciliacionKit.HojaConsumoReferencia': 'HOJA-QX-{hhmmss}', 'ConciliacionKit.Partidas[0].CantidadConsumida': 1 }
+            },
+            {
                 titulo: 'CDU-08 · Dosis unitaria a piso (cama 204-B)', rol: 'auxiliar', boton: 'Generar orden y reservar lotes',
                 esperado: 'Folio FAR-DSP-… de dosis unitaria.',
                 campos: {
                     'Formulario.ModuloOrigen': 'HOS', 'Formulario.TipoDespacho': 'UNIDOSIS_SDU', 'Formulario.CamaOSala': '204-B',
                     'Formulario.PacienteUuid': PACIENTE, 'Formulario.FolioReferencia': 'HOS-SDU-{hhmmss}', 'Formulario.AlergiasValidadas': true,
                     'Formulario.Partidas[0].ClaveMedicamento': '010000010400', 'Formulario.Partidas[0].Dosis': '500 mg',
-                    'Formulario.Partidas[0].ViaAdministracion': 'ORAL', 'Formulario.Partidas[0].CantidadSolicitada': 3
+                    'Formulario.Partidas[0].ViaAdministracion': 'ORAL', 'Formulario.Partidas[0].CantidadSolicitada': 3,
+                    'Formulario.Partidas[0].OrdenUuid': '9a8bc987-4a10-4a90-8d1f-012345678901'
                 }
             }
         ],
@@ -443,8 +462,6 @@
         ]
     };
 
-    window.EJEMPLOS_DEMO = EJEMPLOS;
-
     const PENDIENTE = 'farmacia-ejemplo-pendiente';
     const normalizar = texto => (texto ?? '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const dos = n => String(n).padStart(2, '0');
@@ -586,8 +603,21 @@
         if (!contenedor || !ejemplos) {
             return;
         }
+
+        const rolesUsuario = new Set((contenedor.dataset.roles ?? '').split(/\s+/).map(normalizar).filter(Boolean));
+        const ejemplosVisibles = ejemplos.filter(ejemplo =>
+            normalizar(ejemplo.rol) === 'cualquiera' || rolesUsuario.has(normalizar(ejemplo.rol)));
+        const pendiente = JSON.parse(sessionStorage.getItem(PENDIENTE) ?? 'null');
+        if (pendiente?.ruta === rutaActual()) {
+            sessionStorage.removeItem(PENDIENTE);
+        }
+        if (ejemplosVisibles.length === 0) {
+            return;
+        }
+
+        window.EJEMPLOS_DEMO = ejemplosVisibles;
         const lista = contenedor.querySelector('ul');
-        for (const ejemplo of ejemplos) {
+        for (const ejemplo of ejemplosVisibles) {
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.className = 'dropdown-item';
@@ -599,9 +629,7 @@
         }
         contenedor.hidden = false;
 
-        const pendiente = JSON.parse(sessionStorage.getItem(PENDIENTE) ?? 'null');
-        sessionStorage.removeItem(PENDIENTE);
-        const ejemplo = pendiente?.ruta === rutaActual() ? ejemplos.find(e => e.titulo === pendiente.titulo) : null;
+        const ejemplo = pendiente?.ruta === rutaActual() ? ejemplosVisibles.find(e => e.titulo === pendiente.titulo) : null;
         if (ejemplo) {
             cargar(ejemplo);
         }

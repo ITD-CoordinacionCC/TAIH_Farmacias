@@ -28,7 +28,7 @@ Cuando Almacén General notifica desabasto temporal del insumo, el sistema sugie
 1. Un farmacéutico registra o actualiza la equivalencia en `POST /api/alternativas-terapeuticas/catalogo` o `PUT /api/alternativas-terapeuticas/catalogo/{id}` con su justificación.
 2. El sistema consulta `GET /api/alternativas-terapeuticas?claveOrigen={clave}` y muestra solo alternativas activas que tienen lotes activos, vigentes y disponibles.
 3. El personal autorizado genera una propuesta con `POST /api/alternativas-terapeuticas/propuestas`, vinculada a una receta y a las claves de origen y alternativa.
-4. El médico prescriptor revisa el folio de propuesta y autoriza mediante `POST /api/alternativas-terapeuticas/propuestas/{folioPropuesta}/autorizar`.
+4. El médico prescriptor revisa el folio de propuesta y autoriza mediante `POST /api/alternativas-terapeuticas/propuestas/{folioPropuesta}/autorizar`, desde su módulo y en la API externa (puerto 5109), donde la ruta se publicó el 15 de diciembre (PR #101).
 5. Antes de modificar la receta, Farmacia vuelve a comprobar la equivalencia, existencia, dosis y vía; registra quién autorizó y deja trazabilidad.
 
 ## Flujos alternos / excepciones

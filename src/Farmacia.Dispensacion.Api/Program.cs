@@ -24,12 +24,25 @@ if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URL
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Tiempo real: los registros nuevos de la bitácora intermodular se publican en /hubs/eventos.
-builder.Services.AddSignalR();
-builder.Services.Replace(ServiceDescriptor.Singleton<INotificadorEventos, NotificadorSignalR>());
+var esSuperficieIntermodular = string.Equals(builder.Configuration["Api:Superficie"], "Intermodular", StringComparison.OrdinalIgnoreCase);
+
+// Tiempo real: solo la superficie Interna publica el hub /hubs/eventos (CONTRATO-HOSPITAL.md prohíbe avisos push entre módulos).
+if (!esSuperficieIntermodular)
+{
+    builder.Services.AddSignalR();
+    builder.Services.Replace(ServiceDescriptor.Singleton<INotificadorEventos, NotificadorSignalR>());
+}
 
 builder.Services.AddHealthChecks()
     .AddCheck<SaludBaseDatos>("base-de-datos");
+
+// Disponibilidad de las bases y de los módulos de los que depende Farmacia (GET /api/estado-servicios, solo en la interna).
+builder.Services.AddHttpClient(MonitorServicios.ClienteHttp, client => client.Timeout = MonitorServicios.TiempoEspera);
+builder.Services.AddSingleton<MonitorServicios>();
+if (!esSuperficieIntermodular && builder.Configuration.GetValue("EstadoServicios:RevisionAutomatica", true))
+{
+    builder.Services.AddHostedService<MonitorServiciosWorker>();
+}
 
 // CDU-19: clasificación automática y periódica del semáforo de caducidades.
 if (builder.Configuration.GetValue("Caducidades:EvaluacionAutomatica", true))
@@ -83,6 +96,14 @@ builder.Services.AddSwaggerGen(opciones =>
         [new OpenApiSecuritySchemeReference("Bearer", documento)] = []
     });
     opciones.OperationFilter<EjemplosOperationFilter>();
+    if (string.Equals(builder.Configuration["Api:Superficie"], "Intermodular", StringComparison.OrdinalIgnoreCase))
+    {
+        opciones.DocInclusionPredicate((_, descripcion) =>
+        {
+            var ruta = "/" + (descripcion.RelativePath ?? string.Empty).Split('?')[0];
+            return SuperficieApiMiddleware.EsRutaPublica(descripcion.HttpMethod ?? string.Empty, ruta);
+        });
+    }
 });
 
 builder.Services.AddCors(options =>
@@ -98,6 +119,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages(ErroresContrato.SinCuerpoAsync);
+// Debe ejecutarse antes de Swagger y de la autorización para que la instancia intermodular
+// tampoco revele las rutas internas en la documentación.
+app.UseMiddleware<SuperficieApiMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -131,7 +155,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHub<EventosHub>(EventosHub.Ruta);
+if (!esSuperficieIntermodular)
+{
+    app.MapHub<EventosHub>(EventosHub.Ruta);
+}
 app.MapHealthChecks("/salud").AllowAnonymous();
 
 // Sembrado automático en modo InMemory para pruebas locales sin Postgres.

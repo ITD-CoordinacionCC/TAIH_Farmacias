@@ -38,7 +38,7 @@ public static class Menu
             "Interacciones, dosis máximas y alertas LASA del motor de validación.", RolesWeb.ReglasClinicas),
         new("Medicamentos controlados", "Libro de narcóticos", "/Controlados/LibroControl", "CDU-13",
             "Asientos inmutables con saldo continuo.", RolesWeb.LibroControl),
-        new("Medicamentos controlados", "Custodias y resguardos", "/Controlados/Resguardos", "CDU-18",
+        new("Medicamentos controlados", "Custodias y resguardos", "/Controlados/Resguardos", "CDU-18 (Resguardo)",
             "Responsable de bóveda y ubicación física de los lotes.", RolesWeb.Resguardos),
         new("Farmacovigilancia", "Reacciones adversas (SRAM)", "/Farmacovigilancia/ReaccionesAdversas", "CDU-14",
             "Registro, consulta y evaluación de sospechas.", RolesWeb.ReaccionesAdversas),
@@ -52,7 +52,7 @@ public static class Menu
             "Bloqueo, retiro y liberación por alerta sanitaria.", RolesWeb.BloqueoLotes),
         new("Inventario", "Cadena de frío", "/Inventario/CadenaFrio", "CDU-17",
             "Lecturas de temperatura y excursiones térmicas.", RolesWeb.CadenaFrio),
-        new("Inventario", "Condiciones ambientales", "/Inventario/CondicionesAmbientales", "CDU-18",
+        new("Inventario", "Condiciones ambientales", "/Inventario/CondicionesAmbientales", "CDU-18 (Ambiente)",
             "Temperatura, humedad, iluminación y fotoprotección.", RolesWeb.CondicionesAmbientales),
         new("Inventario", "Bajas técnicas", "/Inventario/BajasTecnicas", "CDU-20",
             "Baja por caducidad, pérdida de frío o daño.", RolesWeb.BajasTecnicas),
@@ -65,7 +65,9 @@ public static class Menu
         new("Abasto", "Bitácora de envíos", "/Abasto/BitacoraEnvios", "CDU-22",
             "Lo que Farmacia envía a otros módulos y su acuse de recibo.", RolesWeb.BitacoraEnvios),
         new("Abasto", "Recepción de lotes", "/Abasto/RecepcionLotes", "CDU-26",
-            "Recepción técnica de lo que surte Almacén.", RolesWeb.RecepcionLotes)
+            "Recepción técnica de lo que surte Almacén.", RolesWeb.RecepcionLotes),
+        new("Sistema", "Estado de servicios", "/Sistema/EstadoServicios", "Disponibilidad",
+            "APIs y bases de datos de Farmacia, y los módulos del hospital de los que depende.", RolesWeb.EstadoServicios)
     ];
 
     public static IEnumerable<OpcionMenu> Para(ClaimsPrincipal usuario) =>

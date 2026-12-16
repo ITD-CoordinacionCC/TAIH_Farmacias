@@ -29,6 +29,9 @@ Registra lecturas bihorarias de temperatura (2°C a 8°C) en refrigeradores de b
 4. Si está fuera del rango responde `EXCURSION_TERMICA`, marca la lectura con `[ALERTA:EXCURSION_TERMICA]`, registra la alarma `ALERTA_CADENA_FRIO` en `inventario.bitacora_intermodular` (sin acuse hasta que se atienda) y devuelve los lotes de red fría en riesgo de ese refrigerador.
 5. `GET /api/cadena-frio/lecturas?almacen=&desde=&hasta=&soloAlertas=` muestra el historial auditable de lecturas y alertas.
 
+Las lecturas solo están en la API interna: los sensores son de Farmacia y mandan sus lecturas desde la red de
+Farmacia. La API externa (puerto 5109) no publica estas rutas.
+
 ## Flujos alternos / excepciones
 
 - Almacén inexistente: `404 ALMACEN_NO_ENCONTRADO`.

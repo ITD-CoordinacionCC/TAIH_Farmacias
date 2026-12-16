@@ -24,11 +24,34 @@ Verifica folio único, fecha de prescripción, estatus no surtido y cédula prof
 
 ## Flujo principal
 
-1. _Por definir por el responsable del CDU._
+1. Consulta Externa, Urgencias u Hospitalización (token `SERVICIO`), o el auxiliar desde **Recetas y ventanilla**
+   (`/Dispensacion/Ventanilla`), manda la receta a `POST /api/recetas` (`FAR-3`).
+2. Se validan los datos: `moduloOrigen` válido, `folioReferencia`, `pacienteUuid` y `medicoPersonalUuid`
+   obligatorios, `tipoReceta` `ORDINARIA` o `RESURTIBLE` (la resurtible con `entregasAutorizadas` de 2 a 6) y al menos
+   una partida con clave de 12 a 14 dígitos, dosis, vía y cantidad mayor que cero.
+3. **Folio único.** Si ya existe una receta con el mismo `moduloOrigen` + `folioReferencia`, responde `200` con su
+   folio, estado, vales y motivo de rechazo, sin crear otra ni reservar de nuevo.
+4. **Derechos.** Valida la vigencia del paciente con Trabajo Social y deja el registro de auditoría (CDU-01).
+5. Comprueba que cada clave exista y esté activa en el catálogo.
+6. **Cédula del médico.** Consulta `GET /api/personal/{medicoPersonalUuid}` en Trabajo Social. Si llega
+   `cedulaMedico`, debe coincidir con la registrada; la receta guarda la cédula que confirma Trabajo Social.
+7. **Vigencia.** Con `fechaEmision` (hora local): una ordinaria vence a las 72 horas y una resurtible a los 90 días.
+8. Con todo en regla, sigue el alistamiento y la reserva de lotes (CDU-04) y responde `201` con `folioReceta`
+   (`FAR-REC-…`), `estado`, `foliosVales`, `observacionesClinicas` y `motivoRechazo: null`.
 
 ## Flujos alternos / excepciones
 
-- _Por definir._
+- Paciente sin vigencia o Trabajo Social no disponible: `201` con la receta `RECHAZADA` y el motivo en
+  `motivoRechazo`. No se reserva inventario.
+- Receta vencida: `201` con la receta `RECHAZADA` y el motivo («La receta ordinaria superó las 72 horas de vigencia.»
+  o «La receta resurtible superó los 90 días de vigencia.»).
+- Trabajo Social no confirma la cédula del médico: `503 MEDICO_NO_VALIDADO`. La cédula no coincide:
+  `400 CEDULA_MEDICO_NO_COINCIDE`. En modo `Simulado`, Trabajo Social devuelve una cédula de ejemplo y no se compara.
+- Clave inexistente o inactiva: `404 MEDICAMENTO_NO_ENCONTRADO`.
+- `intervaloResurtidoDias` fuera de 1 a 180: `400 INTERVALO_RESURTIDO_INVALIDO`.
+- Datos incompletos (sin `medicoPersonalUuid`, sin partidas, tipo de receta desconocido…): `400 DATOS_INVALIDOS`, un
+  error por campo.
+- Una receta ya entregada no se vuelve a surtir: repetir la entrega responde `200` con la entrega original (CDU-04).
 
 ## Definición de terminado
 

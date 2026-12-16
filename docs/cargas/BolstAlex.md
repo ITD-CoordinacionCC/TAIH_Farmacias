@@ -22,6 +22,12 @@ También aportó:
 - La base de la solución: .NET 10, CQRS con MediatR, contextos de escritura y lectura, y los contratos `FAR-1` a `FAR-10` (PR #39).
 - CDU-16 (consulta de existencias y catálogo, `FAR-1` y `FAR-2`) y CDU-27 (despacho de medios de contraste y hemoderivados, `FAR-8` y `FAR-9`).
 - La conexión real con Trabajo Social (puerto 5080) y el catálogo de casos de uso v3.0 (PR #37).
+- Los criterios de aceptación pendientes de CDU-01 a CDU-09 y CDU-27, con la migración aditiva
+  `db/migrations/20261213_cdu_acceptance_columns.sql` y su reflejo en `Hospitalin.sql` (PR #90).
+- Las dos APIs (interna y externa) con la misma imagen, la base transaccional con su réplica de solo lectura por
+  streaming y el Docker Compose de seis servicios y dos redes (PR #97).
+- El cierre de la auditoría de Docker: el hub de eventos ya no se publica en la API externa, el menú distingue las
+  dos pantallas de CDU-18 y los scripts de replicación quedan con fin de línea `LF` (PR #100).
 
 ## Avance
 

@@ -43,7 +43,7 @@ public sealed class RecetasController : ControllerBase
             throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
         }
 
-        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name;
+        var actor = User.Actor();
         var result = await _sender.Send(body.Data.Attributes with { UsuarioReferencia = actor }, cancellationToken);
         var payload = ContratoHelper.Envolver("receta", new
         {
@@ -84,7 +84,7 @@ public sealed class RecetasController : ControllerBase
         var result = await _sender.Send(
             new ConfirmarEntregaCommand(
                 folioReceta,
-                User.FindFirst("sub")?.Value ?? body?.AuxiliarPersonalUuid,
+                User.Actor() ?? body?.AuxiliarPersonalUuid,
                 body?.Observaciones,
                 body?.PacienteUuidConfirmado,
                 body?.IdentidadConfirmada ?? false),
