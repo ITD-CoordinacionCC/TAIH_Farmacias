@@ -19,6 +19,8 @@ Reglas que valida el workflow **Validar flujo de ramas**:
 
 - Un PR solo puede ir al destino permitido en la tabla.
 - El título de un PR desde `feature/<integrante>` debe incluir los CDU que entrega (`CDU-XX`).
+- Las ramas `fix/<tema>`, `chore/<tema>` y `docs/<tema>` son para correcciones, mejoras que tocan varios casos de uso
+  y documentación. Su título no lleva `CDU-XX` (por ejemplo, los PR #101, #102 y #103).
 
 El workflow **Seguimiento de CDU** actualiza el estado del issue de cada CDU mencionado en el título,
 la descripción o los commits del PR:

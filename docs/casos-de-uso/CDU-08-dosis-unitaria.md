@@ -55,6 +55,10 @@ Unifica la preparación de cajetines individualizados de Dosis Unitaria (SDU) po
    fecha y quién concilió, y el kit queda `CONCILIADA`.
 10. El estado se consulta con `FAR-7` (`GET /api/despachos-hospitalarios/{folioDespacho}`).
 
+Piso y Quirófano llaman la cancelación (paso 5) y la conciliación del kit (paso 9) en la API externa (puerto 5109),
+igual que `FAR-6` y `FAR-7`. Las dos rutas se publicaron ahí el 15 de diciembre (PR #101); antes respondían `404`.
+Confirmar la salida (paso 8) es de Farmacia y solo está en la API interna.
+
 ## Flujos alternos / excepciones
 
 - Ventana SDU que no cubre exactamente 24 horas, sin `versionOrdenes`, o una partida activa sin `ordenUuid`:
