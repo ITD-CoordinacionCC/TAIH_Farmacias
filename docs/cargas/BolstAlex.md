@@ -24,6 +24,10 @@ También aportó:
 - La conexión real con Trabajo Social (puerto 5080) y el catálogo de casos de uso v3.0 (PR #37).
 - Los criterios de aceptación pendientes de CDU-01 a CDU-09 y CDU-27, con la migración aditiva
   `db/migrations/20261213_cdu_acceptance_columns.sql` y su reflejo en `Hospitalin.sql` (PR #90).
+- Las dos APIs (interna y externa) con la misma imagen, la base transaccional con su réplica de solo lectura por
+  streaming y el Docker Compose de seis servicios y dos redes (PR #97).
+- El cierre de la auditoría de Docker: el hub de eventos ya no se publica en la API externa, el menú distingue las
+  dos pantallas de CDU-18 y los scripts de replicación quedan con fin de línea `LF` (PR #100).
 
 ## Avance
 
