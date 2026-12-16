@@ -108,8 +108,8 @@ public sealed class PantallasValidacionAbastoTests
             ["Propuesta.ClaveAlternativa"] = "010000104300"
         });
 
-        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
-        Assert.Equal("/AccesoDenegado", respuesta.Headers.Location?.AbsolutePath);
+        // Para un rol sin permiso, la pantalla o la acción no existen.
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
         Assert.Empty(fabrica.Api.A(HttpMethod.Post, "/api/alternativas-terapeuticas/propuestas"));
     }
 
@@ -142,8 +142,8 @@ public sealed class PantallasValidacionAbastoTests
             ["Formulario.Estado"] = "CANCELADO"
         });
 
-        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
-        Assert.Equal("/AccesoDenegado", respuesta.Headers.Location?.AbsolutePath);
+        // Para un rol sin permiso, la pantalla o la acción no existen.
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
         Assert.Empty(fabrica.Api.A(HttpMethod.Put, $"{RutaDetalle}/estado"));
     }
 
