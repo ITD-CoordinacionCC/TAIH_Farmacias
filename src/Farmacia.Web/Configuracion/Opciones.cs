@@ -10,6 +10,12 @@ public sealed class OpcionesApi
     /// <summary>URL base de Farmacia.Dispensacion.Api. El navegador nunca la llama: solo el servidor de la Web.</summary>
     public string UrlBase { get; set; } = "http://localhost:5109";
 
+    /// <summary>
+    /// <c>/salud</c> de la API externa (la que usan los otros módulos), para mostrarla en el panel de disponibilidad.
+    /// Vacía cuando una sola API atiende a todos, como al correrla sin Docker.
+    /// </summary>
+    public string UrlSaludExterna { get; set; } = string.Empty;
+
     /// <summary>Instancias API cuyas notificaciones deben retransmitirse a los navegadores.</summary>
     public List<string> UrlsEventos { get; set; } = [];
 

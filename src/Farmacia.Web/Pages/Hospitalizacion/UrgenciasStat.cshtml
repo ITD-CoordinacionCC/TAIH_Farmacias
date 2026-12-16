@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Suministro urgente / Carro de paro", "CDU-07", "Despacho STAT inmediato desde el subalmacén correspondiente sin detener la atención en sala de choque.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Almacen } })
 
 <div class="row g-4">
     <div class="col-xl-7">
