@@ -177,8 +177,8 @@ public sealed class PantallasInventarioTests
             ["Custodia.Cargo"] = "Jefe de farmacia"
         });
 
-        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
-        Assert.Equal("/AccesoDenegado", respuesta.Headers.Location?.AbsolutePath);
+        // Para un rol sin permiso, la pantalla o la acción no existen.
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
         Assert.Empty(fabrica.Api.A(HttpMethod.Post, "/api/custodias"));
     }
 
