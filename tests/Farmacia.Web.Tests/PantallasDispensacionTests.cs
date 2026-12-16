@@ -30,8 +30,8 @@ public sealed class PantallasDispensacionTests
         await FabricaWeb.IniciarSesionAsync(responsable, "responsable");
 
         var accesoVentanilla = await responsable.GetAsync("/Dispensacion/Ventanilla");
-        Assert.Equal(HttpStatusCode.Redirect, accesoVentanilla.StatusCode);
-        Assert.Equal("/AccesoDenegado", accesoVentanilla.Headers.Location?.AbsolutePath);
+        // Para un rol sin permiso, la pantalla o la acción no existen.
+        Assert.Equal(HttpStatusCode.NotFound, accesoVentanilla.StatusCode);
 
         var accesoInteracciones = await responsable.GetAsync("/ValidacionClinica/Interacciones");
         Assert.Equal(HttpStatusCode.OK, accesoInteracciones.StatusCode);
