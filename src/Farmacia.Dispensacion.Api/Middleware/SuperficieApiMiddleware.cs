@@ -14,6 +14,15 @@ public sealed class SuperficieApiMiddleware(RequestDelegate next, IConfiguration
         ("POST", "^/api/solicitudes-urgentes$"),
         ("POST", "^/api/despachos-hospitalarios$"),
         ("GET", "^/api/despachos-hospitalarios/[^/]+$"),
+        // Piso cancela el snapshot vigente y el anestesiólogo de Quirófano concilia el kit (caso de uso 08).
+        ("POST", "^/api/despachos-hospitalarios/[^/]+/cancelar-snapshot$"),
+        ("POST", "^/api/despachos-hospitalarios/[^/]+/conciliar-consumo$"),
+        // El módulo receptor acusa lo que Farmacia le envió (caso de uso 22).
+        ("POST", "^/api/bitacora-envios/[^/]+/acuse$"),
+        // El médico prescriptor autoriza la alternativa terapéutica (caso de uso 25).
+        ("POST", "^/api/alternativas-terapeuticas/propuestas/[^/]+/autorizar$"),
+        // Los módulos consumidores sondean los cambios del catálogo (caso de uso 28).
+        ("GET", "^/api/medicamentos/cambios$"),
         ("POST", "^/api/despachos-especializados$"),
         ("GET", "^/api/despachos-especializados/[^/]+$"),
         ("POST", "^/api/devoluciones$"),
