@@ -64,3 +64,38 @@ body {
 .dato dd {
     margin-bottom: .75rem;
 }
+
+/* Indicador de disponibilidad de servicios (barra superior) */
+.indicador-servicios {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .25rem .65rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: none;
+    background-color: rgba(255, 255, 255, .12);
+    white-space: nowrap;
+}
+
+.indicador-servicios:hover,
+.indicador-servicios:focus {
+    color: #fff;
+    background-color: rgba(255, 255, 255, .22);
+}
+
+.indicador-servicios-punto {
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+
+.indicador-servicios-ok .indicador-servicios-punto { background-color: #4ade80; }
+.indicador-servicios-simulado .indicador-servicios-punto { background-color: #7dd3fc; }
+.indicador-servicios-alerta { background-color: #f59e0b; color: #1f1300; }
+.indicador-servicios-alerta:hover,
+.indicador-servicios-alerta:focus { background-color: #fbbf24; color: #1f1300; }
+.indicador-servicios-alerta .indicador-servicios-punto { background-color: #7c2d12; }

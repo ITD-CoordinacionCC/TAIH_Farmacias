@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Dosis unitaria (SDU) y kits quirúrgicos", "CDU-08", "Prepara pedidos hospitalarios para piso y quirófano, consulta su folio y confirma la entrega física.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Almacen } })
 
 <div class="row g-4">
     <div class="col-xl-5">
