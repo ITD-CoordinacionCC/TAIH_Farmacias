@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Ajuste posológico", "CDU-12", "Con los laboratorios del paciente, Farmacia sugiere ajustar la dosis por falla renal o hepática y el farmacéutico decide.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.Expediente } })
 
 <div class="row g-4">
     <div class="col-xl-5">

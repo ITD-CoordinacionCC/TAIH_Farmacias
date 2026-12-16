@@ -30,6 +30,12 @@ public sealed class ModuloEndpointOptions
     public string Modo { get; set; } = "Simulado";
     public string? RutaConsulta { get; set; }
 
+    /// <summary>
+    /// Ruta que consulta el panel de disponibilidad (por omisión <c>/</c>). El contrato no define una ruta de salud común:
+    /// cualquier respuesta HTTP cuenta como disponible.
+    /// </summary>
+    public string? RutaSalud { get; set; }
+
     /// <summary>UUID del área solicitante de Farmacia ante el módulo destino (claim area_id y areaSolicitanteId).</summary>
     public string? AreaId { get; set; }
 

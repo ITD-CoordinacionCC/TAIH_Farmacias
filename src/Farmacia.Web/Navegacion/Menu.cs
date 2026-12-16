@@ -65,7 +65,9 @@ public static class Menu
         new("Abasto", "Bitácora de envíos", "/Abasto/BitacoraEnvios", "CDU-22",
             "Lo que Farmacia envía a otros módulos y su acuse de recibo.", RolesWeb.BitacoraEnvios),
         new("Abasto", "Recepción de lotes", "/Abasto/RecepcionLotes", "CDU-26",
-            "Recepción técnica de lo que surte Almacén.", RolesWeb.RecepcionLotes)
+            "Recepción técnica de lo que surte Almacén.", RolesWeb.RecepcionLotes),
+        new("Sistema", "Estado de servicios", "/Sistema/EstadoServicios", "Disponibilidad",
+            "APIs y bases de datos de Farmacia, y los módulos del hospital de los que depende.", RolesWeb.EstadoServicios)
     ];
 
     public static IEnumerable<OpcionMenu> Para(ClaimsPrincipal usuario) =>

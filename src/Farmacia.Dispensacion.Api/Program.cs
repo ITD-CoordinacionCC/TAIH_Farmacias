@@ -36,6 +36,14 @@ if (!esSuperficieIntermodular)
 builder.Services.AddHealthChecks()
     .AddCheck<SaludBaseDatos>("base-de-datos");
 
+// Disponibilidad de las bases y de los módulos de los que depende Farmacia (GET /api/estado-servicios, solo en la interna).
+builder.Services.AddHttpClient(MonitorServicios.ClienteHttp, client => client.Timeout = MonitorServicios.TiempoEspera);
+builder.Services.AddSingleton<MonitorServicios>();
+if (!esSuperficieIntermodular && builder.Configuration.GetValue("EstadoServicios:RevisionAutomatica", true))
+{
+    builder.Services.AddHostedService<MonitorServiciosWorker>();
+}
+
 // CDU-19: clasificación automática y periódica del semáforo de caducidades.
 if (builder.Configuration.GetValue("Caducidades:EvaluacionAutomatica", true))
 {
