@@ -23,17 +23,31 @@ public sealed class PantallasTests
         Assert.DoesNotContain(oculta, inicio);
     }
 
-    [Fact]
-    public async Task UnRolSinPermiso_EsMandadoAAccesoDenegado()
+    /// <summary>
+    /// Lo que un rol no puede usar no se le muestra: ni en el menú ni escribiendo la dirección. La pantalla de otro rol
+    /// responde igual que una que no existe, sin decirle que existe pero no tiene permiso.
+    /// </summary>
+    [Theory]
+    [InlineData("auxiliar", "/Inventario/BloqueoLotes")]
+    [InlineData("farmaceutico", "/Controlados/LibroControl")]
+    [InlineData("responsable", "/Dispensacion/Ventanilla")]
+    [InlineData("supervisor", "/Farmacovigilancia/ReaccionesAdversas")]
+    public async Task PantallaDeOtroRol_RespondeComoSiNoExistiera(string usuario, string pantalla)
     {
         using var fabrica = new FabricaWeb();
         var cliente = fabrica.NuevoCliente();
-        await FabricaWeb.IniciarSesionAsync(cliente, "auxiliar");
+        await FabricaWeb.IniciarSesionAsync(cliente, usuario);
 
-        var respuesta = await cliente.GetAsync("/Inventario/BloqueoLotes");
+        var ajena = await cliente.GetAsync(pantalla);
+        var inexistente = await cliente.GetAsync("/NoExiste");
+        var htmlAjena = WebUtility.HtmlDecode(await ajena.Content.ReadAsStringAsync());
 
-        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
-        Assert.Contains("/AccesoDenegado", respuesta.Headers.Location?.ToString());
+        Assert.Equal(HttpStatusCode.NotFound, ajena.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        Assert.Contains("No encontramos esta página", htmlAjena);
+        Assert.DoesNotContain("No tienes acceso", htmlAjena);
+        Assert.DoesNotContain("permiso", htmlAjena, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(pantalla, htmlAjena);
     }
 
     [Fact]

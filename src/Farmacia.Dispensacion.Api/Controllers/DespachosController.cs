@@ -93,7 +93,7 @@ public sealed class DespachosController : ControllerBase
     {
         if (body?.Data?.Attributes is null)
             throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
-        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var actor = User.Actor() ?? string.Empty;
         var result = await _sender.Send(new ConciliarConsumoKitCommand(
             folioDespacho,
             body.Data.Attributes.HojaConsumoReferencia,
@@ -110,7 +110,7 @@ public sealed class DespachosController : ControllerBase
     {
         if (body?.Data?.Attributes is null)
             throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
-        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name ?? string.Empty;
+        var actor = User.Actor() ?? string.Empty;
         var result = await _sender.Send(new CancelarSnapshotSduCommand(folioDespacho, actor, body.Data.Attributes.Motivo), cancellationToken);
         return Ok(ContratoHelper.Envolver("despachoHospitalario", result));
     }

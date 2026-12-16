@@ -5,6 +5,7 @@ using Farmacia.Web.Servicios;
 using Farmacia.Web.TiempoReal;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +36,11 @@ builder.Services.AddHttpClient<FarmaciaApiClient>(ConfigurarApi).AddHttpMessageH
 builder.Services.AddHttpClient<AutenticacionService>(ConfigurarApi);
 builder.Services.AddScoped<CatalogoService>();
 
+// Panel de disponibilidad: la web revisa sus dos APIs y la interna le reporta las bases y los módulos.
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient(EstadoServiciosService.ClienteSaludExterna, cliente => cliente.Timeout = TimeSpan.FromSeconds(3));
+builder.Services.AddScoped<EstadoServiciosService>();
+
 builder.Services.AddFarmaciaAuthentication(builder.Configuration, builder.Environment);
 
 // Todas las páginas piden sesión, salvo las marcadas con [AllowAnonymous] (login y error).
@@ -56,6 +62,9 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
 }
+
+// Las respuestas sin cuerpo (404 de una ruta inexistente o de una pantalla de otro rol) se muestran con la página de error.
+app.UseStatusCodePagesWithReExecute("/Error", "?codigo={0}");
 
 // Sin redirección a https, igual que la API (contrato del hospital, sección 5).
 app.Use(async (contexto, siguiente) =>

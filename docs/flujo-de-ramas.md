@@ -19,6 +19,8 @@ Reglas que valida el workflow **Validar flujo de ramas**:
 
 - Un PR solo puede ir al destino permitido en la tabla.
 - El título de un PR desde `feature/<integrante>` debe incluir los CDU que entrega (`CDU-XX`).
+- Las ramas `fix/<tema>`, `chore/<tema>` y `docs/<tema>` son para correcciones, mejoras que tocan varios casos de uso
+  y documentación. Su título no lleva `CDU-XX` (por ejemplo, los PR #101, #102 y #103).
 
 El workflow **Seguimiento de CDU** actualiza el estado del issue de cada CDU mencionado en el título,
 la descripción o los commits del PR:
@@ -43,7 +45,7 @@ autorización del equipo. `develop` es la rama por defecto; `main` nunca lo es.
 
 | Archivo | Cuándo corre | Qué hace |
 |---------|--------------|----------|
-| `actions.yml` | Push a cualquier rama de trabajo y PR hacia `develop`, `staging` o `main` | Restaura, compila y corre las pruebas; sube los resultados |
+| `actions.yml` | Push a `develop`, `staging`, `main`, `feature/**`, `fix/**` o `hotfix/**`, y PR hacia `develop`, `staging` o `main` (las ramas `chore/` y `docs/` solo se prueban en su PR) | Restaura, compila y corre las pruebas; construye las imágenes de Docker; sube los resultados |
 | `actionsvariables.yml` | Push a `develop`, `staging` o `main`, o a mano | Publica la API y la Web y sube el artefacto `farmacia-<rama>-<commit>` para el despliegue |
 | `validar-flujo-ramas.yml` | Cada PR | Revisa que el PR vaya al destino permitido |
 | `seguimiento-cdu.yml` | Al abrir y fusionar PRs | Mueve las etiquetas `estado:*` de los issues |

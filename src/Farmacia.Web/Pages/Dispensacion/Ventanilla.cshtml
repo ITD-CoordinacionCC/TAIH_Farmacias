@@ -6,6 +6,7 @@
 
 <partial name="_Encabezado" model='("Recetas y entrega en ventanilla", "CDU-02 · CDU-04", "Consulta recetas recibidas, confirma entregas físicas PEPS, verifica existencias o captura una receta manual.")' />
 <partial name="_Mensajes" model="Model" />
+@await Component.InvokeAsync("AvisoDependencias", new { modulos = new[] { ModulosExternos.TrabajoSocial, ModulosExternos.Almacen } })
 
 @if (Model.ListaAlertas.Count > 0)
 {

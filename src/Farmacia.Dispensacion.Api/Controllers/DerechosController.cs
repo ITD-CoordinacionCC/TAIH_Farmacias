@@ -1,3 +1,4 @@
+using Farmacia.Dispensacion.Api.Extensions;
 using Farmacia.Dispensacion.Application.Common.Models;
 using Farmacia.Dispensacion.Application.Features.Derechos.Commands.ValidarDerecho;
 using Farmacia.Dispensacion.Domain.Enums;
@@ -31,7 +32,7 @@ public sealed class DerechosController : ControllerBase
             throw new ValidationException([new ValidationFailure("data.attributes", "El cuerpo data.attributes es obligatorio.")]);
         }
 
-        var actor = User.FindFirst("sub")?.Value ?? User.Identity?.Name;
+        var actor = User.Actor();
         var result = await _sender.Send(body.Data.Attributes with { UsuarioReferencia = actor }, cancellationToken);
         return Ok(ContratoHelper.Envolver("derechoPaciente", result));
     }

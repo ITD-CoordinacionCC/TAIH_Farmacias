@@ -155,6 +155,16 @@
         }
       }
     },
+    "POST /api/urgencias/{folioDespacho}/conciliar": {
+      "data": {
+        "type": "conciliacionUrgencia",
+        "attributes": {
+          "precintoId": "PREC-URG-001",
+          "fechaAperturaPrecinto": "{{ahora}}",
+          "observaciones": "Carro rojo revisado y repuesto"
+        }
+      }
+    },
     "POST /api/despachos-hospitalarios": {
       "data": {
         "type": "despachoHospitalario",
