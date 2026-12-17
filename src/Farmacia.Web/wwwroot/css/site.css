@@ -99,3 +99,24 @@ body {
 .indicador-servicios-alerta:hover,
 .indicador-servicios-alerta:focus { background-color: #fbbf24; color: #1f1300; }
 .indicador-servicios-alerta .indicador-servicios-punto { background-color: #7c2d12; }
+
+/* Reporte de dependencias (docs/dependencias.md) al final de Sistema › Estado de servicios */
+.reporte-dependencias h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 1.75rem;
+}
+
+.reporte-dependencias h4 {
+    font-size: .95rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+}
+
+.reporte-dependencias table {
+    font-size: .875rem;
+}
+
+.reporte-dependencias code {
+    overflow-wrap: anywhere;
+}

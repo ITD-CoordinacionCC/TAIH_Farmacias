@@ -72,7 +72,8 @@
 
     @if (ejemplosDemo)
     {
-        <div id="ejemplos-demo" class="dropup position-fixed bottom-0 end-0 m-4" data-roles="@string.Join(" ", rolesEjemplos)" hidden>
+        <div id="ejemplos-demo" class="dropup position-fixed bottom-0 end-0 m-4" data-roles="@string.Join(" ", rolesEjemplos)"
+             data-personal="@User.FindFirst(Farmacia.Web.Seguridad.ClaimsFarmacia.PersonalUuid)?.Value" hidden>
             <button type="button" class="btn btn-warning shadow dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Ejemplos</button>
             <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Llenar el formulario con datos de prueba</h6></li></ul>
         </div>

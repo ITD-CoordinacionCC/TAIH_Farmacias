@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Farmacia.Web.Navegacion;
 using Farmacia.Web.Tests.Infraestructura;
 using Microsoft.AspNetCore.Hosting;
 
@@ -125,9 +126,138 @@ public sealed partial class EjemplosDemoTests
             {
                 var valor = m.Groups[2].Value;
                 valor = valor.StartsWith('\'') ? valor[1..^1] : constantes.GetValueOrDefault(valor, valor);
+                // {yo} es el personalUuid de quien inició sesión; estas pruebas entran como auxiliar.
+                valor = valor.Replace("{yo}", PersonalAuxiliar, StringComparison.Ordinal);
                 return Marcador().Replace(valor, "120000");
             });
     }
+
+    /// <summary>
+    /// Cada perfil tiene ejemplos en cada pantalla que puede abrir, todas las pantallas del menú tienen ejemplos, y
+    /// a ningún perfil se le ofrece un ejemplo de una pantalla que no puede abrir.
+    /// </summary>
+    [Fact]
+    public async Task CadaPerfilTieneEjemplosEnCadaPantallaQuePuedeAbrir()
+    {
+        using var fabrica = new FabricaWeb();
+        var clientes = await ClientesPorPerfilAsync(fabrica);
+        var ejemplos = EjemplosPorPantalla(await clientes["auxiliar"].GetStringAsync("/js/ejemplos-demo.js"));
+
+        var sinEjemplos = Menu.Opciones.Select(o => o.Pagina.ToLowerInvariant()).Where(p => !ejemplos.ContainsKey(p)).ToList();
+        Assert.True(sinEjemplos.Count == 0, $"Pantallas del menú sin ejemplos: {string.Join(", ", sinEjemplos)}.");
+
+        var problemas = new List<string>();
+        foreach (var (ruta, lista) in ejemplos)
+        {
+            foreach (var (perfil, cliente) in clientes)
+            {
+                var abre = (await cliente.GetAsync(ruta)).StatusCode is HttpStatusCode.OK or HttpStatusCode.Redirect;
+                var tiene = lista.Any(e => e.Roles.Contains(perfil));
+                if (abre && !tiene)
+                {
+                    problemas.Add($"{perfil} abre {ruta} y no tiene ejemplos");
+                }
+                else if (!abre && tiene)
+                {
+                    problemas.Add($"{perfil} no puede abrir {ruta} y se le ofrece un ejemplo");
+                }
+            }
+        }
+
+        Assert.True(problemas.Count == 0, string.Join("; ", problemas));
+    }
+
+    /// <summary>
+    /// El botón que pide pulsar cada ejemplo existe para cada perfil al que se le ofrece. Así un ejemplo de una acción
+    /// restringida (registrar en el libro, configurar reglas…) no se ofrece a un perfil que solo consulta.
+    /// Se revisan los ejemplos cuya pantalla no depende de un folio que todavía no existe.
+    /// </summary>
+    [Fact]
+    public async Task ElBotonDeCadaEjemploExisteParaCadaPerfilAlQueSeOfrece()
+    {
+        using var fabrica = new FabricaWeb();
+        var clientes = await ClientesPorPerfilAsync(fabrica);
+        var ejemplos = EjemplosPorPantalla(await clientes["auxiliar"].GetStringAsync("/js/ejemplos-demo.js"));
+
+        var problemas = new List<string>();
+        var revisados = 0;
+        foreach (var (ruta, lista) in ejemplos)
+        {
+            foreach (var ejemplo in lista.Where(e => e.Boton is not null && e.Url?.Contains('{') != true))
+            {
+                var destino = ejemplo.Url switch
+                {
+                    null => ruta,
+                    var url when url.StartsWith('?') => ruta + url,
+                    var url => url
+                };
+                foreach (var perfil in ejemplo.Roles)
+                {
+                    var html = WebUtility.HtmlDecode(await clientes[perfil].GetStringAsync(destino));
+                    revisados++;
+                    if (!Regex.IsMatch(html, $@">\s*{Regex.Escape(ejemplo.Boton!)}\s*<"))
+                    {
+                        problemas.Add($"«{ejemplo.Titulo}»: {perfil} no tiene el botón «{ejemplo.Boton}» en {destino}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(revisados > 40, $"Solo se revisaron {revisados} combinaciones de ejemplo y perfil.");
+        Assert.True(problemas.Count == 0, string.Join("; ", problemas));
+    }
+
+    private static readonly string[] Perfiles = ["auxiliar", "farmaceutico", "responsable", "supervisor"];
+
+    /// <summary>personalUuid del usuario de prueba "auxiliar" (appsettings.Development.json de la Web).</summary>
+    private const string PersonalAuxiliar = "668d98d4-6014-49e2-b057-06a24b89c005";
+
+    private sealed record Ejemplo(string Titulo, string[] Roles, string? Url, string? Boton);
+
+    private static async Task<Dictionary<string, HttpClient>> ClientesPorPerfilAsync(FabricaWeb fabrica)
+    {
+        var clientes = new Dictionary<string, HttpClient>();
+        foreach (var perfil in Perfiles)
+        {
+            var cliente = fabrica.NuevoCliente();
+            await FabricaWeb.IniciarSesionAsync(cliente, perfil);
+            clientes[perfil] = cliente;
+        }
+        return clientes;
+    }
+
+    /// <summary>Lee del script cada pantalla con sus ejemplos: título, perfiles, URL y botón.</summary>
+    private static Dictionary<string, List<Ejemplo>> EjemplosPorPantalla(string script)
+    {
+        var constantes = ConstanteDelScript().Matches(script).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        var fin = script.IndexOf("\n    };", script.IndexOf("const EJEMPLOS", StringComparison.Ordinal), StringComparison.Ordinal);
+        var rutas = RutaDeEjemplos().Matches(script[..fin]).ToList();
+        var resultado = new Dictionary<string, List<Ejemplo>>();
+        for (var i = 0; i < rutas.Count; i++)
+        {
+            var desde = rutas[i].Index;
+            var hasta = i + 1 < rutas.Count ? rutas[i + 1].Index : fin;
+            var bloques = script[desde..hasta].Split("titulo: '")[1..];
+            resultado[rutas[i].Groups[1].Value] = bloques.Select(b => new Ejemplo(
+                b[..b.IndexOf('\'')],
+                RolesDelEjemplo().Match(b).Groups[1].Value
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(r => r.StartsWith('\'') ? r.Trim('\'') : constantes.GetValueOrDefault(r, r))
+                    .ToArray(),
+                UrlDelEjemplo().Match(b) is { Success: true } url ? url.Groups[1].Value : null,
+                BotonDelEjemplo().Match(b) is { Success: true } boton ? boton.Groups[1].Value : null)).ToList();
+        }
+        return resultado;
+    }
+
+    [GeneratedRegex(@"roles: \[([^\]]*)\]")]
+    private static partial Regex RolesDelEjemplo();
+
+    [GeneratedRegex(@"\burl: '([^']*)'")]
+    private static partial Regex UrlDelEjemplo();
+
+    [GeneratedRegex(@"\bboton: '([^']*)'")]
+    private static partial Regex BotonDelEjemplo();
 
     [GeneratedRegex(@"^\s{8}'(/[a-z]+/[a-z]+)': \[", RegexOptions.Multiline)]
     private static partial Regex RutaDeEjemplos();
